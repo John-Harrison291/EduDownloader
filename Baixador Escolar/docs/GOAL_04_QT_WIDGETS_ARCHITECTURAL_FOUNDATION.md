@@ -18,7 +18,7 @@ $pythonQt = Join-Path $ambienteQt 'Scripts\python.exe'
 & $pythonQt -m ui_qt.demo
 ```
 
-Se o launcher `py` estiver indisponível, use o caminho do executável Python x64 para criar o ambiente. No demonstrador, use um nome de amostra em Downloads, filtre até 10.000 registros em Arquivos, selecione um dos dois PDFs em PDF e documentos e ajuste tema, tamanho de texto ou animações em Configurações. A paleta e as três escalas da janela são provisórias. A [especificação visual](GOAL_05_MASTER_UI_IMPLEMENTATION_SPEC.md) define as cores, a fonte e as seis escalas da interface futura.
+Se o launcher `py` estiver indisponível, use o caminho do executável Python x64 para criar o ambiente. No demonstrador, use um nome de amostra em Downloads, filtre até 10.000 registros em Arquivos, selecione um dos dois PDFs em PDF e documentos e ajuste tema, tamanho de texto ou animações em Configurações. A implementação local do [Design System Qt](GOAL_04_DESIGN_SYSTEM_QT.md) compartilha a paleta e as seis escalas entre esta demonstração e a galeria. As medições e descrições históricas abaixo se referem à fundação provisória.
 
 Para verificar a fundação sem exibir janelas, execute em uma sessão de PowerShell dedicada:
 

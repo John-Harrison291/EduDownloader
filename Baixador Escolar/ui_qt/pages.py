@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
     QHeaderView,
 )
-from .appearance import TOKENS, THEMES, windows_allows_motion
+from .appearance import DEFAULT_SCALE, SCALES, TOKENS, THEMES, windows_allows_motion
 from .catalog import FileModel, KINDS
 
 STATES = {
@@ -364,7 +364,8 @@ class SettingsPage(FormPage):
         self.content.addWidget(group)
         fields = form(QVBoxLayout(group))
         self.theme = combo(THEMES.keys())
-        self.text_scale = combo(["100%", "125%", "150%"])
+        self.text_scale = combo([f"{percent}%" for percent in SCALES])
+        self.text_scale.setCurrentText(f"{DEFAULT_SCALE}%")
         field(fields, "&Tema", self.theme)
         field(fields, "Tamanho do &texto", self.text_scale)
         self.animations = QCheckBox("Permitir animações discretas")

@@ -66,3 +66,4 @@ build.bat text eol=crlf
 # Preserve the approved original CRLF bytes of these notices.
 Licencas/CUSTOMTKINTER_LICENSE.txt -text whitespace=cr-at-eol
 Licencas/DARKDETECT_LICENSE.txt -text whitespace=cr-at-eol
+ui_qt/fonts/OFL.txt -text whitespace=-blank-at-eol

@@ -1,7 +1,7 @@
 """Composição do demonstrador: navegação, preferências, feedback e ciclo de vida."""
 
 from collections import OrderedDict
-from PySide6.QtCore import QCoreApplication, QEvent, QTimer, Signal
+from PySide6.QtCore import QEvent, QTimer, Signal
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from .appearance import Appearance, TOKENS
+from .appearance import Appearance, TOKENS, create_application as create_application
 from .catalog import Artwork
 from .navigation import Navigator
 from .pages import DocumentsPage, DownloadsPage, FilesPage, SettingsPage, STATES
@@ -29,21 +29,6 @@ ROUTES = {
     "settings": "Configurações",
 }
 TERMINAL = frozenset(("done", "cancelled", "error"))
-
-
-def create_application(arguments):
-    current = QCoreApplication.instance()
-    if current is not None:
-        if not isinstance(current, QApplication):
-            raise RuntimeError("O processo já tem um loop incompatível com Qt Widgets.")
-        return current
-    app = QApplication(arguments)
-    app.setOrganizationName("EduDownloader-Laboratorio")
-    app.setApplicationName("FundacaoQtCommunity")
-    app.setStyle("Fusion")
-    app.setProperty("foundationBaseFont", app.font())
-    app.setProperty("foundationSystemPalette", app.palette())
-    return app
 
 
 class FoundationWindow(QMainWindow):

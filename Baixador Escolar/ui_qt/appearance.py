@@ -1,36 +1,87 @@
-"""Tokens provisórios e preferências de apresentação do executor sintético."""
+"""Política de apresentação compartilhada pelos executores Qt de fontes."""
 
-from dataclasses import dataclass
 import ctypes
+from dataclasses import dataclass
+import json
+import logging
+from pathlib import Path
 import sys
 
-from PySide6.QtCore import Qt, QObject
-from PySide6.QtGui import QColor, QFont, QPalette
+from PySide6.QtCore import QCoreApplication, QObject, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QPalette
 from PySide6.QtWidgets import QApplication, QStyle
+
+from .style import DesignStyle
+
+
+MANIFEST = Path(__file__).resolve().parents[1] / "docs" / "GOAL_05_DESIGN_TOKENS.json"
+DESIGN = json.loads(MANIFEST.read_text(encoding="utf-8"))
+APPROVED = DESIGN["aprovado"]
+CSS = DESIGN["observado_css"]["raiz"]
+THEMES = dict(
+    zip(
+        APPROVED["temas"],
+        (Qt.ColorScheme.Unknown, Qt.ColorScheme.Light, Qt.ColorScheme.Dark),
+        strict=True,
+    )
+)
+SCALES = tuple(APPROVED["escalas_texto_percentual"])
+DEFAULT_SCALE = APPROVED["escala_texto_padrao_percentual"]
+FONT_PATH = Path(__file__).with_name("fonts") / "NunitoSans[YTLC,opsz,wdth,wght].ttf"
+FONT_ROLES = {
+    "title": ("title", "heading"),
+    "section": ("section", "strong"),
+    "label": ("label", "strong"),
+    "caption": ("caption", "regular"),
+    "body": ("body", "regular"),
+}
+
+
+def pixels(token):
+    return float(CSS[token].removesuffix("px"))
 
 
 @dataclass(frozen=True, slots=True)
 class Tokens:
     margin: int = 12
-    spacing: int = 8
+    spacing: int = int(pixels("--space-control"))
     compact_spacing: int = 4
+    card_padding: int = 16
+    card_radius: int = int(pixels("--radius-card"))
+    control_radius: int = int(pixels("--radius-control"))
+    control_height: int = int(pixels("--control-sm"))
+    row_height: int = int(pixels("--control-md"))
     thumbnail_size: int = 32
     preview_size: int = 80
     motion_ms: int = 140
-    # Bordas, raios, contraste e estados de interação seguem o estilo nativo.
-    accent: QPalette.ColorRole = QPalette.ColorRole.Highlight
-    foreground: QPalette.ColorRole = QPalette.ColorRole.WindowText
-    surface: QPalette.ColorRole = QPalette.ColorRole.Window
-    border: QPalette.ColorRole = QPalette.ColorRole.Mid
     file_icon: QStyle.StandardPixmap = QStyle.StandardPixmap.SP_FileIcon
 
 
 TOKENS = Tokens()
-THEMES = {
-    "Sistema": Qt.ColorScheme.Unknown,
-    "Claro": Qt.ColorScheme.Light,
-    "Escuro": Qt.ColorScheme.Dark,
-}
+
+
+def create_application(arguments):
+    current = QCoreApplication.instance()
+    if current is not None:
+        if not isinstance(current, QApplication):
+            raise RuntimeError("O processo já tem um loop incompatível com Qt Widgets.")
+        return current
+    app = QApplication(arguments)
+    app.setOrganizationName("EduDownloader-Laboratorio")
+    app.setApplicationName("FundacaoQtCommunity")
+    return app
+
+
+def load_family(path, fallback):
+    font_id = QFontDatabase.addApplicationFont(str(path))
+    if font_id >= 0 and APPROVED["familia"] in QFontDatabase.applicationFontFamilies(
+        font_id
+    ):
+        return APPROVED["familia"]
+    logging.getLogger(__name__).warning(
+        "Nunito Sans indisponível. Usando a fonte do sistema."
+    )
+    return fallback
 
 
 def windows_allows_motion():
@@ -39,7 +90,6 @@ def windows_allows_motion():
     from ctypes import wintypes
 
     allowed = wintypes.BOOL()
-    # SPI_GETCLIENTAREAANIMATION é somente leitura. Falha conserva movimento reduzido.
     success = ctypes.windll.user32.SystemParametersInfoW(
         0x1042, 0, ctypes.byref(allowed), 0
     )
@@ -47,85 +97,98 @@ def windows_allows_motion():
 
 
 class Appearance(QObject):
+    colorsChanged = Signal()
+    scaleChanged = Signal()
+
     def __init__(self, app: QApplication, parent=None):
         super().__init__(parent)
         self.app = app
+        if not isinstance(app.style(), DesignStyle):
+            app.setStyle(DesignStyle(TOKENS))
+        family = app.property("eduFontFamily")
+        if not family:
+            family = load_family(
+                FONT_PATH,
+                QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont).family(),
+            )
+            app.setProperty("eduFontFamily", family)
+        self.family = family
         self._choice = None
-        self._system_palette = QPalette(
-            app.property("foundationSystemPalette") or app.palette()
-        )
-        self._initial_scheme = app.styleHints().colorScheme()
+        self._scale = DEFAULT_SCALE
+        self._fonts = {}
+        self.colors = {}
+        self.theme("Sistema")
+        self.app.setFont(self.font())
         self.app.styleHints().colorSchemeChanged.connect(self._system_changed)
-        self.base_font = QFont(app.property("foundationBaseFont") or app.font())
-        self._scale = None
 
     def theme(self, choice):
         if choice not in THEMES:
             raise ValueError("Tema desconhecido")
-        if choice != self._choice:
-            self._choice = choice
-            self._apply_palette(self.app.styleHints().colorScheme())
+        self._choice = choice
+        self._apply_palette(self.app.styleHints().colorScheme())
 
     def _system_changed(self, scheme):
         if self._choice == "Sistema":
             self._apply_palette(scheme)
 
     def _apply_palette(self, system_scheme):
-        if self._choice == "Sistema" and system_scheme == self._initial_scheme:
-            palette = QPalette(self._system_palette)
-        else:
-            dark = (
-                system_scheme == Qt.ColorScheme.Dark
-                if self._choice == "Sistema"
-                else self._choice == "Escuro"
+        dark = (
+            system_scheme == Qt.ColorScheme.Dark
+            if self._choice == "Sistema"
+            else self._choice == "Escuro"
+        )
+        colors = APPROVED["escuro" if dark else "claro"]
+        if colors == self.colors:
+            return
+        self.colors = colors
+        palette = QPalette(self.app.style().standardPalette())
+        role = QPalette.ColorRole
+        for key, name in {
+            role.Window: "fundo",
+            role.Base: "superficie",
+            role.AlternateBase: "superficie_secundaria",
+            role.Button: "superficie",
+            role.WindowText: "texto",
+            role.Text: "texto",
+            role.ButtonText: "texto",
+            role.ToolTipBase: "superficie",
+            role.ToolTipText: "texto",
+            role.Highlight: "primaria",
+            role.Accent: "primaria",
+            role.Link: "primaria",
+            role.HighlightedText: "sobre_primaria",
+            role.PlaceholderText: "secundario",
+            role.Mid: "secundario",
+            role.Midlight: "borda_decorativa",
+            role.Light: "superficie",
+            role.Dark: "secundario",
+            role.BrightText: "erro",
+        }.items():
+            palette.setColor(key, QColor(colors[name]))
+        for key in (role.WindowText, role.ButtonText, role.Text):
+            palette.setColor(
+                QPalette.ColorGroup.Disabled, key, QColor(colors["secundario"])
             )
-            palette = QPalette(self.app.style().standardPalette())
-            role = QPalette.ColorRole
-            window, base, ink = (
-                ("#252930", "#1b1e24", "#f1f3f5")
-                if dark
-                else ("#f2f3f5", "#ffffff", "#20242b")
-            )
-            selection, selected = (
-                ("#a5ceff", "#142131") if dark else ("#245c95", "#ffffff")
-            )
-            for key, color in {
-                TOKENS.surface: window,
-                role.Base: base,
-                role.AlternateBase: window,
-                role.Button: window,
-                TOKENS.foreground: ink,
-                role.Text: ink,
-                role.ButtonText: ink,
-                role.ToolTipBase: base,
-                role.ToolTipText: ink,
-                TOKENS.accent: selection,
-                TOKENS.border: "#787f88" if dark else "#767c85",
-                role.HighlightedText: selected,
-                role.Accent: selection,
-                role.Link: selection,
-                role.PlaceholderText: "#afb5bf" if dark else "#585f68",
-            }.items():
-                palette.setColor(key, QColor(color))
-            for key in (role.WindowText, role.ButtonText, role.Text):
-                palette.setColor(
-                    QPalette.ColorGroup.Disabled,
-                    key,
-                    QColor("#a4a9b2" if dark else "#626871"),
-                )
-        if self.app.palette() != palette:
-            self.app.setPalette(palette)
+        self.app.setPalette(palette)
+        self.colorsChanged.emit()
 
     def close(self):
         self.app.styleHints().colorSchemeChanged.disconnect(self._system_changed)
 
+    def font(self, role="body"):
+        if role not in self._fonts:
+            size, weight = FONT_ROLES[role]
+            font = QFont(self.family)
+            font.setPointSizeF(pixels("--text-" + size) * 72 / 96 * self._scale / 100)
+            font.setWeight(QFont.Weight(int(CSS["--weight-" + weight])))
+            self._fonts[role] = font
+        return QFont(self._fonts[role])
+
     def text_scale(self, percent):
-        if percent == self._scale:
-            return
-        font = QFont(self.base_font)
-        if font.pointSizeF() > 0:
-            font.setPointSizeF(font.pointSizeF() * percent / 100)
-        else:
-            font.setPixelSize(max(1, round(font.pixelSize() * percent / 100)))
-        self.app.setFont(font)
-        self._scale = percent
+        if percent not in SCALES:
+            raise ValueError("Escala de texto desconhecida")
+        if percent != self._scale:
+            self._scale = percent
+            self._fonts.clear()
+            self.app.setFont(self.font())
+            self.scaleChanged.emit()
