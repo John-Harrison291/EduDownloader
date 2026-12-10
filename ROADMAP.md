@@ -1,0 +1,24 @@
+# Roadmap do EduDownloader
+
+O roadmap acompanha o produto único e gratuito para Windows x64. A interface oficial usa CustomTkinter. A fundação experimental Qt Widgets sustenta a preparação da futura interface.
+
+| Etapa | Estado e escopo |
+| --- | --- |
+| GOAL 01 — Recuperação da fundação visual | Concluído e publicado em [`89ed010f177402f876642291a2ea9dfe01565891`](https://github.com/John-Harrison291/EduDownloader/commit/89ed010f177402f876642291a2ea9dfe01565891). Fundação experimental, testes e referência das 17 interfaces. |
+| GOAL 02 — Unificação do EduDownloader | Concluído e publicado em [`191ed76e862b4437e6993f0eaae58fd7be84e347`](https://github.com/John-Harrison291/EduDownloader/commit/191ed76e862b4437e6993f0eaae58fd7be84e347). Identidade única com compatibilidade, seguida da adoção do endereço oficial do repositório. |
+| GOAL 03 — Fundação de desenvolvimento especializado com IA | Concluído. Cinco skills reconhecidas, cinco agentes personalizados invocados com sucesso e herança de modelo e raciocínio validada. |
+| GOAL 04 — Implementação do Design System Qt | Próximo objetivo. Estilos, componentes, tokens, tipografia e estados acessíveis sobre a fundação sintética. |
+| GOAL 05 — Implementação incremental das novas telas e substituição da interface legada | Planejado. Migrar as 17 interfaces em recortes, verificar paridade e autorizar separadamente a troca da entrada oficial. |
+| GOAL 06 — Homologação visual, acessibilidade e desempenho | Planejado. Verificar a interface em Windows, com tecnologia assistiva, DPI nativo e computadores escolares modestos. |
+| GOAL 07 — Conversor avançado de PDF para Word | Planejado. Definir recorte e critérios a partir da cobertura efetiva do conversor existente. |
+| GOAL 08 — Investigação de novas funcionalidades | Planejado. Investigar utilidade, custo, privacidade e viabilidade. |
+| GOAL 09 — Segurança e conformidade | Planejado. Revisar as fronteiras de segurança, dependências, integridade e redistribuição. |
+| GOAL 10 — Instalador e distribuição | Planejado. Validar a composição Qt, o pacote portátil e a compatibilidade da instalação. |
+| GOAL 11 — Homologação final | Planejado. Reunir evidências de uso, regressão, distribuição e compatibilidade para aceite. |
+| GOAL 12 — Publicação da nova geração | Planejado. Publicação condicionada ao aceite do proprietário e à verificação dos artefatos. |
+
+O primeiro ensaio de leitura foi afetado por instabilidade no executor do Windows, cuja causa ficou indeterminada. O ensaio sequencial em uma nova sessão foi bem-sucedido e confirmou a leitura direta de arquivos do repositório por `qt-ux-reviewer` e `architecture-reviewer`.
+
+A numeração dos documentos históricos registra o ciclo em que o trabalho foi produzido. O [mapa de telas](Baixador%20Escolar/docs/GOAL_05_SCREEN_MAPPING.md) e a [especificação mestre](Baixador%20Escolar/docs/GOAL_05_MASTER_UI_IMPLEMENTATION_SPEC.md) orientam o trabalho futuro. Resultados da edição de origem continuam sendo evidência histórica.
+
+Permanecem pendentes a homologação em hardware escolar, DPI nativo, leitor de tela e alto contraste, a composição Qt, as condições de redistribuição dos gráficos, fontes e componentes Qt, e a instalação, atualização e desinstalação reais. A versão da futura distribuição será definida na etapa apropriada. Subdivisões, mudanças de escopo e início de novos GOALs dependem de aprovação.
