@@ -14,6 +14,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QIcon, QImage, QPixmap
 
 from .appearance import TOKENS
+from .brand import read_approved_logo
 
 KINDS = ("PDF", "PNG", "DOCX")
 SAMPLES = Path(__file__).with_name("samples")
@@ -25,6 +26,11 @@ def filename(key):
 
 class _ReadSamples(QThread):
     loaded = Signal(object)
+    brandLoaded = Signal(QImage)
+
+    def __init__(self, parent, brand_path):
+        super().__init__(parent)
+        self.brand_path = brand_path
 
     def run(self):
         frames = []
@@ -33,6 +39,12 @@ class _ReadSamples(QThread):
                 return
             frames.append(QImage(str(SAMPLES / f"thumb{index}.png")))
         self.loaded.emit(tuple(frames))
+        if self.brand_path is not None and not self.isInterruptionRequested():
+            try:
+                image = read_approved_logo(self.brand_path)
+            except (OSError, ValueError):
+                return  # A identificação textual já está visível na janela.
+            self.brandLoaded.emit(image)
 
 
 class Artwork(QObject):
@@ -40,13 +52,21 @@ class Artwork(QObject):
 
     changed = Signal()
     unavailable = Signal()
+    brandReady = Signal(QIcon)
 
-    def __init__(self, parent):
+    def __init__(self, parent, *, brand_path=None):
         super().__init__(parent)
         self.icons = [QIcon() for _ in range(6)]
         self._closed = False
-        self.reader = _ReadSamples(self)
+        self.reader = _ReadSamples(self, brand_path)
         self.reader.loaded.connect(self._install, Qt.ConnectionType.QueuedConnection)
+        self.reader.brandLoaded.connect(
+            self._install_brand, Qt.ConnectionType.QueuedConnection
+        )
+
+    def _install_brand(self, image):
+        if not self._closed:
+            self.brandReady.emit(QIcon(QPixmap.fromImage(image)))
 
     def start(self):
         self.reader.start()

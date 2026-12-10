@@ -2,7 +2,6 @@
 
 import sys
 from argparse import ArgumentParser
-from hashlib import sha256
 from pathlib import Path
 
 
@@ -10,7 +9,8 @@ def main():
     if getattr(sys, "frozen", False):
         raise SystemExit("A galeria está disponível apenas pelo código-fonte.")
     from PySide6.QtGui import QPixmap
-    from .appearance import DESIGN, create_application
+    from .appearance import create_application
+    from .brand import read_approved_logo
     from .gallery_window import GalleryWindow
 
     parser = ArgumentParser(description="Galeria do Design System Qt.")
@@ -25,17 +25,12 @@ def main():
     app.setApplicationName("GaleriaQt")
     logo = None
     if args.marca_local:
-        asset = DESIGN["ativos_originais"]["src/assets/edudownloader-logo.png"]
         try:
-            with args.marca_local.open("rb") as source:
-                data = source.read(asset["bytes"] + 1)
+            logo = QPixmap.fromImage(read_approved_logo(args.marca_local))
         except OSError:
             parser.error("O PNG local está indisponível.")
-        if sha256(data).hexdigest() != asset["sha256"]:
-            parser.error("O PNG difere do logotipo aprovado.")
-        logo = QPixmap()
-        if not logo.loadFromData(data, "PNG"):
-            parser.error("Não foi possível abrir o PNG aprovado.")
+        except ValueError as error:
+            parser.error(str(error))
     window = GalleryWindow(logo=logo)
     window.show()
     return app.exec()

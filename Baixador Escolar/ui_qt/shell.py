@@ -31,15 +31,13 @@ ROUTES = {
 TERMINAL = frozenset(("done", "cancelled", "error"))
 
 
-class FoundationWindow(QMainWindow):
-    """Janela experimental com quatro páginas e operações sintéticas."""
+class LaboratoryWindow(QMainWindow):
+    """Composição comum dos ensaios, independente da apresentação das rotas."""
 
     ready = Signal()
 
-    def __init__(self, *, settings_store=None):
+    def __init__(self, *, settings_store=None, brand_path=None):
         super().__init__()
-        self.setWindowTitle("EduDownloader — Demonstração Qt")
-        self.resize(960, 640)
         self.setMinimumSize(420, 320)
         self._store = settings_store
         self._closing = False
@@ -49,7 +47,7 @@ class FoundationWindow(QMainWindow):
         self._active = set()
         self._downloads_history = OrderedDict()
         self._dirty = {}
-        self.artwork = Artwork(self)
+        self.artwork = Artwork(self, brand_path=brand_path)
         self.appearance = Appearance(QApplication.instance(), self)
         self.settings = SettingsPage()
         self.downloads = DownloadsPage()
@@ -57,57 +55,10 @@ class FoundationWindow(QMainWindow):
         self.documents = DocumentsPage(self.artwork, self.settings.animations.isChecked)
         self._poller = QTimer(self, interval=40)
         self._poller.timeout.connect(self._poll)
-        host = QWidget()
-        self.setCentralWidget(host)
-        outer = QVBoxLayout(host)
-        outer.setContentsMargins(
-            TOKENS.margin, TOKENS.margin, TOKENS.margin, TOKENS.margin
-        )
-        outer.setSpacing(TOKENS.spacing)
-        top = QHBoxLayout()
-        self.back_button = QPushButton("Voltar")
-        self.back_button.setAccessibleName("Voltar à página anterior")
-        self.header = QLabel()
-        top.addWidget(self.back_button)
-        top.addWidget(self.header, 1)
-        outer.addLayout(top)
-        self.compact_nav = QComboBox()
-        self.compact_nav.setAccessibleName("Ir para página")
-        outer.addWidget(self.compact_nav)
-        row = QHBoxLayout()
-        self.side = QWidget()
-        side_layout = QVBoxLayout(self.side)
-        side_layout.setContentsMargins(0, 0, 0, 0)
-        self.group = QButtonGroup(self)
-        self.buttons = {}
-        for name, title in ROUTES.items():
-            btn = QPushButton(title)
-            btn.setCheckable(True)
-            btn.setAccessibleName(title)
-            btn.clicked.connect(lambda checked=False, key=name: self.navigate(key))
-            self.group.addButton(btn)
-            side_layout.addWidget(btn)
-            self.buttons[name] = btn
-            self.compact_nav.addItem(title, name)
-        side_layout.addStretch()
         self.stack = QStackedWidget()
         self.stack.setAccessibleName("Conteúdo da página")
-        row.addWidget(self.side)
-        row.addWidget(self.stack, 1)
-        outer.addLayout(row, 1)
         self.navigator = Navigator(self.stack)
-        for name, page, focus in (
-            ("downloads", self.downloads, self.downloads.entry),
-            ("files", self.files, self.files.search),
-            ("documents", self.documents, self.documents.choose_button),
-            ("settings", self.settings, self.settings.theme),
-        ):
-            self.navigator.register(name, page, focus)
-        self.navigator.activated.connect(self._activated)
-        self.back_button.clicked.connect(self.navigator.back)
-        self.compact_nav.activated.connect(
-            lambda index: self.navigate(self.compact_nav.itemData(index))
-        )
+        self.navigator.activated.connect(self._refresh_page)
         shortcuts = [
             (QKeySequence("Alt+Left"), self.navigator.back),
             (QKeySequence("Ctrl+Tab"), lambda: self._step(1)),
@@ -138,7 +89,6 @@ class FoundationWindow(QMainWindow):
         self.documents.cancelled.connect(self.tasks.cancel)
         self.appearance.theme(self.settings.theme.currentText())
         self._scale(self.settings.text_scale.currentText())
-        self.navigate("downloads")
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -150,9 +100,9 @@ class FoundationWindow(QMainWindow):
     def _show_previews(self):
         if self._closing:
             return
-        if self.navigator.current == "files":
+        if self.stack.currentWidget() is self.files:
             self.files.display(self.files.view.currentIndex())
-        if self.navigator.current == "documents" and self.documents.document:
+        if self.stack.currentWidget() is self.documents and self.documents.document:
             self.documents.refresh_preview()
 
     def event(self, event):
@@ -192,44 +142,28 @@ class FoundationWindow(QMainWindow):
 
     def _scale(self, text):
         self.appearance.text_scale(int(text.rstrip("%")))
-        self._layout_navigation()
 
-    def _layout_navigation(self):
-        compact = self.width() < max(
-            680, self.fontMetrics().horizontalAdvance("M") * 62
-        )
-        self.centralWidget().layout().setSpacing(
-            TOKENS.compact_spacing if compact else TOKENS.spacing
-        )
-        self.side.setVisible(not compact)
-        self.compact_nav.setVisible(compact)
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        if hasattr(self, "compact_nav") and hasattr(self, "side"):
-            self._layout_navigation()
+    def primary_route(self):
+        return self.navigator.current
 
     def _step(self, offset):
-        keys = tuple(ROUTES)
+        keys = tuple(self.buttons)
         if not self._closing:
-            self.navigate(
-                keys[(keys.index(self.navigator.current) + offset) % len(keys)]
-            )
+            self.navigate(keys[(keys.index(self.primary_route()) + offset) % len(keys)])
 
     def navigate(self, name):
         return self.navigator.open(name)
 
-    def _activated(self, name):
-        self.header.setText(ROUTES[name])
+    def _refresh_page(self, name):
         self._show_previews()
-        self.buttons[name].setChecked(True)
-        self.compact_nav.setCurrentIndex(self.compact_nav.findData(name))
-        self.back_button.setEnabled(self.navigator.can_go_back)
-        if name == "downloads":
+        if self.stack.currentWidget() is self.downloads:
             for event in self._dirty.values():
                 self.downloads.update_job(event)
             self._dirty.clear()
-        elif name == "documents" and self._document_event is not None:
+        elif (
+            self.stack.currentWidget() is self.documents
+            and self._document_event is not None
+        ):
             self.documents.update_job(self._document_event)
 
     def _download(self, label):
@@ -287,13 +221,13 @@ class FoundationWindow(QMainWindow):
                     del self._downloads_history[oldest]
                     self._dirty.pop(oldest, None)
                     self.downloads.discard(oldest)
-                if self.navigator.current == "downloads":
+                if self.stack.currentWidget() is self.downloads:
                     self.downloads.update_job(event)
                 else:
                     self._dirty[event.id] = event
             elif event.id == self.documents.current_job:
                 self._document_event = event
-                if self.navigator.current == "documents":
+                if self.stack.currentWidget() is self.documents:
                     self.documents.update_job(event)
             if event.state == "error" or (
                 event.state in TERMINAL and self.settings.notifications.isChecked()
@@ -328,3 +262,84 @@ class FoundationWindow(QMainWindow):
         self.tasks.drain()
         self._save_preferences()
         super().closeEvent(event)
+
+
+class FoundationWindow(LaboratoryWindow):
+    """Janela original de quatro páginas para a suíte da fundação."""
+
+    def __init__(self, *, settings_store=None):
+        super().__init__(settings_store=settings_store)
+        self.setWindowTitle("EduDownloader — Demonstração Qt")
+        self.resize(960, 640)
+        host = QWidget()
+        self.setCentralWidget(host)
+        outer = QVBoxLayout(host)
+        outer.setContentsMargins(
+            TOKENS.margin, TOKENS.margin, TOKENS.margin, TOKENS.margin
+        )
+        outer.setSpacing(TOKENS.spacing)
+        top = QHBoxLayout()
+        self.back_button = QPushButton("Voltar")
+        self.back_button.setAccessibleName("Voltar à página anterior")
+        self.header = QLabel()
+        top.addWidget(self.back_button)
+        top.addWidget(self.header, 1)
+        outer.addLayout(top)
+        self.compact_nav = QComboBox()
+        self.compact_nav.setAccessibleName("Ir para página")
+        outer.addWidget(self.compact_nav)
+        row = QHBoxLayout()
+        self.side = QWidget()
+        side_layout = QVBoxLayout(self.side)
+        side_layout.setContentsMargins(0, 0, 0, 0)
+        self.group = QButtonGroup(self)
+        self.buttons = {}
+        for name, title in ROUTES.items():
+            btn = QPushButton(title)
+            btn.setCheckable(True)
+            btn.setAccessibleName(title)
+            btn.clicked.connect(lambda checked=False, key=name: self.navigate(key))
+            self.group.addButton(btn)
+            side_layout.addWidget(btn)
+            self.buttons[name] = btn
+            self.compact_nav.addItem(title, name)
+        side_layout.addStretch()
+        row.addWidget(self.side)
+        row.addWidget(self.stack, 1)
+        outer.addLayout(row, 1)
+        for name, page, focus in (
+            ("downloads", self.downloads, self.downloads.entry),
+            ("files", self.files, self.files.search),
+            ("documents", self.documents, self.documents.choose_button),
+            ("settings", self.settings, self.settings.theme),
+        ):
+            self.navigator.register(name, page, focus)
+        self.navigator.activated.connect(self._activated)
+        self.back_button.clicked.connect(self.navigator.back)
+        self.compact_nav.activated.connect(
+            lambda index: self.navigate(self.compact_nav.itemData(index))
+        )
+        self.appearance.scaleChanged.connect(self._layout_navigation)
+        self._layout_navigation()
+        self.navigate("downloads")
+
+    def _activated(self, name):
+        self.header.setText(ROUTES[name])
+        self.buttons[name].setChecked(True)
+        self.compact_nav.setCurrentIndex(self.compact_nav.findData(name))
+        self.back_button.setEnabled(self.navigator.can_go_back)
+
+    def _layout_navigation(self):
+        compact = self.width() < max(
+            680, self.fontMetrics().horizontalAdvance("M") * 62
+        )
+        self.centralWidget().layout().setSpacing(
+            TOKENS.compact_spacing if compact else TOKENS.spacing
+        )
+        self.side.setVisible(not compact)
+        self.compact_nav.setVisible(compact)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if hasattr(self, "compact_nav") and hasattr(self, "side"):
+            self._layout_navigation()

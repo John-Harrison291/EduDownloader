@@ -6,19 +6,25 @@ import sys
 def main():
     if getattr(sys, "frozen", False):
         raise SystemExit("A demonstração está disponível apenas pelo código-fonte.")
+    from .shell import FoundationWindow
+
+    return run(FoundationWindow, "FundacaoQtCommunity")
+
+
+def run(window_type, profile, **options):
     from PySide6.QtCore import QSettings
     from PySide6.QtWidgets import QMessageBox
-    from .shell import FoundationWindow, create_application
+    from .appearance import create_application
 
     app = create_application(sys.argv[:1])
     preferences = QSettings(
         QSettings.Format.IniFormat,
         QSettings.Scope.UserScope,
         "EduDownloader-Laboratorio",
-        "FundacaoQtCommunity",
+        profile,
     )
     try:
-        window = FoundationWindow(settings_store=preferences)
+        window = window_type(settings_store=preferences, **options)
     except Exception:
         QMessageBox.critical(
             None, "Demonstração Qt", "Não foi possível abrir a demonstração."
