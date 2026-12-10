@@ -1,4 +1,4 @@
-"""Fail-closed edition, archive and private-material gates for internal 2.5 outputs."""
+"""Valida a composição, os binários e o ZIP de um candidato local."""
 
 from __future__ import annotations
 
@@ -100,7 +100,7 @@ def archive_contents(
     return modules, scripts
 
 
-def module_issues(names: set[str], profile: EditionBuildProfile) -> list[str]:
+def module_issues(names: set[str]) -> list[str]:
     issues = []
     for name in sorted(names):
         if FORBIDDEN_NAMES.search(name) or any(
@@ -250,11 +250,11 @@ def find_edition_issues(
     issues.extend(
         executable_version_issues(root / "EduDownloader.exe", profile.app_version)
     )
-    if root.name != profile.output_directory:
+    if root.name not in (profile.output_directory, profile.legacy_output_directory):
         issues.append("edition-output-name-mismatch")
     try:
         modules, scripts = archive_contents(root / "EduDownloader.exe")
-        issues.extend(module_issues(set(modules), profile))
+        issues.extend(module_issues(set(modules)))
         expected_constants = (project / "constants.py").read_text("utf-8")
         if not matching_code(modules["constants"], expected_constants, "constants.py"):
             issues.append("frozen-edition-constants-mismatch")

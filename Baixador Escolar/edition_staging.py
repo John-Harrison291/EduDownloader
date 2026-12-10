@@ -1,4 +1,4 @@
-"""Lista dos arquivos usados para congelar a Community com PyInstaller."""
+"""Lista dos arquivos usados para congelar o EduDownloader com PyInstaller."""
 
 from __future__ import annotations
 

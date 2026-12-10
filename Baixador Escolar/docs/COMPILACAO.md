@@ -15,7 +15,7 @@ py -3.14 -m pip download --require-hashes --only-binary=:all: -r requirements-bu
 
 Coloque os quatro executáveis abaixo diretamente em `$insumos`. Preserve as versões exatas dos pares compatíveis. O par histórico FFmpeg/FFprobe exige uma cópia arquivada até haver uma fonte pública verificável ou a homologação de outro par. As receitas e revisões registradas no manifesto permitem investigar a reconstrução. A equivalência byte a byte de uma reconstrução ainda não foi demonstrada.
 
-A reprodução integral da compilação por terceiros permanece temporariamente pendente porque o ZIP original não está mais disponível no canal do fornecedor. O instalador e a versão portátil da Community 3.0.0 já incluem o par homologado e funcionam sem esse download. As fontes correspondentes dos executáveis redistribuídos seguem as licenças e os avisos dos respectivos componentes.
+A reprodução integral da compilação por terceiros permanece temporariamente pendente porque o ZIP original não está mais disponível no canal do fornecedor. O instalador e a versão portátil do EduDownloader 3.0.0 já publicados incluem o par homologado e funcionam sem esse download. As fontes correspondentes dos executáveis redistribuídos seguem as licenças e os avisos dos respectivos componentes.
 
 | Arquivo | Origem |
 | --- | --- |
@@ -53,13 +53,15 @@ $python = '.\.venv\Scripts\python.exe'
 & $python build_editions.py community --expected-version 3.0.0 --inputs $insumos.FullName
 ```
 
-O último comando imprime o caminho do portátil verificado, de onde também são geradas a evidência de composição e a cópia ZIP local. Mantenha o caminho para a etapa do instalador. Use o `ISCC.exe` do [Inno Setup](https://jrsoftware.org/isinfo.php) 7.1.1, obtido no canal do fornecedor:
+O último comando imprime o caminho do portátil verificado e gera a evidência de composição e o ZIP local. A pasta e o ZIP dos próximos candidatos usam o nome `EduDownloader-3.0.0-Portable-Windows-x64`. O argumento `community` continua sendo o identificador aceito pela CLI de compilação e validação. Mantenha o caminho impresso para a etapa do instalador. Use o `ISCC.exe` do [Inno Setup](https://jrsoftware.org/isinfo.php) 7.1.1, obtido no canal do fornecedor.
 
 ```powershell
 & $python build_community_installer.py --iscc $iscc --portable $portatil --output $saida
 ```
 
-Defina `$iscc` com o caminho do compilador, `$portatil` com o diretório impresso pelo build e `$saida` com um diretório dedicado para a saída. A compilação gera um candidato local. A distribuição de binários requer verificação dos avisos e fontes correspondentes, além da homologação do pacote resultante.
+Defina `$iscc` com o caminho do compilador, `$portatil` com o diretório impresso pelo build e `$saida` com um diretório dedicado para a saída. A compilação gera o candidato local `EduDownloader-3.0.0-Setup-Windows-x64.exe`. A distribuição de binários requer verificação dos avisos e fontes correspondentes, além da homologação do pacote resultante.
+
+O nome de entrega é independente da identificação interna de uma instalação. O `AppId`, o marcador `EduDownloader.Community.installed` e o perfil `%LOCALAPPDATA%\EduDownloader\Community2\Runtime` continuam sendo os mesmos das instalações publicadas. A identificação `community` nos manifestos e no catálogo de componentes também é preservada. O validador aceita o nome histórico do portátil da mesma versão e continua exigindo a validação do conteúdo, da composição e do ZIP correspondente.
 
 ### Evidência de código-fonte de terceiros
 

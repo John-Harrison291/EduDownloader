@@ -25,6 +25,7 @@ from edition_staging import (
 from validate_edition_distribution import (
     collected_toc_issues,
     embedded_zip_issues,
+    find_edition_issues,
     matching_code,
     module_issues,
     payload_issues,
@@ -312,12 +313,7 @@ class EditionBuildTests(unittest.TestCase):
     def test_module_guard_rejects_private_activation_and_abandoned_stacks(self):
         base = set(SHARED_SOURCES) - {"pyi_rth_edudownloader_tk"}
         base |= {"pypdf", "PIL", "pypdfium2"}
-        self.assertEqual(
-            module_issues(
-                base | set(COMPONENT_SOURCES), select_build_profile("community")
-            ),
-            [],
-        )
+        self.assertEqual(module_issues(base | set(COMPONENT_SOURCES)), [])
         for name in (
             "license_manager.v2_signing",
             "activation_issuer.keys",
@@ -330,14 +326,12 @@ class EditionBuildTests(unittest.TestCase):
             self.assertTrue(
                 any(
                     i.startswith("forbidden-module:")
-                    for i in module_issues(
-                        base | {name}, select_build_profile("community")
-                    )
+                    for i in module_issues(base | {name})
                 )
             )
         self.assertIn(
             "missing-module:component_catalog",
-            module_issues(base, select_build_profile("community")),
+            module_issues(base),
         )
 
     def test_nested_private_artifacts_paths_and_payloads_rejected(self):
@@ -355,6 +349,39 @@ class EditionBuildTests(unittest.TestCase):
             payload_issues("module", b"C:\\Users\\fixture-user\\Desktop\\build")
         )
         self.assertEqual(payload_issues("module", b"public verification key"), [])
+
+    def test_portable_names_require_the_current_or_legacy_layout(self):
+        profile = select_build_profile("community")
+        for name, valid in (
+            (profile.output_directory, True),
+            (profile.legacy_output_directory, True),
+            ("EduDownloader-3.0.0-Commercial", False),
+        ):
+            with (
+                self.subTest(name=name),
+                tempfile.TemporaryDirectory() as temp,
+                patch(
+                    "validate_edition_distribution.find_distribution_issues",
+                    return_value=[],
+                ),
+                patch(
+                    "validate_edition_distribution.executable_version_issues",
+                    return_value=[],
+                ),
+                patch(
+                    "validate_edition_distribution.approved_ocr_tree",
+                    return_value=True,
+                ),
+                patch(
+                    "validate_edition_distribution.archive_contents",
+                    side_effect=ValueError,
+                ),
+            ):
+                root = Path(temp) / name
+                root.mkdir()
+                issues = find_edition_issues(root, profile)
+                self.assertIn("frozen-archive-unreadable-or-incomplete", issues)
+                self.assertEqual("edition-output-name-mismatch" not in issues, valid)
 
     def test_zip_must_equal_validated_tree_exactly(self):
         with tempfile.TemporaryDirectory() as temp:

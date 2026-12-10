@@ -1,30 +1,21 @@
-"""Mantém os consumidores compartilhados independentes do atualizador Community."""
+"""Acesso tardio aos componentes gerenciados para evitar imports circulares."""
 
-from contextlib import nullcontext
 from pathlib import Path
-
-from constants import PRODUCT_EDITION, ProductEdition
 
 
 def active_component(base_dir: Path, name: str):
-    if PRODUCT_EDITION is ProductEdition.COMMUNITY:
-        from component_updates import active_component as resolve
+    from component_updates import active_component as resolve
 
-        return resolve(base_dir, name)
-    return None
+    return resolve(base_dir, name)
 
 
 def active_ocr(base_dir: Path):
-    if PRODUCT_EDITION is ProductEdition.COMMUNITY:
-        from component_updates import active_ocr as resolve
+    from component_updates import active_ocr as resolve
 
-        return resolve(base_dir)
-    return None
+    return resolve(base_dir)
 
 
 def component_use(base_dir: Path, *names: str):
-    if PRODUCT_EDITION is ProductEdition.COMMUNITY:
-        from component_updates import component_use as lease
+    from component_updates import component_use as lease
 
-        return lease(base_dir, *names)
-    return nullcontext()
+    return lease(base_dir, *names)

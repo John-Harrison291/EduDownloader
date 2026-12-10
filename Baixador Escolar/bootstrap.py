@@ -1,4 +1,4 @@
-"""Inicialização do EduDownloader Community a partir do código-fonte."""
+"""Inicialização do EduDownloader a partir do código-fonte."""
 
 from tkinter import messagebox
 
@@ -16,7 +16,7 @@ def run_application() -> None:
 
 
 def _run_community_application(application_factory: ApplicationFactory) -> None:
-    """Abra a janela da Community e trate falhas de inicialização."""
+    """Abra a janela do EduDownloader e trate falhas de inicialização."""
 
     try:
         application = application_factory.create()

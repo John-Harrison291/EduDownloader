@@ -13,7 +13,6 @@ from PIL import Image
 
 import docx_writer as w
 import validate_distribution as distribution
-from edition_profiles import select_build_profile
 from validate_edition_distribution import module_issues
 
 
@@ -203,10 +202,7 @@ class AbandonedDependencyTests(unittest.TestCase):
         self.assertFalse((project / "hooks/hook-lxml.py").exists())
 
     def test_pyz_guard_rejects_both_packages_not_custom_writer(self):
-        profile = select_build_profile("community")
-        findings = module_issues(
-            {"lxml.etree", "docx.document", "docx_writer"}, profile
-        )
+        findings = module_issues({"lxml.etree", "docx.document", "docx_writer"})
         self.assertIn("forbidden-module:lxml.etree", findings)
         self.assertIn("forbidden-module:docx.document", findings)
         self.assertNotIn("forbidden-module:docx_writer", findings)

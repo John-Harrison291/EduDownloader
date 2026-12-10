@@ -1,4 +1,4 @@
-"""Ponto de entrada do portátil Community no Windows."""
+"""Ponto de entrada do EduDownloader portátil no Windows."""
 
 import sys
 from contextlib import nullcontext, redirect_stderr

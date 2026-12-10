@@ -1,4 +1,4 @@
-"""Identidade e layout do candidato Community."""
+"""Contrato de compilação do EduDownloader."""
 
 from __future__ import annotations
 
@@ -6,12 +6,12 @@ import argparse
 import json
 from dataclasses import asdict, dataclass
 
-from constants import ProductEdition, edition_version
+from constants import APP_NAME, ProductEdition, edition_version
 
 
 @dataclass(frozen=True, slots=True)
 class EditionBuildProfile:
-    """Candidato de compilação local da Community."""
+    """Candidato local do EduDownloader com identificação de distribuição legada."""
 
     edition: ProductEdition
 
@@ -33,7 +33,11 @@ class EditionBuildProfile:
 
     @property
     def output_directory(self) -> str:
-        return f"EduDownloader-{self.app_version}-{self.edition.value.title()}"
+        return f"{APP_NAME}-{self.app_version}-Portable-Windows-x64"
+
+    @property
+    def legacy_output_directory(self) -> str:
+        return f"{APP_NAME}-{self.app_version}-{self.edition.value.title()}"
 
     @property
     def entrypoint(self) -> str:

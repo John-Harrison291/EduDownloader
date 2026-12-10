@@ -1,6 +1,6 @@
-# EduDownloader Community 3.0.0
+# EduDownloader 3.0.0
 
-O EduDownloader Community é gratuito e reúne downloads, organização de arquivos e ferramentas locais para PDF, documentos e mídia. Foi pensado para professores, estudantes e pessoas que preparam materiais educacionais. Esta árvore contém o código-fonte da Community.
+O EduDownloader é gratuito e reúne downloads, organização de arquivos e ferramentas locais para PDF, documentos e mídia. Foi pensado para professores, estudantes e pessoas que preparam materiais educacionais.
 
 ## Funcionalidades
 

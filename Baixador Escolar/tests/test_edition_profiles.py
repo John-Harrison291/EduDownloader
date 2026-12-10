@@ -25,7 +25,12 @@ class EditionProfileTests(unittest.TestCase):
 
     def test_community_output_entrypoint_and_packaging_contract_are_fixed(self):
         profile = select_build_profile("community")
-        self.assertEqual(profile.output_directory, "EduDownloader-3.0.0-Community")
+        self.assertEqual(
+            profile.output_directory, "EduDownloader-3.0.0-Portable-Windows-x64"
+        )
+        self.assertEqual(
+            profile.legacy_output_directory, "EduDownloader-3.0.0-Community"
+        )
         contract = profile.as_contract()
         self.assertEqual(contract["entrypoint"], "frozen_community.py")
         self.assertEqual(contract["spec"], "EduDownloader.spec")

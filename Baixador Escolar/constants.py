@@ -5,7 +5,7 @@ from typing import Final
 
 
 class ProductEdition(StrEnum):
-    """Identidade da Community usada pela interface e pelo build."""
+    """Identificador legado dos contratos de distribuição e componentes."""
 
     COMMUNITY = "community"
 
@@ -13,16 +13,15 @@ class ProductEdition(StrEnum):
 APP_NAME = "EduDownloader"
 APP_SUBTITLE = "Baixador Escolar"
 PRODUCT_EDITION: Final = ProductEdition.COMMUNITY
-COMMUNITY_VERSION: Final = "3.0.0"
+APP_VERSION: Final = "3.0.0"
 
 
 def edition_version(edition: ProductEdition) -> str:
     if edition is not ProductEdition.COMMUNITY:
         raise ValueError("Unsupported product identity")
-    return COMMUNITY_VERSION
+    return APP_VERSION
 
 
-APP_VERSION = COMMUNITY_VERSION
 APP_DESCRIPTION = "Prepare downloads de conteúdos educacionais de forma simples."
 LEGAL_NOTICE = (
     "Utilize apenas para conteúdos próprios, autorizados ou disponibilizados "

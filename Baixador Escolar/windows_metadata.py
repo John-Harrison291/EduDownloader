@@ -13,14 +13,15 @@ def metadata(*, publisher="", edition=None):
         or any(ord(c) < 32 for c in publisher)
     ):
         raise ValueError("Explicit legal publisher must be plain text")
+    version = edition_version(edition)
     return {
         "CompanyName": publisher,
         "FileDescription": APP_NAME,
-        "FileVersion": edition_version(edition),
-        "InternalName": "EduDownloader",
-        "OriginalFilename": "EduDownloader.exe",
-        "ProductName": "EduDownloader",
-        "ProductVersion": edition_version(edition),
+        "FileVersion": version,
+        "InternalName": APP_NAME,
+        "OriginalFilename": f"{APP_NAME}.exe",
+        "ProductName": APP_NAME,
+        "ProductVersion": version,
         "LegalCopyright": "Consulte LICENSE para autoria e termos do software.",
     }
 
@@ -37,8 +38,8 @@ def version_resource(*, publisher="", edition=None):
         VarStruct,
     )
 
-    selected = PRODUCT_EDITION if edition is None else edition
-    version = tuple(map(int, edition_version(selected).split(".")))
+    strings = metadata(publisher=publisher, edition=edition)
+    version = tuple(map(int, strings["ProductVersion"].split(".")))
     if len(version) != 3 or any(not 0 <= n <= 65535 for n in version):
         raise ValueError("Invalid application version")
     return VSVersionInfo(
@@ -57,12 +58,7 @@ def version_resource(*, publisher="", edition=None):
                 [
                     StringTable(
                         "041604B0",
-                        [
-                            StringStruct(k, v)
-                            for k, v in metadata(
-                                publisher=publisher, edition=edition
-                            ).items()
-                        ],
+                        [StringStruct(k, v) for k, v in strings.items()],
                     )
                 ]
             ),

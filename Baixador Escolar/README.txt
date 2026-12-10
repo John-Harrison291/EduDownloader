@@ -1,4 +1,4 @@
-EduDownloader Community 3.0.0
+EduDownloader 3.0.0
 Windows x64
 
 O aplicativo reúne downloads, ferramentas PDF, conversões de documentos,

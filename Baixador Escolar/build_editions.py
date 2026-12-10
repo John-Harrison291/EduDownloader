@@ -1,4 +1,4 @@
-"""Compila e valida um candidato local do EduDownloader Community."""
+"""Compila e valida um candidato local do EduDownloader."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import sys
 import tempfile
 import zipfile
 
-from constants import APP_VERSION, ProductEdition, REQUIRED_EXECUTABLES
+from constants import APP_NAME, ProductEdition, REQUIRED_EXECUTABLES
 from edition_profiles import select_build_profile
 from edition_staging import stage_sources
 from ocr_component_delivery import stage_ocr_component, validate_ocr_component
@@ -66,8 +66,7 @@ def run_build(
     version = profile.app_version
     expected_version = version if expected_version is None else expected_version
     if (
-        APP_VERSION != select_build_profile("community").app_version
-        or expected_version != version
+        expected_version != version
         or platform.python_version() != "3.14.6"
         or os.name != "nt"
         or sys.maxsize <= 2**32
@@ -234,7 +233,7 @@ def run_build(
         shutil.copyfile(inputs_root / filename, output / filename)
     stage_ocr_component(ROOT, output, source=ocr_source)
     (output / "README.txt").write_text(
-        f"EduDownloader {version} — {profile.edition.value.title()}\n"
+        f"{APP_NAME} {version}\n"
         "INTERNAL VALIDATION ONLY — não autorizado para publicação.\n\n"
         "Downloads, Arquivos, PDF, Documentos, Mídia, Configurações e Início.\n"
         "PDF para Word: PDFium + writer OOXML próprio e OCR local quando o componente está presente.\n"

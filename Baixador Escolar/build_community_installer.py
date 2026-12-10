@@ -1,4 +1,4 @@
-"""Compila o instalador Community a partir de um onedir já validado."""
+"""Compila o instalador do EduDownloader a partir de um onedir já validado."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 
 from PIL import Image, ImageDraw
 
-from constants import APP_VERSION
+from constants import APP_NAME, APP_VERSION
 from documents_component import ENGINE_VERSION
 from libreoffice_image import read_removal_catalog
 from ocr_component_delivery import approved_ocr_tree
@@ -24,14 +24,13 @@ from validate_edition_distribution import (
     executable_version_issues,
     module_issues,
 )
-from edition_profiles import select_build_profile
 from windows_prerequisites import MINIMUM_VC_VERSION
 from windows_signing import SigningError, inspect_signature
 
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "installer"
-FILENAME = f"EduDownloader-{APP_VERSION}-Setup-Windows-x64.exe"
+FILENAME = f"{APP_NAME}-{APP_VERSION}-Setup-Windows-x64.exe"
 COMPILER_VERSION = "7.1.1"
 
 
@@ -152,10 +151,10 @@ def verify_payload(payload: Path) -> tuple[str, int]:
     if not approved_ocr_tree(payload / "Componentes"):
         issues.append("OCR empacotado difere do manifesto aprovado")
     modules, _ = archive_contents(payload / "EduDownloader.exe")
-    issues += module_issues(set(modules), select_build_profile("community"))
+    issues += module_issues(set(modules))
     if issues:
         raise ValueError(
-            f"Falha nos validadores do onedir Community: {', '.join(issues)}"
+            f"Falha nos validadores do onedir do {APP_NAME}: {', '.join(issues)}"
         )
     return identity
 
@@ -188,8 +187,8 @@ def _wizard_brand(small: Path, large: Path) -> None:
 
 
 def run(iscc: Path, payload: Path, output: Path) -> Path:
-    if os.name != "nt" or APP_VERSION != select_build_profile("community").app_version:
-        raise ValueError("Compile no Windows a versão atual da Community")
+    if os.name != "nt":
+        raise ValueError("Compile o instalador do EduDownloader no Windows")
     iscc, payload, output = map(_safe_path, (iscc, payload, output))
     if (
         payload == output

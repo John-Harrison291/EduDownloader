@@ -4,7 +4,7 @@ from bootstrap import run_application
 
 
 def main() -> None:
-    """Abre a interface do EduDownloader Community."""
+    """Abre a interface do EduDownloader."""
     run_application()
 
 

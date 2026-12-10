@@ -112,7 +112,7 @@ def _safe_close(value: object) -> None:
 
 
 def run_shared_shell() -> None:
-    """Abra a janela principal da Community."""
+    """Abra a janela principal do EduDownloader."""
     factory = ApplicationFactory()
     try:
         factory.create().mainloop()
