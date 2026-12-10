@@ -1,0 +1,149 @@
+{
+  "escopo": "Referência da futura interface do EduDownloader em Qt Widgets. O SHA-256 do ZIP é histórico.",
+  "zip_sha256": "6c8831d61525cf2c5eb18c126b3552e15d10bd51eff2f69090d41080abfc33de",
+  "aprovado": {
+    "familia": "Nunito Sans",
+    "fonte_local": {
+      "licenca": "SIL Open Font License 1.1"
+    },
+    "escalas_texto_percentual": [
+      90,
+      100,
+      110,
+      120,
+      125,
+      150
+    ],
+    "escala_texto_padrao_percentual": 100,
+    "claro": {
+      "fundo": "#F5F8FC",
+      "superficie": "#FFFFFF",
+      "superficie_secundaria": "#E4EFF9",
+      "menu": "#153651",
+      "primaria": "#246FA8",
+      "sobre_primaria": "#FFFFFF",
+      "texto": "#152A40",
+      "secundario": "#536B82",
+      "borda_decorativa": "#DCE5EE",
+      "sucesso": "#187347",
+      "atencao": "#9A5B13",
+      "erro": "#B83247"
+    },
+    "escuro": {
+      "fundo": "#0C1826",
+      "superficie": "#17283B",
+      "superficie_secundaria": "#24394D",
+      "menu": "#0B2234",
+      "primaria": "#65ADE7",
+      "sobre_primaria": "#0C1826",
+      "texto": "#F1F7FF",
+      "secundario": "#A9BECE",
+      "borda_decorativa": "#30465B",
+      "sucesso": "#70D5A1",
+      "atencao": "#F5CA77",
+      "erro": "#FFA1AD"
+    },
+    "temas": [
+      "Sistema",
+      "Claro",
+      "Escuro"
+    ]
+  },
+  "observado_css": {
+    "arquivo": "src/index.css",
+    "unidade": "px CSS nas medidas do export",
+    "raiz": {
+      "--background": "#f5f8fc",
+      "--card": "#ffffff",
+      "--surface": "#e4eff9",
+      "--sidebar": "#153651",
+      "--sidebar-hover": "#204963",
+      "--primary": "#246fa8",
+      "--primary-hover": "#1e6194",
+      "--text": "#152a40",
+      "--muted": "#536b82",
+      "--border": "#dce5ee",
+      "--shadow": "0 8px 24px rgba(26, 57, 83, 0.07)",
+      "--soft-shadow": "0 3px 12px rgba(26, 57, 83, 0.06)",
+      "--app-zoom": "1",
+      "--text-micro": "11px",
+      "--text-caption": "12px",
+      "--text-label": "12.5px",
+      "--text-body-sm": "13.5px",
+      "--text-body": "14px",
+      "--text-body-lg": "15px",
+      "--text-section": "16px",
+      "--text-title": "26px",
+      "--weight-regular": "500",
+      "--weight-strong": "700",
+      "--weight-heading": "800",
+      "--control-sm": "36px",
+      "--control-md": "44px",
+      "--radius-xs": "6px",
+      "--radius-control": "9px",
+      "--radius-card": "14px",
+      "--space-control": "8px",
+      "--focus-ring": "color-mix(in srgb, var(--primary) 42%, transparent)",
+      "--success": "#2d7b5b",
+      "--success-surface": "#e7f5ef",
+      "--warning": "#a66a12",
+      "--warning-surface": "#fbf2df",
+      "--danger": "#b14949",
+      "--danger-surface": "#faeded"
+    },
+    "sobrescritas_escuras": {
+      "--background": "#0c1826",
+      "--card": "#17283b",
+      "--surface": "#24394d",
+      "--sidebar": "#0b2234",
+      "--sidebar-hover": "#17384f",
+      "--primary": "#65ade7",
+      "--primary-hover": "#7ab9eb",
+      "--text": "#f1f7ff",
+      "--muted": "#a9bece",
+      "--border": "#30465b",
+      "--shadow": "0 10px 28px rgba(0, 0, 0, 0.2)",
+      "--soft-shadow": "0 3px 12px rgba(0, 0, 0, 0.16)",
+      "--success": "#70c99f",
+      "--success-surface": "color-mix(in srgb, #2d7b5b 20%, var(--surface))",
+      "--warning": "#efbd66",
+      "--warning-surface": "color-mix(in srgb, #a66a12 18%, var(--surface))",
+      "--danger": "#ee8c8c",
+      "--danger-surface": "color-mix(in srgb, #b14949 18%, var(--surface))"
+    },
+    "breakpoints_max_px": [
+      1100,
+      950,
+      760,
+      620
+    ],
+    "texto_sobre_primaria_em_primary_button": {
+      "claro": "#FFFFFF",
+      "escuro": "#0C1826"
+    }
+  },
+  "ativos_originais": {
+    "src/assets/edudownloader-logo.png": {
+      "bytes": 964793,
+      "pixels": [
+        1448,
+        1086
+      ],
+      "sha256": "db4fffe71b13925bbe2a466e713a270da5ccd847757402a5e6e6d569cb049078"
+    },
+    "public/favicon.png": {
+      "bytes": 2410,
+      "pixels": [
+        96,
+        96
+      ],
+      "sha256": "e83dfb12d209c2da1390e424398f81e745992339073f7e6ef38ae8b5aea1b522"
+    }
+  },
+  "export_extraido_sha256": {
+    "src/App.tsx": "e1b2d93b6aa0adc039bee4189a504df0c547de6e823beb7f7db59fac261439af",
+    "src/index.css": "c386f10719d9a57b5cf6df68a96ea1b00374fa4e47ee67c713113cbb70707a8b",
+    "src/assets/edudownloader-logo.png": "db4fffe71b13925bbe2a466e713a270da5ccd847757402a5e6e6d569cb049078",
+    "public/favicon.png": "e83dfb12d209c2da1390e424398f81e745992339073f7e6ef38ae8b5aea1b522"
+  }
+}
