@@ -71,6 +71,11 @@ PYPDFIUM2_ARTIFACTS = (
 )
 
 SOURCE_ONLY_LICENSE_ARTIFACTS = (
+    "CUSTOMTKINTER_LICENSE.txt",
+    "CUSTOMTKINTER_THIRD_PARTY_NOTICES.txt",
+    "DARKDETECT_LICENSE.txt",
+    "TCL_LICENSES.txt",
+    "TK_LICENSE.txt",
     "yt-dlp/COMPOSITION.md",
     "yt-dlp/PROVENANCE.json",
     "yt-dlp/SHA2-256SUMS",
@@ -106,30 +111,6 @@ def _family_specs() -> tuple[dict[str, Any], ...]:
             "notice_identity": "RESOLVED",
             "delivery_artifacts": ["CPYTHON_RUNTIME_NOTICES.txt"],
             "source_authority": "CPython 3.14.6 source correspondence D3",
-            "delivery_status": "PREPARED_NOT_DELIVERED",
-            "review_status": "P3_REQUIRED",
-        },
-        {
-            "component": "Tcl",
-            "version": "8.6.15.0",
-            "runtime_components": ["Tcl"],
-            "distributed_material": ["tcl86t.dll", "_tcl_data"],
-            "license_identity": "Tcl license terms and bundled zlib/libtommath texts",
-            "notice_identity": "RESOLVED",
-            "delivery_artifacts": ["TCL_LICENSES.txt"],
-            "source_authority": "CPython/Tcl-Tk source correspondence D3",
-            "delivery_status": "PREPARED_NOT_DELIVERED",
-            "review_status": "P3_REQUIRED",
-        },
-        {
-            "component": "Tk",
-            "version": "8.6.15.0",
-            "runtime_components": ["Tk"],
-            "distributed_material": ["tk86t.dll", "_tk_data"],
-            "license_identity": "Tk license terms",
-            "notice_identity": "RESOLVED",
-            "delivery_artifacts": ["TK_LICENSE.txt"],
-            "source_authority": "CPython/Tcl-Tk source correspondence D3",
             "delivery_status": "PREPARED_NOT_DELIVERED",
             "review_status": "P3_REQUIRED",
         },
@@ -177,24 +158,31 @@ def _family_specs() -> tuple[dict[str, Any], ...]:
             "review_status": "P3_REQUIRED",
         },
         {
-            "component": "CustomTkinter",
-            "version": "5.2.2",
-            "runtime_components": ["customtkinter"],
+            "component": "Qt for Python",
+            "version": "6.12.0",
+            "runtime_components": [
+                "PySide6-Essentials",
+                "shiboken6",
+                "Qt",
+                "Nunito Sans",
+            ],
             "distributed_material": [
-                "Python package",
-                "Roboto fonts",
-                "shape font",
-                "icon",
+                "Qt DLLs",
+                "Qt plugins",
+                "Python bindings",
+                "Nunito Sans",
             ],
-            "license_identity": "MIT evidence plus resolved Roboto/Digsby texts",
-            "notice_identity": "PARTIAL_ROBOTO_PRODUCER_PENDING",
+            "license_identity": "LGPL-3.0-only; Nunito Sans SIL OFL-1.1",
+            "notice_identity": "UPSTREAM_AUDIT_PENDING",
             "delivery_artifacts": [
-                "CUSTOMTKINTER_LICENSE.txt",
-                "CUSTOMTKINTER_THIRD_PARTY_NOTICES.txt",
+                "Qt/AVISOS.txt",
+                "Qt/LGPL-3.0.txt",
+                "yt-dlp/GPL-3.0.txt",
+                "Qt/Nunito-Sans-OFL.txt",
             ],
-            "source_authority": "CustomTkinter source correspondence D8",
-            "delivery_status": "PARTIAL_PREPARED_NOT_DELIVERED",
-            "review_status": "ROBOTO_PRODUCER_PENDING_AND_P3_REQUIRED",
+            "source_authority": "Qt Project v6.12.0, PyPI 6.12.0 and Nunito Sans OFL",
+            "delivery_status": "PREPARED_NOT_DELIVERED",
+            "review_status": "P3_REQUIRED",
         },
         {
             "component": "Pillow",
@@ -261,13 +249,12 @@ def _family_specs() -> tuple[dict[str, Any], ...]:
         },
         {
             "component": "Other Python runtime packages",
-            "version": "darkdetect 0.8.0 / packaging 26.3 / pypdf 7.1.1",
-            "runtime_components": ["darkdetect", "packaging", "pypdf"],
+            "version": "packaging 26.3 / pypdf 7.1.1",
+            "runtime_components": ["packaging", "pypdf"],
             "distributed_material": ["PYZ modules"],
-            "license_identity": "darkdetect BSD-3-Clause; packaging Apache-2.0 OR BSD-2-Clause; pypdf BSD-3-Clause",
+            "license_identity": "packaging Apache-2.0 OR BSD-2-Clause; pypdf BSD-3-Clause",
             "notice_identity": "RESOLVED",
             "delivery_artifacts": [
-                "DARKDETECT_LICENSE.txt",
                 "PACKAGING_LICENSES.txt",
                 "PYPDF_LICENSE.txt",
             ],
@@ -316,13 +303,15 @@ def _runtime_components(composition: Mapping[str, Any]) -> set[str]:
     }
     externals = {item["component"] for item in composition["external_binaries"]}
     return (
-        packages
+        (packages - {"customtkinter", "darkdetect"})
         | externals
         | {
             "CPython",
             "Microsoft Visual C++ Runtime",
-            "Tcl",
-            "Tk",
+            "Qt",
+            "PySide6-Essentials",
+            "shiboken6",
+            "Nunito Sans",
         }
     )
 
@@ -627,11 +616,16 @@ def find_issues(
     ):
         issues.append("deno-upstream-text-gap-distinction-missing")
 
-    custom_notice = (license_root / "CUSTOMTKINTER_THIRD_PARTY_NOTICES.txt").read_text(
-        encoding="utf-8"
-    )
-    if "ROBOTO_PRODUCER_PENDING" not in custom_notice:
-        issues.append("customtkinter-roboto-pending-marker-missing")
+    qt_notices = license_root / "Qt"
+    if (qt_notices / "Nunito-Sans-OFL.txt").read_bytes() != (
+        project_root / "ui_qt" / "fonts" / "OFL.txt"
+    ).read_bytes():
+        issues.append("nunito-license-differs-from-font-source")
+    if (
+        sha256_bytes((qt_notices / "LGPL-3.0.txt").read_bytes())
+        != "5F6FA17E721C383FEB5EBBA2029B4F7497D45BE8F780B815FD8BFEE28339A311"
+    ):
+        issues.append("qt-lgpl-license-diverges-from-upstream")
 
     return sorted(set(issues))
 
@@ -821,25 +815,6 @@ def _prepare_cpython(project_root: Path) -> None:
             "CPYTHON 3.14.6 — RUNTIME LICENSES AND NOTICES", sections
         ),
     )
-    tcl_sections = [
-        (relative, _normalized_text(evidence / relative))
-        for relative in (
-            "tcl/license.terms",
-            "tcl/compat/zlib/LICENSE",
-            "tcl/libtommath/LICENSE",
-        )
-    ]
-    _write(
-        project_root / "Licencas" / "TCL_LICENSES.txt",
-        render_consolidated_notice("TCL 8.6.15.0 — LICENSES", tcl_sections),
-    )
-    _write(
-        project_root / "Licencas" / "TK_LICENSE.txt",
-        render_consolidated_notice(
-            "TK 8.6.15.0 — LICENSE",
-            [("tk/license.terms", _normalized_text(evidence / "tk/license.terms"))],
-        ),
-    )
 
 
 def _component_label(relative: str) -> str:
@@ -905,44 +880,6 @@ def _prepare_packaging(project_root: Path) -> None:
     _write(
         project_root / "Licencas" / "PACKAGING_LICENSES.txt",
         render_consolidated_notice("PACKAGING 26.3 — LICENSES", sections),
-    )
-
-
-def _prepare_customtkinter(project_root: Path) -> None:
-    inputs = project_root / "build-compliance-customtkinter" / "inputs"
-    preface = """CustomTkinter 5.2.2 é distribuído com sua licença MIT separada.
-
-Os textos abaixo preservam a evidência técnica disponível para os assets
-materialmente distribuídos. A correspondência do produtor exato dos dois TTF
-Roboto permanece ROBOTO_PRODUCER_PENDING. Os TTF identificam Google Inc. e
-Christian Robertson; o texto Apache-2.0 histórico acompanha este aviso. Isso
-não prova o produtor exato dos blobs nem resolve interpretação jurídica.
-Shapes OTF e ícone ICO acompanham o parent CustomTkinter MIT; sua autoria
-histórica individual permanece risco registrado, sem conclusão adicional.
-
-A linhagem do código de carregamento de fontes remonta a Digsby/Stack Overflow;
-o texto Digsby preservado é entregue sem afirmar qual revisão jurídica rege a
-adaptação atual. Origem: Digsby, arquivo gui/native/win/winfonts.py, commit
-f5fe00244744aa131e07f09348d10563f3d8fa99. Intermediário: resposta de
-Felipe, criada em 2015, em
-https://stackoverflow.com/questions/11993290/truly-custom-font-in-tkinter/30631309.
-As revisões conhecidas incluem CC BY-SA 3.0 e 4.0; a revisão copiada não foi
-estabelecida. A adaptação altera nomes, estrutura de classe/método e suporte
-a Python 3. REVISION_IDENTITY_PARTIAL permanece risco registrado; este aviso
-não declara compatibilidade jurídica entre as licenças."""
-    sections = [
-        ("STATUS", preface),
-        (
-            "Roboto — evidência histórica Apache-2.0",
-            _normalized_text(inputs / "roboto-historical-LICENSE.txt"),
-        ),
-        ("Digsby License v1", _normalized_text(inputs / "digsby-LICENSE")),
-    ]
-    _write(
-        project_root / "Licencas" / "CUSTOMTKINTER_THIRD_PARTY_NOTICES.txt",
-        render_consolidated_notice(
-            "CUSTOMTKINTER 5.2.2 — THIRD-PARTY NOTICES", sections
-        ),
     )
 
 
@@ -1062,8 +999,8 @@ Microsoft Visual C++ Runtime x64 (pré-requisito externo)
   MICROSOFT_RUNTIME_NOTICE.txt — nenhuma DLL Microsoft app-local incluída;
   material transitivo upstream permanece risco registrado.
 
-CPython 3.14.6, Tcl 8.6.15.0 e Tk 8.6.15.0
-  CPYTHON_RUNTIME_NOTICES.txt, TCL_LICENSES.txt e TK_LICENSE.txt.
+CPython 3.14.6
+  CPYTHON_RUNTIME_NOTICES.txt.
 
 PyInstaller 6.21.0 e pyinstaller-hooks-contrib 2026.6
   PyInstaller/ e pyinstaller-hooks-contrib/. O conjunto preserva a associação
@@ -1079,11 +1016,8 @@ Deno 2.9.5
   registrado; a fonte preservada e seu asset previsto são identificados em
   THIRD_PARTY_SOURCE_INFORMATION.txt.
 
-CustomTkinter 5.2.2
-  CUSTOMTKINTER_LICENSE.txt e CUSTOMTKINTER_THIRD_PARTY_NOTICES.txt. A
-  provenance do produtor exato dos TTF Roboto continua
-  ROBOTO_PRODUCER_PENDING como risco registrado; créditos conhecidos constam
-  do aviso entregue.
+Qt, PySide6 Essentials e Shiboken6 6.12.0
+  Qt/AVISOS.txt, Qt/LGPL-3.0.txt, yt-dlp/GPL-3.0.txt e Qt/Nunito-Sans-OFL.txt.
 
 Pillow 13.0.0 e pypdfium2/PDFium 5.12.1
   PILLOW_LICENSE.txt, PILLOW_COMPOSITION.md, PILLOW_SBOM.cdx.json e
@@ -1104,7 +1038,7 @@ FFmpeg/FFprobe BtbN n8.1.2-44-g7c533d0f86-20260825
   localmente; a publicação do asset está reservada à futura release.
 
 Outros módulos runtime
-  DARKDETECT_LICENSE.txt, PACKAGING_LICENSES.txt e PYPDF_LICENSE.txt.
+  PACKAGING_LICENSES.txt e PYPDF_LICENSE.txt.
 
 Relatórios de provenance, bundles de source, wheelhouse, staging, inventários
 internos, P2 e P3 não pertencem à árvore de notices entregue ao usuário. O R2
@@ -1117,7 +1051,6 @@ def prepare(project_root: Path = PROJECT_ROOT) -> None:
     _prepare_cpython(project_root)
     _prepare_cryptography(project_root)
     _prepare_packaging(project_root)
-    _prepare_customtkinter(project_root)
     _prepare_static_notices(project_root)
     deno_target = project_root / "Licencas" / "deno" / "DENO_THIRD_PARTY_NOTICES.txt"
     deno_target.parent.mkdir(parents=True, exist_ok=True)

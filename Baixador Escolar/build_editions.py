@@ -21,7 +21,7 @@ from ocr_component_delivery import stage_ocr_component, validate_ocr_component
 
 
 ROOT = Path(__file__).resolve().parent
-SOURCE_DIRECTORIES = ("Licencas", "branding", "docs", "installer", "tests")
+SOURCE_DIRECTORIES = ("Licencas", "branding", "docs", "installer", "tests", "ui_qt")
 
 
 def source_inventory(root: Path) -> dict[str, str]:

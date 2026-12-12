@@ -3,3 +3,14 @@
 missing|win32evtlog|Import opcional e tardio de logging.handlers para NTEventLogHandler; o produto não usa esse handler
 missing|win32evtlogutil|Import opcional e tardio de logging.handlers para NTEventLogHandler; o produto não usa esse handler
 missing|brotli|pypdf 7.1.1 importa a extensão opcional somente para streams com BrotliDecode. O extra não pertence ao lock e as operações comuns não dependem dele.
+
+# Qt Widgets no Windows x64 (PyInstaller 6.21.0).
+missing|_posixshmem|O backend POSIX de memória compartilhada pertence a sistemas Unix. No Windows multiprocessing usa o backend Win32.
+missing|multiprocessing.AuthenticationError|A API AuthenticationError é exportada dinamicamente por multiprocessing no Windows; a análise estática do hook não a resolve como submódulo.
+missing|multiprocessing.BufferTooShort|A API BufferTooShort é exportada dinamicamente por multiprocessing no Windows; a análise estática do hook não a resolve como submódulo.
+missing|multiprocessing.TimeoutError|A API TimeoutError é exportada dinamicamente por multiprocessing no Windows; a análise estática do hook não a resolve como submódulo.
+missing|multiprocessing.get_context|A API get_context é exportada dinamicamente por multiprocessing no Windows; a análise estática do hook não a resolve como submódulo.
+missing|multiprocessing.get_start_method|A API get_start_method é exportada dinamicamente por multiprocessing no Windows; a análise estática do hook não a resolve como submódulo.
+missing|multiprocessing.set_start_method|A API set_start_method é exportada dinamicamente por multiprocessing no Windows; a análise estática do hook não a resolve como submódulo.
+missing|pyimod02_importers|O carregador pyimod02_importers vem do bootloader PyInstaller, que o registra antes da execução dos hooks do aplicativo.
+excluded|PIL.ImageTk|A ponte opcional de Pillow para Tk foi excluída da aplicação Qt. A leitura, miniatura e exportação de imagens usam PIL.Image e o frontend Qt.

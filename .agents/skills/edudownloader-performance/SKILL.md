@@ -1,6 +1,6 @@
 ---
 name: edudownloader-performance
-description: "Investigar fluidez, latência, consumo de recursos e encerramento no EduDownloader, em CustomTkinter e Qt Widgets."
+description: "Investigar fluidez, latência, consumo de recursos e encerramento no EduDownloader, em Qt Widgets."
 ---
 
 # Desempenho do EduDownloader
@@ -9,7 +9,6 @@ Leia o [AGENTS.md](../../../AGENTS.md). Localize o caminho que reproduz o proble
 
 ## Pontos de investigação
 
-- Em Tk, acompanhe `app.py`, `ui_pages.py`, `after` e `after_idle`. Conte callbacks duplicados, lotes, widgets criados, operações de Canvas e pintura de páginas ocultas. Verifique chamadas a Tk e `PhotoImage` fora da thread gráfica.
 - Em Qt, acompanhe signals e slots, afinidade de thread, backlog e propriedade dos workers. Em Model/View, meça alterações do modelo, atualização de linhas e trabalho em `data()` e delegates. Confira se um reset descarta seleção ou rolagem sem necessidade.
 - Em prévias, separe leitura, decodificação, cache e apresentação. Verifique identidade da entrada, parâmetros, tema e DPR quando aplicáveis à chave, descarte de gerações obsoletas, custo de conversão e limite de memória.
 - Em filas e subprocessos, meça latência de I/O, vazão, quantidade de eventos, terminais por trabalho e atraso de cancelamento. Verifique liberação dos workers, handles e processos filhos após cancelamento ou fechamento. Diferencie CPU da interface e CPU da árvore de processos.

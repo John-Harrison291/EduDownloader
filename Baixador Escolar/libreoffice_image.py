@@ -4,10 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import stat
 import sys
 from collections.abc import Iterable
+from concurrent.futures import CancelledError
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path, PurePosixPath
 
 
@@ -18,10 +22,314 @@ _TRANSLATION = re.compile(
     r"program/resource/([A-Za-z0-9_@-]+)/LC_MESSAGES/[A-Za-z0-9_-]+\.mo"
 )
 OWNERSHIP_FILE = ".edudownloader-office.json"
+_cancel_event = ContextVar("office_inventory_cancel", default=None)
+
+
+@contextmanager
+def cancellable_office_verification(event):
+    """Propaga o pedido também à descoberta por callbacks sem parâmetros."""
+    token = _cancel_event.set(event if event is not None else _cancel_event.get())
+    try:
+        yield
+    finally:
+        _cancel_event.reset(token)
+
+
+def _checkpoint(event):
+    if event is not None and event.is_set():
+        raise CancelledError
 
 
 def profile_directory() -> Path:
     return Path(getattr(sys, "_MEIPASS", Path(__file__).parent)) / "installer"
+
+
+def office_process_environment(component, temporary: Path, *, preview_proxy=None):
+    """Restringe a busca de módulos à imagem aprovada e ao Windows."""
+    import ctypes
+
+    directory = ctypes.create_unicode_buffer(32768)
+    length = ctypes.windll.kernel32.GetSystemWindowsDirectoryW(
+        directory, len(directory)
+    )
+    if not 0 < length < len(directory):
+        raise OSError("windows_directory_unavailable")
+    windows = Path(directory.value)
+    environment = {
+        "SystemRoot": str(windows),
+        "WINDIR": str(windows),
+        "PATH": os.pathsep.join(
+            map(
+                str,
+                (component.soffice_entrypoint.parent, windows / "System32", windows),
+            )
+        ),
+        "PYTHONHOME": str(component.python_home),
+        "PYTHONNOUSERSITE": "1",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        # O teste de OpenCL abre program/opencl/cl-test.ods e escreve um
+        # arquivo de bloqueio na própria imagem, inclusive em modo headless.
+        "SAL_DISABLE_OPENCL": "1",
+        **{
+            name: str(temporary)
+            for name in ("TMP", "TEMP", "APPDATA", "LOCALAPPDATA", "USERPROFILE")
+        },
+    }
+    if preview_proxy and re.fullmatch(
+        r"http://127\.0\.0\.1:[1-9][0-9]{0,4}", preview_proxy
+    ):
+        # A prévia exporta uma página local sem abrir impressora nem contexto de GPU.
+        environment.update(
+            HTTP_PROXY=preview_proxy,
+            HTTPS_PROXY=preview_proxy,
+            SAL_DISABLE_DEFAULTPRINTER="1",
+            SAL_DISABLE_PRINTERLIST="1",
+            SAL_DISABLEGL="1",
+            SAL_DISABLESKIA="1",
+        )
+    return environment
+
+
+class OfficeInventoryUnavailable(ValueError):
+    """A entrega não inclui inventário completo do MSI compatível."""
+
+
+class OfficeImageMismatch(ValueError):
+    """A imagem local perdeu a correspondência com o inventário."""
+
+
+def _execution_inventory(path, version, msi_digest):
+    from component_transactions import ordinary_component_path
+
+    if not ordinary_component_path(path) or path.stat().st_size > 24 * 1024 * 1024:
+        raise OfficeInventoryUnavailable
+    payload = json.loads(path.read_bytes())
+    if (
+        payload["engine_version"] != version
+        or payload["source_msi_sha256"] != msi_digest
+        or not isinstance(payload["entries"], list)
+        or len(payload["entries"]) > 100_000
+    ):
+        raise OfficeInventoryUnavailable
+    files = {}
+    for item in payload["entries"]:
+        name, size, digest = item["path"], item["size_bytes"], item["sha256"]
+        if (
+            not name
+            or name.startswith("/")
+            or "\\" in name
+            or ":" in name
+            or any(part in ("", ".", "..") for part in name.split("/"))
+            or type(size) is not int
+            or size < 0
+            or re.fullmatch(r"[0-9a-fA-F]{64}", digest) is None
+            or name.casefold() in files
+        ):
+            raise OfficeInventoryUnavailable
+        files[name.casefold()] = size, digest.casefold()
+    if (
+        not {
+            "program/soffice.com",
+            "program/soffice.exe",
+            "program/soffice.bin",
+            "program/mergedlo.dll",
+        }
+        <= files.keys()
+    ):
+        raise OfficeInventoryUnavailable
+    return files
+
+
+def _check_inventory_contents(candidates, files):
+    """Confere todos os bytes do inventário, com memória e leitores limitados."""
+    from component_updates import _valid_file
+
+    event = _cancel_event.get()
+    if os.name != "nt":
+        for name, path in candidates.items():
+            _checkpoint(event)
+            if not _valid_file(path, *files[name]):
+                return False
+        return True
+
+    import ctypes
+    import msvcrt
+    from concurrent.futures import ThreadPoolExecutor
+    from ctypes import wintypes
+    from itertools import batched
+    from component_updates import _content_stamp
+
+    final_path = ctypes.WinDLL(
+        "kernel32", use_last_error=True
+    ).GetFinalPathNameByHandleW
+    final_path.argtypes = (
+        wintypes.HANDLE,
+        wintypes.LPWSTR,
+        wintypes.DWORD,
+        wintypes.DWORD,
+    )
+    final_path.restype = wintypes.DWORD
+
+    def verify(item):
+        _checkpoint(event)
+        name, path = item
+        size, digest = files[name]
+        with path.open("rb") as stream:
+            # O nome final é o do handle que fornece os bytes, inclusive se um
+            # ancestral tiver sido trocado por uma junção após a enumeração.
+            # O caminho UTF-16 pode ocupar duas unidades por caractere.
+            capacity = min(32768, 2 * len(str(path)) + 16)
+            actual = ctypes.create_unicode_buffer(capacity)
+            handle = msvcrt.get_osfhandle(stream.fileno())
+            length = final_path(handle, actual, len(actual), 0)
+            if not 0 < length < len(actual):
+                return False
+            opened = actual.value.removeprefix("\\\\?\\")
+            if opened.startswith("UNC\\"):
+                opened = "\\\\" + opened[4:]
+            if os.path.normcase(opened) != os.path.normcase(path):
+                return False
+            info = os.fstat(stream.fileno())
+            if (
+                info.st_size != size
+                or not stat.S_ISREG(info.st_mode)
+                or info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT
+            ):
+                return False
+            before = _content_stamp(stream)
+            if before is None:
+                return False
+            if event is None:
+                hashed = hashlib.file_digest(stream, "sha256")
+            else:
+                hashed = hashlib.sha256()
+                while block := stream.read(1024 * 1024):
+                    _checkpoint(event)
+                    hashed.update(block)
+            return hashed.hexdigest() == digest and before == _content_stamp(stream)
+
+    with ThreadPoolExecutor(
+        max_workers=4, thread_name_prefix="office-integridade"
+    ) as pool:
+        return all(
+            all(pool.map(verify, batch)) for batch in batched(candidates.items(), 64)
+        )
+
+
+def _inventory_candidates(root, files):
+    from component_transactions import ordinary_component_path
+
+    if not ordinary_component_path(root):
+        return None
+    candidates = {}
+    pending = [root]
+    directories = 0
+    event = _cancel_event.get()
+    while pending:
+        _checkpoint(event)
+        directory = pending.pop()
+        with os.scandir(directory) as children:
+            for child in children:
+                path = Path(child.path)
+                name = path.relative_to(root).as_posix().casefold()
+                attributes = child.stat(follow_symlinks=False)
+                if (
+                    stat.S_ISLNK(attributes.st_mode)
+                    or getattr(attributes, "st_file_attributes", 0)
+                    & stat.FILE_ATTRIBUTE_REPARSE_POINT
+                ):
+                    return None
+                if child.is_dir(follow_symlinks=False):
+                    directories += 1
+                    if directories > 100_000:
+                        return None
+                    pending.append(path)
+                    continue
+                if not child.is_file(follow_symlinks=False):
+                    return None
+                # Registro privado de desinstalação. Nunca concede autoridade ao conteúdo.
+                if name == OWNERSHIP_FILE:
+                    continue
+                if (
+                    name not in files
+                    or name in candidates
+                    or attributes.st_size != files[name][0]
+                ):
+                    return None
+                candidates[name] = path, attributes.st_mtime_ns
+    return candidates if candidates.keys() == files.keys() else None
+
+
+def _matches_inventory(root, files):
+    # Identifique a variante antes de ler o conteúdo. A segunda enumeração
+    # detecta também inclusão, remoção ou mudança durante a leitura do lote.
+    before = _inventory_candidates(root, files)
+    if before is None:
+        return False
+    paths = {name: entry[0] for name, entry in before.items()}
+    return _check_inventory_contents(paths, files) and before == _inventory_candidates(
+        root, files
+    )
+
+
+def approved_office_msi(version: str, component_roots):
+    """Retorna a aprovação compatível e seu MSI na autoridade de execução."""
+    from component_updates import effective_catalogue
+
+    catalogue = effective_catalogue(component_roots, for_execution=True)
+    approved = next(
+        (
+            (approval, asset)
+            for approval in catalogue.approvals
+            if approval.component == "libreoffice"
+            and approval.version == version
+            and approval.compatible()
+            and not catalogue.is_revoked("libreoffice", version)
+            for asset in approval.assets
+            if asset.kind == "msi"
+        ),
+        None,
+    )
+    if approved is None:
+        raise OfficeInventoryUnavailable
+    return approved
+
+
+def verify_office_image(root: Path, version: str, component_roots) -> None:
+    """Compara a árvore inteira com recursos da entrega vinculados ao MSI aprovado."""
+    from component_transactions import ordinary_component_path
+    from component_updates import _office_assets
+
+    _checkpoint(_cancel_event.get())
+    if not ordinary_component_path(root):
+        raise OfficeImageMismatch
+    approval, msi = approved_office_msi(version, component_roots)
+    inspected = False
+    for variant in ("complete", "managed"):
+        authority = (
+            profile_directory() / f"libreoffice-execution-{version}-{variant}.json"
+        )
+        try:
+            files = _execution_inventory(authority, version, msi.sha256)
+        except FileNotFoundError:
+            continue
+        except (KeyError, TypeError, UnicodeError, ValueError, OSError) as error:
+            raise OfficeInventoryUnavailable from error
+        inspected = True
+        if variant == "managed" and (root / ".edudownloader-profile").exists():
+            assets = _office_assets(approval)
+            if assets is None:
+                continue
+            for name, item in assets[1].items():
+                files[".edudownloader-profile/" + name.casefold()] = (
+                    item.size,
+                    item.sha256,
+                )
+        if _matches_inventory(root, files):
+            return
+    if inspected:
+        raise OfficeImageMismatch
+    raise OfficeInventoryUnavailable
 
 
 def is_redirected(path: Path) -> bool:

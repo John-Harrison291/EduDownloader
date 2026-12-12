@@ -188,7 +188,11 @@ def cleanup_user_installation(
                 remove()
             _remove_empty(root / component, root)
     if remove_preferences and runtime.is_dir() and _ordinary(runtime):
-        for file in (runtime / "settings.json", runtime / "Logs" / LOG_FILENAME):
+        for file in (
+            runtime / "settings.json",
+            runtime / "JanelaQt.ini",
+            runtime / "Logs" / LOG_FILENAME,
+        ):
             if _ordinary(file) and file.is_file():
                 file.unlink()
         _remove_empty(runtime / "Logs", runtime)

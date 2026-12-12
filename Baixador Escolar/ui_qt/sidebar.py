@@ -97,8 +97,8 @@ class Sidebar(QWidget):
         self.column.setSpacing(6)
         self.identity = QWidget()
         row = QHBoxLayout(self.identity)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(8)
+        row.setContentsMargins(7, 0, 0, 0)
+        row.setSpacing(11)
         self.mark = QLabel("E")
         self.mark.setFixedSize(45, 45)
         self.mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -107,12 +107,11 @@ class Sidebar(QWidget):
         self.mark.hide()
         self.logo = QIcon()
         self.brand = QLabel("EduDownloader")
-        row.addStretch()
         row.addWidget(self.mark)
         row.addWidget(self.brand)
         row.addStretch()
         self.column.addWidget(self.identity)
-        self.column.addSpacing(18)
+        self.column.addSpacing(23)
         self.toggle = RailButton("menu", "Expandir menu", appearance)
         self.toggle.clicked.connect(self.toggled)
         self.column.addWidget(self.toggle)
@@ -180,6 +179,7 @@ class Sidebar(QWidget):
             return
         self.mode = mode
         self.brand.setVisible(full)
+        self.identity.layout().setContentsMargins(7 if full else 4, 0, 0, 0)
         self.mark.setVisible(not full or not self.logo.isNull())
         self.toggle.setVisible(mode != "wide")
         title = "Recolher menu" if full else "Expandir menu"

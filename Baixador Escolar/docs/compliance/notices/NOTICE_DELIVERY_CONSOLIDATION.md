@@ -1,5 +1,11 @@
 # Consolidação de notices do próximo candidato — D14A
 
+## Composição Qt Widgets de 11 de dezembro de 2026
+
+O inventário vigente inclui LGPLv3 e GPLv3, o aviso da vinculação dinâmica de Qt/Shiboken e a SIL Open Font License da Nunito Sans. A entrega usa a allowlist e os hashes de `NOTICE_DELIVERY_INVENTORY.json`. Os avisos históricos de CustomTkinter, darkdetect, Tcl e Tk permanecem classificados como material de fonte para consulta. As atribuições transitivas de Qt e a preparação das fontes correspondentes para redistribuição pública continuam em revisão.
+
+## Histórico da composição anterior
+
 Atualização da composição corrente 1.4.0: esta tabela D14A registra o estado
 histórico de sua preparação. O inventário canônico atual substitui Gyan pelo
 par BtbN LGPLv3+ e inclui `FFMPEG_BTBN_LICENSE.txt`,

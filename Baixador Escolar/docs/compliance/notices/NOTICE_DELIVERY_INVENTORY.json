@@ -17,21 +17,6 @@
       "size_bytes": 200583
     },
     {
-      "path": "CUSTOMTKINTER_LICENSE.txt",
-      "sha256": "4C58162E0686C537AFBB0A40577B5F96467EEBE518F03FC2152707DA2FBE4F7A",
-      "size_bytes": 1092
-    },
-    {
-      "path": "CUSTOMTKINTER_THIRD_PARTY_NOTICES.txt",
-      "sha256": "1992C214E2B525B07D9983A0261D2D80E38A6383AC45862CB441E01C78C77E8D",
-      "size_bytes": 15869
-    },
-    {
-      "path": "DARKDETECT_LICENSE.txt",
-      "sha256": "8502C4EEBBC5C754550D9C6CE5EB020EA3C1D96283CB05073959AABBCEB10CA6",
-      "size_bytes": 1519
-    },
-    {
       "path": "deno/DENO_THIRD_PARTY_NOTICES.txt",
       "sha256": "C9A0A855D64FDC384F667BEF0E52D0F4E7B1FEF410B1641A1074393AC5B49801",
       "size_bytes": 2602274
@@ -192,24 +177,29 @@
       "size_bytes": 14844
     },
     {
-      "path": "TCL_LICENSES.txt",
-      "sha256": "1F87457340BE467F3DC4DD05E0D53B56080DE1ABCB9306E5BDC9DCABEF636D61",
-      "size_bytes": 5261
+      "path": "Qt/AVISOS.txt",
+      "sha256": "C9D9CF49683A56DE5AC34E4868C9EA885091B05463CE7773AFCFDE5CA83E690F",
+      "size_bytes": 1121
+    },
+    {
+      "path": "Qt/LGPL-3.0.txt",
+      "sha256": "5F6FA17E721C383FEB5EBBA2029B4F7497D45BE8F780B815FD8BFEE28339A311",
+      "size_bytes": 7653
+    },
+    {
+      "path": "Qt/Nunito-Sans-OFL.txt",
+      "sha256": "EFBB0C9E864CEF973982D9A17567E6BE5C3D1759695574586F3F18C7ECCA064B",
+      "size_bytes": 4393
     },
     {
       "path": "THIRD_PARTY_NOTICES.txt",
-      "sha256": "61ACE3D385E4E868CF259FBBAB17AC85F17BEE98F5F50B4E76B49DC649DD203D",
-      "size_bytes": 2585
+      "sha256": "5B017B6E92EB17A7EEABA270F5387020BE78CFAD1E7BB7D2CE52471E226ABED7",
+      "size_bytes": 2374
     },
     {
       "path": "THIRD_PARTY_SOURCE_INFORMATION.txt",
       "sha256": "AE28F8FD13F345560F5BFC13970A7B68B5771F642D92FC84C892F318B6847F26",
       "size_bytes": 3199
-    },
-    {
-      "path": "TK_LICENSE.txt",
-      "sha256": "FFD84090E337EEB0EA65449C4D569EAE07220BFB643810342D7BCCD31B78A24B",
-      "size_bytes": 2646
     },
     {
       "path": "yt-dlp/GPL-3.0.txt",
@@ -232,7 +222,7 @@
       "size_bytes": 1211
     }
   ],
-  "delivery_tree_sha256": "FD0ECCB3DEF6BBBABB5CFCD5BE21930CB870C9DAC09E7796C179320A3A0955EC",
+  "delivery_tree_sha256": "465B0ACFC240AB85E429E0C8659DAD3826CBC5758E42374A98338659ABEB33D0",
   "families": [
     {
       "component": "Microsoft Visual C++ Runtime",
@@ -269,44 +259,6 @@
       ],
       "source_authority": "CPython 3.14.6 source correspondence D3",
       "version": "3.14.6"
-    },
-    {
-      "component": "Tcl",
-      "delivery_artifacts": [
-        "TCL_LICENSES.txt"
-      ],
-      "delivery_status": "PREPARED_NOT_DELIVERED",
-      "distributed_material": [
-        "tcl86t.dll",
-        "_tcl_data"
-      ],
-      "license_identity": "Tcl license terms and bundled zlib/libtommath texts",
-      "notice_identity": "RESOLVED",
-      "review_status": "P3_REQUIRED",
-      "runtime_components": [
-        "Tcl"
-      ],
-      "source_authority": "CPython/Tcl-Tk source correspondence D3",
-      "version": "8.6.15.0"
-    },
-    {
-      "component": "Tk",
-      "delivery_artifacts": [
-        "TK_LICENSE.txt"
-      ],
-      "delivery_status": "PREPARED_NOT_DELIVERED",
-      "distributed_material": [
-        "tk86t.dll",
-        "_tk_data"
-      ],
-      "license_identity": "Tk license terms",
-      "notice_identity": "RESOLVED",
-      "review_status": "P3_REQUIRED",
-      "runtime_components": [
-        "Tk"
-      ],
-      "source_authority": "CPython/Tcl-Tk source correspondence D3",
-      "version": "8.6.15.0"
     },
     {
       "component": "PyInstaller and hooks",
@@ -370,26 +322,31 @@
       "version": "2.9.5 x86_64-pc-windows-msvc"
     },
     {
-      "component": "CustomTkinter",
+      "component": "Qt for Python",
       "delivery_artifacts": [
-        "CUSTOMTKINTER_LICENSE.txt",
-        "CUSTOMTKINTER_THIRD_PARTY_NOTICES.txt"
+        "Qt/AVISOS.txt",
+        "Qt/LGPL-3.0.txt",
+        "yt-dlp/GPL-3.0.txt",
+        "Qt/Nunito-Sans-OFL.txt"
       ],
-      "delivery_status": "PARTIAL_PREPARED_NOT_DELIVERED",
+      "delivery_status": "PREPARED_NOT_DELIVERED",
       "distributed_material": [
-        "Python package",
-        "Roboto fonts",
-        "shape font",
-        "icon"
+        "Qt DLLs",
+        "Qt plugins",
+        "Python bindings",
+        "Nunito Sans"
       ],
-      "license_identity": "MIT evidence plus resolved Roboto/Digsby texts",
-      "notice_identity": "PARTIAL_ROBOTO_PRODUCER_PENDING",
-      "review_status": "ROBOTO_PRODUCER_PENDING_AND_P3_REQUIRED",
+      "license_identity": "LGPL-3.0-only; Nunito Sans SIL OFL-1.1",
+      "notice_identity": "UPSTREAM_AUDIT_PENDING",
+      "review_status": "P3_REQUIRED",
       "runtime_components": [
-        "customtkinter"
+        "PySide6-Essentials",
+        "shiboken6",
+        "Qt",
+        "Nunito Sans"
       ],
-      "source_authority": "CustomTkinter source correspondence D8",
-      "version": "5.2.2"
+      "source_authority": "Qt Project v6.12.0, PyPI 6.12.0 and Nunito Sans OFL",
+      "version": "6.12.0"
     },
     {
       "component": "Pillow",
@@ -494,7 +451,6 @@
     {
       "component": "Other Python runtime packages",
       "delivery_artifacts": [
-        "DARKDETECT_LICENSE.txt",
         "PACKAGING_LICENSES.txt",
         "PYPDF_LICENSE.txt"
       ],
@@ -502,16 +458,15 @@
       "distributed_material": [
         "PYZ modules"
       ],
-      "license_identity": "darkdetect BSD-3-Clause; packaging Apache-2.0 OR BSD-2-Clause; pypdf BSD-3-Clause",
+      "license_identity": "packaging Apache-2.0 OR BSD-2-Clause; pypdf BSD-3-Clause",
       "notice_identity": "RESOLVED",
       "review_status": "P3_REQUIRED",
       "runtime_components": [
-        "darkdetect",
         "packaging",
         "pypdf"
       ],
       "source_authority": "approved exact wheels and package metadata",
-      "version": "darkdetect 0.8.0 / packaging 26.3 / pypdf 7.1.1"
+      "version": "packaging 26.3 / pypdf 7.1.1"
     }
   ],
   "global_delivery_artifacts": [
@@ -556,6 +511,11 @@
     "source_correspondence": "SEPARATE_TRACKED_BUNDLES_AND_MANIFESTS"
   },
   "source_only_license_artifacts": [
+    "CUSTOMTKINTER_LICENSE.txt",
+    "CUSTOMTKINTER_THIRD_PARTY_NOTICES.txt",
+    "DARKDETECT_LICENSE.txt",
+    "TCL_LICENSES.txt",
+    "TK_LICENSE.txt",
     "yt-dlp/COMPOSITION.md",
     "yt-dlp/PROVENANCE.json",
     "yt-dlp/SHA2-256SUMS",

@@ -271,6 +271,27 @@ class YtDlpTransactionTests(unittest.TestCase):
         ).hexdigest()
         self.gate = FakeGate()
         self.transport = FakeTransport()
+        from tests.component_authority import synthetic_catalogue
+
+        entries = [("yt-dlp", "2026.08.19", {"yt-dlp.exe": b"bundled-unchanged"})]
+        for version, binary in (
+            ("2026.09.01", b"new-yt-dlp"),
+            ("2026.09.02", b"third-yt-dlp"),
+        ):
+            _, sums, _ = release_fixture(version, binary)
+            entries.append(
+                (
+                    "yt-dlp",
+                    version,
+                    {
+                        "yt-dlp.exe": binary,
+                        "SHA2-256SUMS": sums,
+                        "LICENSE": sums,
+                        "THIRD_PARTY_LICENSES.txt": sums,
+                    },
+                )
+            )
+        synthetic_catalogue(self, entries)
         self.service = YtDlpUpdateService(
             self.base, usage_gate=self.gate, transport=self.transport
         )

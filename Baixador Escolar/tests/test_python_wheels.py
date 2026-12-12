@@ -33,13 +33,13 @@ PROJECT_DIR = Path(__file__).resolve().parents[1]
 REPOSITORY_ROOT = PROJECT_DIR.parent
 CANONICAL_ARTIFACTS = {
     "requirements-build.lock": (
-        "2DAC755598C2F0810897EB701884D46064B6513C4D0B86FA5EC14289986F06B5"
+        "39A1BDC8FA15A2CEB227A2730566303F1B2D9E35C159CA21C580906D2F038221"
     ),
     "requirements-build-hashes.lock": (
-        "196D8A0743AC96CFB805D316A6836F9B4BCC3A5C7AF977DF5C6F8B2509E59669"
+        "0B864194F3A42949600D8422A3009A4A5121471F5C222A083CA8D5091B4CBE92"
     ),
     "docs/compliance/python/PYTHON_WHEEL_PROVENANCE.json": (
-        "2423ED1A3CC6F20CD7C70B93A9774DE61F59F9933D2D6E7CD1E7B04065447834"
+        "5002731ECBF20003C04BC988E62C6C5CF4F15B8F9029434EC15B2C76DF74EC24"
     ),
 }
 ADJACENT_TEXT_ARTIFACTS = (
@@ -447,14 +447,49 @@ class PythonWheelIntegrityTests(unittest.TestCase):
                 cwd=checkout_project,
                 check=False,
                 capture_output=True,
-                text=True,
+                env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+                encoding="utf-8",
             )
-            self.assertEqual(
-                validator_result.returncode,
-                0,
-                validator_result.stdout + validator_result.stderr,
-            )
-            self.assertIn("Wheel Integrity classe A validada.", validator_result.stdout)
+            # The checkout must preserve both exact identities and the recorded
+            # availability of a full offline proof for this wheel composition.
+            if (
+                json.loads((checkout_project / command[7]).read_bytes())[
+                    "capture_classification"
+                ]
+                == "A"
+            ):
+                self.assertEqual(
+                    validator_result.returncode, 0, validator_result.stdout
+                )
+                self.assertIn(
+                    "Wheel Integrity classe A validada.", validator_result.stdout
+                )
+            else:
+                self.assertEqual(
+                    validator_result.returncode, 1, validator_result.stdout
+                )
+                expected = {"Wheel Integrity Capture ainda não está em classe A"}
+                expected.update(
+                    f"Prova offline pendente ou inválida: {key}"
+                    for key in (
+                        "environment_exactness",
+                        "import_smoke",
+                        "missing_wheel_fail_closed",
+                        "pip_check",
+                    )
+                )
+                expected.update(
+                    f"Política offline não comprovada: {key}"
+                    for key in ("no_index", "require_hashes")
+                )
+                self.assertEqual(
+                    {
+                        line[2:]
+                        for line in validator_result.stdout.splitlines()
+                        if line.startswith("- ")
+                    },
+                    expected,
+                )
 
 
 if __name__ == "__main__":

@@ -118,11 +118,42 @@ def get_runtime_state_dir(base_dir: Path | None = None) -> Path:
 
 def get_tool_path(filename: str, base_dir: Path | None = None) -> Path:
     """Retorna o caminho de um executável localizado junto ao aplicativo."""
+    if isinstance(base_dir, ComponentRoots):
+        return base_dir.bundled / filename
     return (base_dir or get_app_dir()) / filename
+
+
+@dataclass(frozen=True, slots=True)
+class ComponentRoots:
+    """Entrega imutável e estado de ativação da sessão (inclui staging e locks)."""
+
+    bundled: Path
+    state: Path
+    production: bool = False
+
+    @classmethod
+    def for_profile(cls, profile: Path):
+        bundled = get_app_dir()
+        if profile == bundled:
+            return cls(bundled, get_managed_components_dir(bundled).parent, True)
+        return cls(bundled, Path(profile))
+
+    @property
+    def office_data_override(self) -> Path | None:
+        """A produção usa o domínio EduDocuments da instalação histórica."""
+        return None if self.production else self.state
+
+    @property
+    def installation_owner(self) -> Path:
+        if self.production:
+            return get_community_install_root(self.bundled) or self.bundled
+        return self.state
 
 
 def get_managed_components_dir(base_dir: Path | None = None) -> Path:
     """Em instalação convencional, mantém atualizações na área do usuário."""
+    if isinstance(base_dir, ComponentRoots):
+        return base_dir.state / "Componentes"
     if get_community_install_root(base_dir) is not None:
         return get_runtime_state_dir(base_dir) / "Componentes"
     return get_bundled_components_dir(base_dir)
@@ -130,12 +161,16 @@ def get_managed_components_dir(base_dir: Path | None = None) -> Path:
 
 def get_bundled_components_dir(base_dir: Path | None = None) -> Path:
     """Componentes entregues junto com o executável, como o OCR."""
+    if isinstance(base_dir, ComponentRoots):
+        return base_dir.bundled / "Componentes"
     return (base_dir or get_app_dir()) / "Componentes"
 
 
 def get_community_install_root(base_dir: Path | None = None) -> Path | None:
     if not getattr(sys, "frozen", False):
         return None
+    if isinstance(base_dir, ComponentRoots):
+        base_dir = base_dir.bundled
     app_dir = get_app_dir()
     if (
         base_dir is not None and base_dir.resolve() != app_dir
@@ -161,8 +196,12 @@ class ManagedRootCheck:
 
 def probe_managed_root(base_dir: Path | None = None) -> ManagedRootCheck:
     """Sonda escrita temporária, sem criar Componentes ou escolher fallback."""
-    base = base_dir if base_dir is not None else get_app_dir()
-    root = get_managed_components_dir(base)
+    base = (
+        base_dir.state
+        if isinstance(base_dir, ComponentRoots)
+        else base_dir or get_app_dir()
+    )
+    root = get_managed_components_dir(base_dir)
     try:
         boundary = (
             _validated_local_app_data(None)
@@ -186,6 +225,10 @@ def probe_managed_root(base_dir: Path | None = None) -> ManagedRootCheck:
     except OSError:
         return ManagedRootCheck(root, ManagedRootState.UNAVAILABLE)
     return ManagedRootCheck(root, ManagedRootState.AVAILABLE)
+
+
+def get_office_user_directory() -> Path:
+    return _validated_local_app_data(None) / "EduDocuments"
 
 
 def documents_conversion_temp_parent() -> Path:
@@ -254,3 +297,32 @@ def _validated_local_app_data(value: str | Path | None) -> Path:
     ):
         raise InvalidLocalDataPath
     return base_dir
+
+
+def probe_directory(path, *, write=False):
+    """Verifique a leitura da pasta e, quando solicitado, a escrita temporária."""
+    path = Path(path)
+    if not path.is_absolute() or any(
+        p.is_symlink() or p.is_junction() for p in (path, *path.parents)
+    ):
+        return {"status": "requires-attention", "reason": "invalid-directory-probe"}
+    try:
+        with os.scandir(path):
+            pass
+        if write:
+            with tempfile.TemporaryFile(dir=path) as own:
+                own.write(b"QA")
+                own.flush()
+                os.fsync(own.fileno())
+            return {
+                "status": "ready",
+                "readable": True,
+                "writable": True,
+                "reason": "explicit-temporary-write-probe",
+            }
+        return {"status": "ready", "readable": True, "writable": "not-tested"}
+    except OSError:
+        return {
+            "status": "requires-attention",
+            "reason": "directory-access-unavailable",
+        }

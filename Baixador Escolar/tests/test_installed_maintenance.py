@@ -70,6 +70,8 @@ class InstalledMaintenanceTests(unittest.TestCase):
             pointer.write_text(json.dumps(metadata), encoding="utf-8")
             prefs = runtime / "settings.json"
             prefs.write_bytes(b'{"tema":"dark"}')
+            appearance = runtime / "JanelaQt.ini"
+            appearance.write_bytes(b"[General]\nscale=150%\n")
             private_pdf = runtime / "Downloads" / "resultado.pdf"
             private_pdf.parent.mkdir()
             private_pdf.write_bytes(b"result")
@@ -81,10 +83,12 @@ class InstalledMaintenanceTests(unittest.TestCase):
             self.assertFalse(binary.exists())
             self.assertFalse(pointer.exists())
             self.assertTrue(prefs.is_file())
+            self.assertTrue(appearance.is_file())
             self.assertEqual(personal.read_bytes(), b"personal")
             self.assertEqual((other / "independente.exe").read_bytes(), b"independent")
             cleanup_user_installation(
                 install, runtime, documents, remove_preferences=True
             )
             self.assertFalse(prefs.exists())
+            self.assertFalse(appearance.exists())
             self.assertEqual(private_pdf.read_bytes(), b"result")

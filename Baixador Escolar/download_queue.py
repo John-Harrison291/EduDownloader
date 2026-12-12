@@ -157,6 +157,11 @@ class DownloadQueue:
                 "Não foi possível iniciar o motor da fila."
             ) from None
 
+    @property
+    def usage_gate(self):
+        """Coordena a manutenção com o mesmo serviço que executa esta fila."""
+        return self._service
+
     def add(self, request: DownloadRequest) -> str:
         """Registra um item; preserva o request imutável e retorna UUID estável."""
         _validate_request(request)

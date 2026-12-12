@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import struct
+import subprocess
+import sys
 import tempfile
 import unittest
 import zlib
@@ -106,6 +108,37 @@ class FilePreviewContractTests(unittest.TestCase):
 
         with self.assertRaises(FrozenInstanceError):
             result.width = 1  # type: ignore[misc]
+
+    def test_pdf_dependencies_load_only_in_pdf_branch_in_fresh_process(self):
+        _write_image(self.root / "amostra.png", (10, 20))
+        (self.root / "amostra.mp4").touch()
+        _write_pdf(self.root / "amostra.pdf", ((10, 20),))
+        script = """
+import sys
+from pathlib import Path
+from file_preview import FilePreviewService, PreviewStatus
+from local_files import list_local_files
+from paths import ComponentRoots
+
+folder = Path(sys.argv[1])
+entries = {entry.suffix: entry for entry in list_local_files(folder)}
+roots = ComponentRoots(folder / "distribuicao", folder / "perfil")
+service = FilePreviewService(media_dir=roots)
+pdf_modules = {"pypdf", "pypdfium2"}
+for suffix in (".png", ".mp4"):
+    result = service.create_preview(entries[suffix], folder)
+    assert result.status == (PreviewStatus.SUCCESS if suffix == ".png" else PreviewStatus.UNAVAILABLE)
+    assert pdf_modules.isdisjoint(sys.modules)
+assert "video_preview" in sys.modules
+assert service.create_preview(entries[".pdf"], folder).status == PreviewStatus.SUCCESS
+assert pdf_modules <= sys.modules.keys()
+"""
+        subprocess.run(
+            [sys.executable, "-E", "-s", "-B", "-c", script, str(self.root)],
+            cwd=Path(__file__).resolve().parents[1],
+            check=True,
+            timeout=60,
+        )
 
     def test_legacy_documents_audio_and_unknown_categories_are_unsupported(
         self,
@@ -377,6 +410,31 @@ class PdfPreviewTests(unittest.TestCase):
         self.assertEqual(result.kind, PreviewKind.PDF_PAGE)
         self.assertEqual((result.width, result.height), size)
         self.assertEqual(len(result.rgba), result.width * result.height * 4)
+
+    def test_reader_does_not_hold_the_native_lock(self):
+        from unittest.mock import patch
+        from pypdf import PdfReader
+        from pdfium_access import PDFIUM_LOCK
+
+        path = self.root / "leitura.pdf"
+        _write_pdf(path, ((120, 240),))
+        reading, proceed = Event(), Event()
+
+        def reader(*args, **kwargs):
+            reading.set()
+            if not proceed.wait(6):
+                raise TimeoutError
+            return PdfReader(*args, **kwargs)
+
+        with patch("pypdf.PdfReader", reader), ThreadPoolExecutor(1) as pool:
+            future = pool.submit(self.preview, path)
+            try:
+                self.assertTrue(reading.wait(6))
+                self.assertTrue(PDFIUM_LOCK.acquire(blocking=False))
+                PDFIUM_LOCK.release()
+            finally:
+                proceed.set()
+            self.assert_success(future.result(timeout=6), (120, 240))
 
     def test_one_page_portrait_and_landscape_are_rendered_at_bounded_size(self) -> None:
         portrait = self.root / "retrato.pdf"

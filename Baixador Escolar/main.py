@@ -1,12 +1,11 @@
-"""Ponto de entrada mínimo do EduDownloader."""
+"""Entrada de fontes do EduDownloader."""
 
 from bootstrap import run_application
 
 
-def main() -> None:
-    """Abre a interface do EduDownloader."""
-    run_application()
+def main() -> int:
+    return run_application()
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

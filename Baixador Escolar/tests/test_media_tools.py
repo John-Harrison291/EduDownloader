@@ -194,6 +194,9 @@ class MediaCommandTests(unittest.TestCase):
 
 class MediaServiceTestCase(unittest.TestCase):
     def setUp(self) -> None:
+        from tests.component_authority import bundled_fixtures
+
+        bundled_fixtures(self, b"tool")
         self.temporary = tempfile.TemporaryDirectory()
         self.root = Path(self.temporary.name)
         (self.root / "ffmpeg.exe").write_bytes(b"tool")
@@ -1364,20 +1367,25 @@ class MediaSegmentTests(MediaServiceTestCase):
         self.assert_clean()
 
 
+def approved_media_for_test(case):
+    from component_runtime import verified_executables
+    from paths import ComponentRoots
+
+    bundled = Path(__file__).resolve().parents[1]
+    if not all((bundled / name).is_file() for name in ("ffmpeg.exe", "ffprobe.exe")):
+        found = shutil.which("ffmpeg")
+        if not found or not (Path(found).parent / "ffprobe.exe").is_file():
+            case.skipTest("FFmpeg e FFprobe locais indisponíveis")
+        bundled = Path(found).parent
+    state = Path(case.enterContext(tempfile.TemporaryDirectory()))
+    roots = ComponentRoots(bundled, state)
+    ffmpeg, ffprobe = verified_executables(roots, "ffmpeg-ffprobe")
+    return roots, ffmpeg, ffprobe
+
+
 class MediaSegmentRealFfmpegTests(unittest.TestCase):
     def test_synthetic_intervals_duration_content_profiles_and_full_conversion(self):
-        project = Path(__file__).resolve().parents[1]
-        ffmpeg = project / "ffmpeg.exe"
-        ffprobe = project / "ffprobe.exe"
-        if not ffmpeg.is_file() or not ffprobe.is_file():
-            system_ffmpeg, system_ffprobe = (
-                shutil.which("ffmpeg"),
-                shutil.which("ffprobe"),
-            )
-            if not system_ffmpeg or not system_ffprobe:
-                self.skipTest("FFmpeg e FFprobe locais indisponíveis")
-            ffmpeg, ffprobe = Path(system_ffmpeg), Path(system_ffprobe)
-        tools = MediaToolPaths(ffmpeg, ffprobe)
+        roots, ffmpeg, ffprobe = approved_media_for_test(self)
 
         def execute(command):
             return subprocess.run(command, capture_output=True, check=True, timeout=30)
@@ -1420,141 +1428,120 @@ class MediaSegmentRealFfmpegTests(unittest.TestCase):
                 ]
             )
             original = source.read_bytes()
-            service = MediaToolsService()
-            with patch("media_tools.locate_media_tools", return_value=tools):
-                for start, end, frequency in ((0, 1, 440), (3, 5.5, 880), (7, 8, 1320)):
-                    for quality in MP3_QUALITY_OPTIONS:
-                        with self.subTest(start=start, end=end, quality=quality):
-                            output = root / f"trecho {start} {quality.value}.mp3"
-                            samples = []
-                            result = service.video_segment_to_mp3(
-                                source,
-                                output,
-                                start_seconds=start,
-                                end_seconds=end,
-                                quality=quality,
-                                on_progress=samples.append,
-                            )
-                            metadata = json.loads(
-                                execute(
-                                    [
-                                        str(ffprobe),
-                                        "-v",
-                                        "error",
-                                        "-show_entries",
-                                        "stream=codec_type,codec_name,bit_rate:format=duration",
-                                        "-of",
-                                        "json",
-                                        str(output),
-                                    ]
-                                ).stdout
-                            )
-                            actual = float(metadata["format"]["duration"])
-                            self.assertLess(
-                                abs(actual - (end - start)),
-                                MP3_SEGMENT_DURATION_TOLERANCE_SECONDS,
-                            )
-                            self.assertAlmostEqual(result.duration_seconds, actual)
-                            self.assertEqual(len(metadata["streams"]), 1)
-                            self.assertEqual(
-                                metadata["streams"][0]["codec_name"], "mp3"
-                            )
-                            self.assertLess(
-                                abs(
-                                    int(metadata["streams"][0]["bit_rate"])
-                                    - quality.kbps * 1000
-                                ),
-                                8000,
-                            )
-                            # Conteúdo prova o seek e a escolha do primeiro áudio,
-                            # além de simplesmente produzir a duração correta.
-                            pcm = execute(
+            service = MediaToolsService(roots)
+            for start, end, frequency in ((0, 1, 440), (3, 5.5, 880), (7, 8, 1320)):
+                for quality in MP3_QUALITY_OPTIONS:
+                    with self.subTest(start=start, end=end, quality=quality):
+                        output = root / f"trecho {start} {quality.value}.mp3"
+                        samples = []
+                        result = service.video_segment_to_mp3(
+                            source,
+                            output,
+                            start_seconds=start,
+                            end_seconds=end,
+                            quality=quality,
+                            on_progress=samples.append,
+                        )
+                        metadata = json.loads(
+                            execute(
                                 [
-                                    str(ffmpeg),
+                                    str(ffprobe),
                                     "-v",
                                     "error",
-                                    "-i",
+                                    "-show_entries",
+                                    "stream=codec_type,codec_name,bit_rate:format=duration",
+                                    "-of",
+                                    "json",
                                     str(output),
-                                    "-ss",
-                                    "0.2",
-                                    "-t",
-                                    "0.2",
-                                    "-ac",
-                                    "1",
-                                    "-ar",
-                                    "44100",
-                                    "-f",
-                                    "f32le",
-                                    "pipe:1",
                                 ]
                             ).stdout
-                            values = struct.unpack(f"<{len(pcm) // 4}f", pcm)
-                            crossings = sum(
-                                a < 0 <= b for a, b in zip(values, values[1:])
+                        )
+                        actual = float(metadata["format"]["duration"])
+                        self.assertLess(
+                            abs(actual - (end - start)),
+                            MP3_SEGMENT_DURATION_TOLERANCE_SECONDS,
+                        )
+                        self.assertAlmostEqual(result.duration_seconds, actual)
+                        self.assertEqual(len(metadata["streams"]), 1)
+                        self.assertEqual(metadata["streams"][0]["codec_name"], "mp3")
+                        self.assertLess(
+                            abs(
+                                int(metadata["streams"][0]["bit_rate"])
+                                - quality.kbps * 1000
+                            ),
+                            8000,
+                        )
+                        # Conteúdo prova o seek e a escolha do primeiro áudio,
+                        # além de simplesmente produzir a duração correta.
+                        pcm = execute(
+                            [
+                                str(ffmpeg),
+                                "-v",
+                                "error",
+                                "-i",
+                                str(output),
+                                "-ss",
+                                "0.2",
+                                "-t",
+                                "0.2",
+                                "-ac",
+                                "1",
+                                "-ar",
+                                "44100",
+                                "-f",
+                                "f32le",
+                                "pipe:1",
+                            ]
+                        ).stdout
+                        values = struct.unpack(f"<{len(pcm) // 4}f", pcm)
+                        crossings = sum(a < 0 <= b for a, b in zip(values, values[1:]))
+                        measured_frequency = crossings * 44100 / len(values)
+                        self.assertLess(abs(measured_frequency - frequency), 15)
+                        self.assertTrue(samples)
+                        self.assertTrue(
+                            any(sample.processed_seconds > 0 for sample in samples)
+                        )
+                        self.assertTrue(
+                            all(
+                                sample.total_seconds == end - start
+                                and sample.fraction < 1
+                                for sample in samples
                             )
-                            measured_frequency = crossings * 44100 / len(values)
-                            self.assertLess(abs(measured_frequency - frequency), 15)
-                            self.assertTrue(samples)
-                            self.assertTrue(
-                                any(sample.processed_seconds > 0 for sample in samples)
-                            )
-                            self.assertTrue(
-                                all(
-                                    sample.total_seconds == end - start
-                                    and sample.fraction < 1
-                                    for sample in samples
-                                )
-                            )
-                            self.assertEqual(source.read_bytes(), original)
-                            self.assertEqual(list(root.glob(".*.tmp.mp3")), [])
-                full = service.video_to_mp3(source, root / "completo.mp3")
-                self.assertLess(abs(full.duration_seconds - 8), 0.25)
-                preserved = root / "cancelado.mp3"
-                preserved.write_bytes(b"previous")
-                cancelled = []
+                        )
+                        self.assertEqual(source.read_bytes(), original)
+                        self.assertEqual(list(root.glob(".*.tmp.mp3")), [])
+            full = service.video_to_mp3(source, root / "completo.mp3")
+            self.assertLess(abs(full.duration_seconds - 8), 0.25)
+            preserved = root / "cancelado.mp3"
+            preserved.write_bytes(b"previous")
+            cancelled = []
 
-                def cancel(sample):
-                    if sample.processed_seconds > 0 and not cancelled:
-                        cancelled.append(service.request_cancel())
+            def cancel(sample):
+                if sample.processed_seconds > 0 and not cancelled:
+                    cancelled.append(service.request_cancel())
 
-                with self.assertRaises(MediaOperationCancelled):
-                    service.video_segment_to_mp3(
-                        source,
-                        preserved,
-                        start_seconds=3,
-                        end_seconds=5.5,
-                        overwrite=True,
-                        on_progress=cancel,
-                    )
-                self.assertEqual(cancelled, [True])
-                self.assertEqual(preserved.read_bytes(), b"previous")
-                self.assertEqual(source.read_bytes(), original)
-                self.assertEqual(list(root.glob(".*.tmp.mp3")), [])
-                self.assertIsNone(service._active_process)
-                self.assertFalse(service._operation_active)
+            with self.assertRaises(MediaOperationCancelled):
+                service.video_segment_to_mp3(
+                    source,
+                    preserved,
+                    start_seconds=3,
+                    end_seconds=5.5,
+                    overwrite=True,
+                    on_progress=cancel,
+                )
+            self.assertEqual(cancelled, [True])
+            self.assertEqual(preserved.read_bytes(), b"previous")
+            self.assertEqual(source.read_bytes(), original)
+            self.assertEqual(list(root.glob(".*.tmp.mp3")), [])
+            self.assertIsNone(service._active_process)
+            self.assertFalse(service._operation_active)
 
 
 class MediaRealFfmpegTests(unittest.TestCase):
     def test_three_profiles_progress_duration_and_no_audio_with_local_fixtures(
         self,
     ) -> None:
-        project = Path(__file__).resolve().parents[1]
-        ffmpeg = project / "ffmpeg.exe"
-        ffprobe = project / "ffprobe.exe"
-        if not ffmpeg.is_file() or not ffprobe.is_file():
-            system_ffmpeg, system_ffprobe = (
-                shutil.which("ffmpeg"),
-                shutil.which("ffprobe"),
-            )
-            if not system_ffmpeg or not system_ffprobe:
-                self.skipTest("FFmpeg e FFprobe locais indisponíveis")
-            ffmpeg, ffprobe = Path(system_ffmpeg), Path(system_ffprobe)
-            self.enterContext(
-                patch(
-                    "media_tools.locate_media_tools",
-                    return_value=MediaToolPaths(ffmpeg, ffprobe),
-                )
-            )
+        roots, ffmpeg, ffprobe = approved_media_for_test(self)
 
         with tempfile.TemporaryDirectory(prefix="mídia com espaços ") as directory:
             root = Path(directory)
@@ -1590,7 +1577,7 @@ class MediaRealFfmpegTests(unittest.TestCase):
             )
             self.assertEqual(created.returncode, 0, created.stderr)
             original = source.read_bytes()
-            service = MediaToolsService(project)
+            service = MediaToolsService(roots)
             for profile in MP3_QUALITY_OPTIONS:
                 with self.subTest(profile=profile):
                     output = root / f"saída {profile.value} ção.mp3"

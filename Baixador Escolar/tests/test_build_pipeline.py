@@ -44,8 +44,8 @@ class BuildPipelineTests(unittest.TestCase):
         kept = [
             (name, "source", "DATA")
             for name in (
-                "customtkinter/assets/themes/blue.json",
-                "customtkinter/assets/fonts/Roboto/Roboto-Regular.ttf",
+                "docs/GOAL_05_DESIGN_TOKENS.json",
+                "ui_qt/fonts/OFL.txt",
                 "cryptography-1.dist-info/licenses/LICENSE",
             )
         ]
@@ -53,7 +53,7 @@ class BuildPipelineTests(unittest.TestCase):
             (name, "source", "DATA")
             for name in (
                 ".DS_Store",
-                "customtkinter\\assets\\.ds_store",
+                "ui_qt\\fonts\\.ds_store",
                 "cryptography-1.dist-info/sboms/sbom.json",
             )
         ]

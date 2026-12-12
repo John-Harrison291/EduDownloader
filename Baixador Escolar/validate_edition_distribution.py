@@ -18,6 +18,7 @@ from edition_profiles import EditionBuildProfile, select_build_profile
 from edition_staging import (
     COMPONENT_SOURCES,
     SHARED_SOURCES,
+    QT_MODULE_SOURCES,
     EXCLUDED_MODULES,
 )
 from ocr_component_delivery import approved_ocr_file, approved_ocr_tree
@@ -49,6 +50,14 @@ UPSTREAM_PATH_BINARIES = {
     "deno.exe": "98f8c2a2d470e4ccb04c935c86ff8050817d877762aec5eaeeb9e409ccb3b9fd",
     "_internal/cryptography/hazmat/bindings/_rust.pyd": "813b101f70efb79c388239ce82ac891e195a1e19eeaeb43c32d9bf425e7b51b8",
 }
+
+
+# Paths and hashes verified against the PySide6 6.12.0 RECORD and Qt Authenticode.
+# This only removes Qt's CI prefix from the personal-path search in exact files.
+QT_VENDOR_PATH_HASHES = json.loads(
+    (ROOT / "docs/compliance/python/QT_RUNTIME_UPSTREAM_PATHS.json").read_text("utf-8")
+)["files"]
+QT_VENDOR_CI_PREFIX = rb"C:\Users\qt\work\qt" + b"\\"
 
 
 def _code_signature(code: CodeType):
@@ -114,7 +123,7 @@ def module_issues(names: set[str]) -> list[str]:
             )
         ):
             issues.append(f"forbidden-module:{name}")
-    required = set(SHARED_SOURCES) - {"pyi_rth_edudownloader_tk"}
+    required = set(SHARED_SOURCES) | set(QT_MODULE_SOURCES)
     required |= {"pypdf", "PIL", "pypdfium2", "pdf_to_docx", "docx_writer"}
     required.update(COMPONENT_SOURCES)
     issues.extend(f"missing-module:{name}" for name in sorted(required - names))
@@ -131,8 +140,14 @@ def payload_issues(name: str, data: bytes) -> list[str]:
         name in UPSTREAM_PATH_BINARIES
         and hashlib.sha256(data).hexdigest() == UPSTREAM_PATH_BINARIES[name]
     )
+    plain = data
+    without_nulls = data.replace(b"\x00", b"")
+    vendor_hash = QT_VENDOR_PATH_HASHES.get(name)
+    if vendor_hash and hashlib.sha256(data).hexdigest() == vendor_hash:
+        plain = plain.replace(QT_VENDOR_CI_PREFIX, b"")
+        without_nulls = without_nulls.replace(QT_VENDOR_CI_PREFIX, b"")
     if not upstream_bytes and (
-        PERSONAL_PATH.search(data) or PERSONAL_PATH.search(data.replace(b"\x00", b""))
+        PERSONAL_PATH.search(plain) or PERSONAL_PATH.search(without_nulls)
     ):
         result.append(f"personal-absolute-path:{name}")
     return result
@@ -267,14 +282,15 @@ def find_edition_issues(
             issues.append("frozen-entrypoint-mismatch")
         expected_sources = set(SHARED_SOURCES) - {
             "constants",
-            "pyi_rth_edudownloader_tk",
         }
         expected_sources.update(COMPONENT_SOURCES)
-        for name in expected_sources:
+        source_files = {name: name + ".py" for name in expected_sources}
+        source_files.update(QT_MODULE_SOURCES)
+        for name, relative in source_files.items():
             if not matching_code(
                 modules[name],
-                (project / (name + ".py")).read_text("utf-8"),
-                name + ".py",
+                (project / relative).read_text("utf-8"),
+                relative,
             ):
                 issues.append(f"frozen-shared-source-mismatch:{name}")
         for name, code in {**modules, **scripts}.items():

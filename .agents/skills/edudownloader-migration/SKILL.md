@@ -9,7 +9,7 @@ Leia o [AGENTS.md](../../../AGENTS.md) e as linhas pertinentes da [matriz de mig
 
 - Mapeie quem possui o estado, fornece entradas, cria workers, publica resultados, cancela e encerra. Identifique configurações, caminhos, formatos, IDs persistentes e comportamentos de erro antes de editar.
 - Reutilize serviços e contratos existentes. Adapte controladores e apresentação mantendo Tk/Qt fora da lógica de negócio. Revise a direção dos imports, as fronteiras entre interface e núcleo e a vida útil de objetos e processos.
-- Use recortes pequenos e verificáveis. Valide primeiro com amostras sintéticas na fundação. Integre serviços reais só no recorte autorizado, mantendo a entrada Tk oficial até a aprovação da troca. Evite duplicar conversões, regras de validação e estado persistente.
+- Use recortes pequenos e verificáveis. Valide primeiro com amostras sintéticas na fundação. Integre serviços reais só no recorte autorizado, preservando a entrada oficial PySide6 e Qt Widgets e o despacho de manutenção. Evite duplicar conversões, regras de validação e estado persistente.
 - Compare em paridade resultados, foco, seleção, trabalho em andamento, cancelamento, falha e fechamento. Confirme leitura de perfis anteriores e mantenha caminhos e preferências existentes. Se uma mudança exigir migração persistente, apresente consumidores, compatibilidade, falhas parciais e rollback antes da implementação.
 - Para trocar a entrada, defina evidência de paridade na fonte e na composição congelada, retorno seguro ao fluxo anterior e preservação da manutenção. Remova tecnologia legada por último, após confirmar consumidores, dependências, hooks, empacotamento e autorização.
 

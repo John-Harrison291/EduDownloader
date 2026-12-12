@@ -9,9 +9,8 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-from types import ModuleType
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 import zipfile
 
 from constants import ProductEdition
@@ -19,6 +18,7 @@ from edition_profiles import select_build_profile
 from edition_staging import (
     COMPONENT_SOURCES,
     SHARED_SOURCES,
+    QT_MODULE_SOURCES,
     EXCLUDED_MODULES,
     stage_sources,
 )
@@ -29,6 +29,7 @@ from validate_edition_distribution import (
     matching_code,
     module_issues,
     payload_issues,
+    QT_VENDOR_PATH_HASHES,
     UPSTREAM_PATH_BINARIES,
     zip_issues,
 )
@@ -53,14 +54,15 @@ class EditionBuildTests(unittest.TestCase):
             )
             self.assertEqual(sum(k.arg == "version" for k in exe.keywords), 1)
         # Follow local runtime imports, including modules added in Goals 2–5.5.
-        pending = ["frozen_community"]
+        pending = ["frozen_community", *QT_MODULE_SOURCES]
         seen = set()
         while pending:
             name = pending.pop()
             if name in seen:
                 continue
             seen.add(name)
-            tree = ast.parse((ROOT / (name + ".py")).read_text("utf-8-sig"))
+            source_path = QT_MODULE_SOURCES.get(name, name + ".py")
+            tree = ast.parse((ROOT / source_path).read_text("utf-8-sig"))
             for node in ast.walk(tree):
                 imports = (
                     [a.name.split(".")[0] for a in node.names]
@@ -76,7 +78,7 @@ class EditionBuildTests(unittest.TestCase):
                     for n in imports
                     if (ROOT / (n + ".py")).is_file() and n not in seen
                 )
-        expected = seen - {"frozen_community"}
+        expected = seen - {"frozen_community"} - set(QT_MODULE_SOURCES)
         self.assertLessEqual(expected, set(SHARED_SOURCES) | set(COMPONENT_SOURCES))
 
     def test_edition_metadata_has_no_certified_publisher_by_default(self):
@@ -110,6 +112,28 @@ class EditionBuildTests(unittest.TestCase):
         ):
             self.assertIn(
                 "private-key-payload:vendor.dll", payload_issues("vendor.dll", secret)
+            )
+
+    def test_qt_vendor_debug_paths_are_limited_to_exact_bytes_and_origin(self):
+        import hashlib
+
+        name = "_internal/PySide6/vendor.dll"
+        vendor = rb"C:\Users\qt\work\qt\qtbase_build\bin\vendor.pdb"
+        other_path = rb"C:\Users\test-teacher\Downloads\aula.txt"
+        secret = b"-----BEGIN " + b"PRIVATE KEY-----\n" + b"A" * 64
+        with patch.dict(
+            QT_VENDOR_PATH_HASHES, {name: hashlib.sha256(vendor).hexdigest()}
+        ):
+            self.assertEqual(payload_issues(name, vendor), [])
+            self.assertTrue(payload_issues("wrong.dll", vendor))
+            self.assertTrue(payload_issues(name, vendor + b"changed"))
+        data = vendor + b"\0" + other_path + b"\0" + secret
+        with patch.dict(
+            QT_VENDOR_PATH_HASHES, {name: hashlib.sha256(data).hexdigest()}
+        ):
+            self.assertEqual(
+                set(payload_issues(name, data)),
+                {f"private-key-payload:{name}", f"personal-absolute-path:{name}"},
             )
 
     def test_toc_inspects_collected_files_not_exclusion_configuration(self):
@@ -148,15 +172,18 @@ class EditionBuildTests(unittest.TestCase):
                     for p in target.rglob("*")
                     if p.is_file()
                 }
-                self.assertNotIn("bootstrap.py", files)
+                self.assertIn("bootstrap.py", files)
                 self.assertNotIn("main.py", files)
+                self.assertTrue(set(QT_MODULE_SOURCES.values()) <= files)
+                self.assertNotIn("ui_qt/gallery.py", files)
+                self.assertNotIn("pyi_rth_edudownloader_tk.py", files)
                 self.assertNotIn("license_manager/v2_signing.py", files)
                 self.assertNotIn("commercial_activation.py", files)
                 self.assertFalse(any(name.startswith("licensing/") for name in files))
                 self.assertNotIn("licensing/service.py", files)
                 self.assertEqual(
-                    (target / "ui_events.py").read_bytes(),
-                    (ROOT / "ui_events.py").read_bytes(),
+                    (target / "ui_qt/main_window.py").read_bytes(),
+                    (ROOT / "ui_qt/main_window.py").read_bytes(),
                 )
                 identity = target.joinpath("constants.py").read_text("utf-8")
                 self.assertIn(
@@ -233,90 +260,33 @@ class EditionBuildTests(unittest.TestCase):
 
         with (
             patch.object(sys, "argv", ["EduDownloader.exe"]),
-            patch.object(entry, "run_shared_shell") as shell,
+            patch("bootstrap.run_application", return_value=0) as launch,
             patch(
                 "installed_maintenance.command_exit", return_value=None
             ) as maintenance,
         ):
-            entry.main()
-            shell.assert_called_once_with()
+            self.assertEqual(entry.main(), 0)
+            launch.assert_called_once_with([])
             maintenance.assert_called_once_with([])
         with (
             patch.object(sys, "argv", ["EduDownloader.exe", "--fixture"]),
-            patch.object(entry, "run_shared_shell") as shell,
+            patch("bootstrap.run_application") as launch,
             patch("installed_maintenance.command_exit", return_value=7),
-            self.assertRaises(SystemExit) as error,
         ):
-            entry.main()
-        self.assertEqual(error.exception.code, 7)
-        shell.assert_not_called()
-
-    def test_windowed_community_accepts_font_warning_without_stderr(self):
-        import frozen_community as entry
-
-        app_factory = ModuleType("app_factory")
-        display = Mock(side_effect=lambda: self.assertIsNone(sys.stderr))
-
-        def load(name):
-            if name != "run_shared_shell":
-                raise AttributeError(name)
-            sys.stderr.write("Font fallback\n")
-            return display
-
-        app_factory.__getattr__ = load
-        with (
-            patch.dict(sys.modules, {"app_factory": app_factory}),
-            patch.object(sys, "stderr", None),
-            patch.object(sys, "frozen", True, create=True),
-            patch.object(entry, "_restore_native_shapes") as restore,
-        ):
-            entry.run_shared_shell()
-            self.assertIsNone(sys.stderr)
-        display.assert_called_once_with()
-        self.assertEqual(restore.call_count, int(sys.platform == "win32"))
-
-    @unittest.skipUnless(sys.platform == "win32", "GDI disponível no Windows")
-    def test_community_restores_native_shapes_only_after_private_font_load(self):
-        import frozen_community as entry
-        from customtkinter.windows.widgets.core_rendering import DrawEngine
-
-        with (
-            tempfile.TemporaryDirectory() as tmp,
-            patch.object(sys, "_MEIPASS", tmp, create=True),
-            patch.object(DrawEngine, "preferred_drawing_method", "circle_shapes"),
-            patch("ctypes.WinDLL") as dll,
-        ):
-            font = (
-                Path(tmp) / "customtkinter/assets/fonts/CustomTkinter_shapes_font.otf"
-            )
-            font.parent.mkdir(parents=True)
-            data = b"synthetic font"
-            font.write_bytes(data)
-            add = dll.return_value.AddFontMemResourceEx
-            add.return_value = None
-            entry._restore_native_shapes()
-            self.assertEqual(DrawEngine.preferred_drawing_method, "circle_shapes")
-
-            def register(buffer, size, reserved, count):
-                self.assertEqual(buffer.raw[:size], data)
-                self.assertIsNone(reserved)
-                count._obj.value = 1
-                return 1
-
-            add.side_effect = register
-            entry._restore_native_shapes()
-            self.assertEqual(DrawEngine.preferred_drawing_method, "font_shapes")
-            self.assertEqual(add.call_count, 2)
-            entry._restore_native_shapes()
-            self.assertEqual(add.call_count, 2)
+            self.assertEqual(entry.main(), 7)
+            launch.assert_not_called()
 
     def test_module_guard_rejects_private_activation_and_abandoned_stacks(self):
-        base = set(SHARED_SOURCES) - {"pyi_rth_edudownloader_tk"}
+        base = set(SHARED_SOURCES) | set(QT_MODULE_SOURCES)
         base |= {"pypdf", "PIL", "pypdfium2"}
         self.assertEqual(module_issues(base | set(COMPONENT_SOURCES)), [])
         for name in (
             "license_manager.v2_signing",
             "activation_issuer.keys",
+            "PIL.ImageTk",
+            "PIL._imagingtk",
+            "tkinter",
+            "customtkinter",
             "lxml.etree",
             "docx",
             "tests.fixture",

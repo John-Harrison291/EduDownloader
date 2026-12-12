@@ -8,7 +8,6 @@ uses a fixed, noninteractive PowerShell command with no user data as code.
 from dataclasses import dataclass
 import ctypes
 from ctypes import wintypes
-import hashlib
 import math
 import os
 from pathlib import Path
@@ -163,11 +162,11 @@ def bundled_ocr_directory(base_dir=None) -> Path:
 
 
 class OcrRuntime:
-    def __init__(self, root=None, *, prefer_windows=True):
+    def __init__(self, root=None, *, prefer_windows=True, base_dir=None):
+        self._base_dir = base_dir
         self._managed_root = root is None
-        self.root = Path(root) if root is not None else bundled_ocr_directory()
+        self.root = Path(root) if root is not None else bundled_ocr_directory(base_dir)
         self._engine_sha256 = COMMUNITY_ENGINE_SHA256
-        self._verified = {}
         self._windows_available = None if prefer_windows else False
 
     def recognize_windows(self, image, digital_boxes, *, cancel=lambda: None):
@@ -193,17 +192,12 @@ class OcrRuntime:
             ):
                 raise OcrUnavailable("component containment")
             stat = path.stat()
-            stamp = (stat.st_size, stat.st_mtime_ns, stat.st_ino)
             if not path.is_file() or not 0 < stat.st_size <= 32 * 1024 * 1024:
                 raise OcrUnavailable("component size")
-            if self._verified.get(relative) != stamp:
-                digest = hashlib.sha256()
-                with path.open("rb") as stream:
-                    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-                        digest.update(chunk)
-                if digest.hexdigest() != expected:
-                    raise OcrUnavailable("component integrity")
-                self._verified[relative] = stamp
+            from component_updates import _valid_file
+
+            if not _valid_file(path, stat.st_size, expected):
+                raise OcrUnavailable("component integrity")
         except OSError as error:
             raise OcrUnavailable("component missing") from error
         return path
@@ -214,9 +208,19 @@ class OcrRuntime:
         if self._managed_root:
             from component_runtime import active_ocr
 
-            managed = active_ocr(get_app_dir())
+            managed = active_ocr(self._base_dir or get_app_dir())
             if managed is not None:
                 return managed[0] / "tesseract.exe", managed[0] / f"tessdata_{family}"
+        from component_updates import effective_catalogue
+
+        try:
+            catalogue = effective_catalogue(
+                self._base_dir or get_app_dir(), for_execution=True
+            )
+            if catalogue.is_revoked("ocr", "5.5.4"):
+                raise OcrUnavailable("component revoked")
+        except (OSError, ValueError) as error:
+            raise OcrUnavailable("component authority unavailable") from error
         executable = self._verified_file("tesseract.exe", self._engine_sha256)
         data = f"tessdata_{family}/{language}.traineddata"
         self._verified_file(data, MODEL_SHA256[family, language])

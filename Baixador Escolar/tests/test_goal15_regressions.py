@@ -28,6 +28,7 @@ from downloader import (
 )
 from local_files import LocalFilesError
 import pdf_to_docx
+from tests.component_authority import bundled_fixtures
 from tests.download_network_fixtures import local_media_endpoint
 from tests.pdf_word_fixtures import make_pdf
 from tests.test_media_tools import (
@@ -147,7 +148,14 @@ class VerifiedHeightTests(unittest.TestCase):
             with self.subTest(output=output), self.assertRaises((ValueError, KeyError)):
                 self.service._check_resolution_probe(0, json.dumps(output))
 
+    def prepare_probe_pair(self):
+        payload = b"synthetic-probe"
+        bundled_fixtures(self, payload)
+        for name in ("ffmpeg.exe", "ffprobe.exe"):
+            (self.root / name).write_bytes(payload)
+
     def test_resolution_probe_timeout_stops_only_owned_process(self):
+        self.prepare_probe_pair()
         process = ControlledProcess(["ffprobe"])
         process.stdout, process.stderr = StringIO(), StringIO()
 
@@ -169,6 +177,7 @@ class VerifiedHeightTests(unittest.TestCase):
         self.assertTrue(process.stderr.closed)
 
     def test_cancellation_interrupts_resolution_probe(self):
+        self.prepare_probe_pair()
         process = ControlledProcess(["ffprobe"])
         process.stdout, process.stderr = StringIO(), StringIO()
 

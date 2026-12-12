@@ -29,6 +29,10 @@ SCALES = tuple(APPROVED["escalas_texto_percentual"])
 DEFAULT_SCALE = APPROVED["escala_texto_padrao_percentual"]
 FONT_PATH = Path(__file__).with_name("fonts") / "NunitoSans[YTLC,opsz,wdth,wght].ttf"
 FONT_ROLES = {
+    "hero": ("title", "heading"),
+    "eyebrow": ("body-sm", "heading"),
+    "small": ("body-sm", "regular"),
+    "strong": ("body", "strong"),
     "title": ("title", "heading"),
     "section": ("section", "strong"),
     "label": ("label", "strong"),
@@ -181,6 +185,10 @@ class Appearance(QObject):
             font = QFont(self.family)
             font.setPointSizeF(pixels("--text-" + size) * 72 / 96 * self._scale / 100)
             font.setWeight(QFont.Weight(int(CSS["--weight-" + weight])))
+            if role == "hero":
+                font.setPointSizeF(font.pointSizeF() * 1.12)
+            elif role == "eyebrow":
+                font.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 114)
             self._fonts[role] = font
         return QFont(self._fonts[role])
 

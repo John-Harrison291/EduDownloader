@@ -36,6 +36,27 @@ EXTERNAL_POLICY_MANIFEST: Final = (
 EXTERNAL_DISTRIBUTION_MODEL: Final = "EXTERNAL_PREREQUISITE"
 SUPPORTED_BASELINE: Final = "WINDOWS_10_OR_NEWER_X64"
 EXPECTED_RUNTIME_FILES: Final = frozenset({"vcruntime140.dll", "vcruntime140_1.dll"})
+# PyInstaller discovers these app-local inputs in the approved PySide6 Essentials
+# 6.12.0 Windows wheel. Only their exact bytes may appear in pre-filter Analysis.
+# No member of the VC++ family is permitted in the resulting distribution.
+QT_ANALYSIS_RUNTIME_HASHES: Final = {
+    (
+        "shiboken6",
+        "msvcp140.dll",
+    ): "1BA4D7C0A95D375DA138A057A57593B33510AD5BDA6C5E2686AFD68FAA5B4231",
+    (
+        "pyside6",
+        "msvcp140.dll",
+    ): "F6F1D55BFD64027820DDCE48F9CD8CF46D53BFA34047E6ACF4EF348D492A05CB",
+    (
+        "pyside6",
+        "msvcp140_1.dll",
+    ): "2BE87527C41E1BA8AFF48E326E0ADCD4743516E0BBCC9304986C726E27DE6ACA",
+    (
+        "pyside6",
+        "msvcp140_2.dll",
+    ): "6A72ED8A87EAE1671640BD1CA98ECCB989F1772AE46AB84594E385BF6D4AC4FB",
+}
 FORBIDDEN_APPLICATION_LOCAL_NAMES: Final = frozenset({"ucrtbase.dll"})
 MICROSOFT_RUNTIME_NAME = re.compile(
     r"(?i)^(?:vcruntime|msvcp|concrt|vcomp|mfc|mfcm|vcamp|vccorlib)\d.*\.dll$"
@@ -383,7 +404,15 @@ def validate_analysis_toc(
             continue
         if external:
             if name not in EXPECTED_RUNTIME_FILES:
-                issues.append(f"microsoft-runtime-analysis-unplanned-family:{name}")
+                digest = QT_ANALYSIS_RUNTIME_HASHES.get(
+                    (source_path.parent.name.casefold(), name)
+                )
+                if (
+                    digest is None
+                    or not source_path.is_file()
+                    or sha256_file(source_path) != digest
+                ):
+                    issues.append(f"microsoft-runtime-analysis-unplanned-family:{name}")
             continue
         seen_runtime[name] = seen_runtime.get(name, 0) + 1
         if name not in records:
@@ -413,7 +442,7 @@ def validate_candidate_runtime(
         if not candidate.is_dir():
             return sorted(set(issues + ["microsoft-external-candidate-missing"]))
         for path in candidate.rglob("*"):
-            if path.is_file() and path.name.casefold() in EXPECTED_RUNTIME_FILES:
+            if path.is_file() and MICROSOFT_RUNTIME_NAME.fullmatch(path.name):
                 issues.append(
                     "microsoft-external-candidate-direct-file-forbidden:"
                     + path.relative_to(candidate).as_posix()

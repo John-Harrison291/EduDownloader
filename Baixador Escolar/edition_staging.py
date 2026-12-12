@@ -11,8 +11,8 @@ from windows_metadata import version_resource
 
 
 SHARED_SOURCES = (
-    "app",
     "app_factory",
+    "bootstrap",
     "component_manager",
     "component_release_policy",
     "component_runtime",
@@ -26,7 +26,6 @@ SHARED_SOURCES = (
     "download_queue",
     "file_preview",
     "file_publication",
-    "image_drag",
     "image_preparation",
     "libreoffice_managed",
     "libreoffice_image",
@@ -39,35 +38,60 @@ SHARED_SOURCES = (
     "pdf_ocr_runtime",
     "pdf_ocr_vision",
     "pdf_ocr_windows",
-    "pdf_preview_ui",
+    "office_preview_linguistics",
     "pdf_previews",
     "pdf_results",
     "pdf_tools",
+    "pdf_page_selection",
     "pdf_to_docx",
     "pdf_word_layout",
     "pdf_word_ocr",
     "poster_tools",
     "print_layout",
     "settings",
-    "ui_design",
-    "ui_events",
-    "ui_feedback",
-    "ui_files_layout",
-    "ui_lifecycle",
-    "ui_motion",
-    "ui_notifications",
-    "ui_resize_cover",
-    "ui_transitions",
-    "ui_scroll",
-    "ui_settings_layout",
-    "ui_pages",
-    "ui_start",
     "utils",
     "video_preview",
     "word_preview",
     "yt_dlp_update",
-    "pyi_rth_edudownloader_tk",
 )
+QT_SOURCES = (
+    "ui_qt/__init__.py",
+    "ui_qt/appearance.py",
+    "ui_qt/brand.py",
+    "ui_qt/components.py",
+    "ui_qt/functional/__init__.py",
+    "ui_qt/functional/downloads.py",
+    "ui_qt/functional/home.py",
+    "ui_qt/functional/internal.py",
+    "ui_qt/functional/internal_pages.py",
+    "ui_qt/functional/internal_services.py",
+    "ui_qt/functional/library.py",
+    "ui_qt/functional/library_services.py",
+    "ui_qt/functional/profile.py",
+    "ui_qt/functional/queue_view.py",
+    "ui_qt/functional/session.py",
+    "ui_qt/functional/startup.py",
+    "ui_qt/functional/tools.py",
+    "ui_qt/functional/tools_config.py",
+    "ui_qt/functional/tools_page.py",
+    "ui_qt/functional/tools_preview.py",
+    "ui_qt/functional/tools_publication.py",
+    "ui_qt/functional/tools_service.py",
+    "ui_qt/functional/tools_widgets.py",
+    "ui_qt/functional/widgets.py",
+    "ui_qt/icons.py",
+    "ui_qt/main.py",
+    "ui_qt/main_window.py",
+    "ui_qt/navigation.py",
+    "ui_qt/sidebar.py",
+    "ui_qt/style.py",
+)
+QT_MODULE_SOURCES = {
+    relative.removesuffix("/__init__.py")
+    .removesuffix(".py")
+    .replace("/", "."): relative
+    for relative in QT_SOURCES
+}
 COMPONENT_SOURCES = (
     "installed_maintenance",
     "windows_attachment",
@@ -76,6 +100,12 @@ COMPONENT_SOURCES = (
     "component_updates",
 )
 COMMUNITY_DATA = {
+    "installer/libreoffice-preview-dictionaries.json": "installer/libreoffice-preview-dictionaries.json",
+    "docs/GOAL_05_DESIGN_TOKENS.json": "docs/GOAL_05_DESIGN_TOKENS.json",
+    "ui_qt/fonts/NunitoSans[YTLC,opsz,wdth,wght].ttf": "ui_qt/fonts/NunitoSans[YTLC,opsz,wdth,wght].ttf",
+    "ui_qt/fonts/OFL.txt": "ui_qt/fonts/OFL.txt",
+    "installer/libreoffice-execution-26.8.3.1-complete.json": "installer/libreoffice-execution-26.8.3.1-complete.json",
+    "installer/libreoffice-execution-26.8.3.1-managed.json": "installer/libreoffice-execution-26.8.3.1-managed.json",
     **{f"installer/{name}": f"installer/{name}" for name in IMAGE_FILES},
     "installer/community-components-v1.json": "installer/community-components-v1.json",
     "installer/component-assets/DENO-2.9.8-DEPENDENCIAS.txt": "installer/component-assets/DENO-2.9.8-DEPENDENCIAS.txt",
@@ -85,7 +115,11 @@ COMMUNITY_DATA = {
 }
 EXCLUDED_MODULES = (
     "tests",
-    "bootstrap",
+    "tkinter",
+    "_tkinter",
+    "customtkinter",
+    "PIL.ImageTk",
+    "PIL._imagingtk",
     "docx",
     "lxml",
     "pytesseract",
@@ -103,6 +137,7 @@ def stage_sources(root: Path, target: Path, profile: EditionBuildProfile) -> Non
         raise ValueError("Invalid Windows product version")
     target.mkdir(parents=True, exist_ok=False)
     sources = [f"{name}.py" for name in SHARED_SOURCES] + [profile.entrypoint]
+    sources.extend(QT_SOURCES)
     sources.extend(f"{name}.py" for name in COMPONENT_SOURCES)
     sources.extend(
         (
@@ -112,14 +147,18 @@ def stage_sources(root: Path, target: Path, profile: EditionBuildProfile) -> Non
     )
     for relative in sources:
         source = root / relative
-        if source.is_symlink() or source.is_junction() or not source.is_file():
+        if not source.is_file() or any(
+            p.is_symlink() or p.is_junction() for p in (source, *source.parents)
+        ):
             raise ValueError(f"Missing/unsafe build source: {relative}")
         dest = target / relative
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, dest)
     for destination, relative in COMMUNITY_DATA.items():
         source = root / relative
-        if source.is_symlink() or source.is_junction() or not source.is_file():
+        if not source.is_file() or any(
+            p.is_symlink() or p.is_junction() for p in (source, *source.parents)
+        ):
             raise ValueError(f"Missing/unsafe Community data: {relative}")
         output = target / destination
         output.parent.mkdir(parents=True, exist_ok=True)

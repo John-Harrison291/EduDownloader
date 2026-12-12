@@ -15,11 +15,8 @@ from pathlib import Path
 from threading import Event, Lock
 from typing import Final
 
-import pypdfium2 as pdfium
 from PIL import Image, ImageOps, UnidentifiedImageError
-from pypdf import PdfReader
-from pypdf.errors import PdfReadError
-from pdfium_access import serialized_pdfium
+from pdfium_access import preview_pdfium_access
 
 from local_files import (
     LocalFileCategory,
@@ -65,6 +62,8 @@ class FilePreviewResult:
     title: str = ""
     truncated: bool = False
     source_identity: tuple = ()
+    duration_seconds: float | None = None
+    source_dimensions: tuple[int, int] | None = None
 
 
 class PreviewCancelled(Exception):
@@ -96,10 +95,12 @@ class FilePreviewService:
         revalidate_file: _RevalidateFile = revalidate_local_file,
         media_dir: Path | None = None,
         document_component: Callable[[], Path | None] | None = None,
+        component_base_dir: Path | None = None,
     ) -> None:
         self._revalidate_file = revalidate_file
         self._media_dir = media_dir
         self._document_component = document_component
+        self._component_base_dir = component_base_dir
         self._cache = OrderedDict()
         self._cache_bytes = 0
         self._cache_lock = Lock()
@@ -195,7 +196,7 @@ class FilePreviewService:
         if validated.category is LocalFileCategory.IMAGE:
             result = _preview_image(validated.path)
         elif validated.category is LocalFileCategory.PDF:
-            result = _preview_pdf(validated.path)
+            result = _preview_pdf(validated.path, cancel_event)
         elif validated.category is LocalFileCategory.VIDEO:
             from video_preview import preview_video
 
@@ -253,6 +254,7 @@ class FilePreviewService:
                 "O documento excede o limite seguro para prévia.",
             )
         if self._document_component is not None and os.name == "nt":
+            from concurrent.futures import CancelledError
             from ctypes import WinDLL
             from documents_tools import (
                 DocumentConversionRequest,
@@ -261,10 +263,12 @@ class FilePreviewService:
                 DocumentsConversionService,
             )
             from paths import documents_conversion_temp_parent
+            from libreoffice_image import cancellable_office_verification
 
             try:
                 if not WinDLL("shell32.dll").IsUserAnAdmin():
-                    component = self._document_component()
+                    with cancellable_office_verification(cancel_event):
+                        component = self._document_component()
                     preview_checkpoint(cancel_event)
                     if component is not None:
                         with tempfile.TemporaryDirectory(
@@ -273,7 +277,9 @@ class FilePreviewService:
                         ) as work:
                             pdf = Path(work) / "primeira-pagina.pdf"
                             conversion = DocumentsConversionService(
-                                timeout_seconds=18, memory_limit=512 * 1024 * 1024
+                                timeout_seconds=18,
+                                memory_limit=512 * 1024 * 1024,
+                                component_base_dir=self._component_base_dir,
                             ).convert(
                                 DocumentConversionRequest(
                                     entry.path,
@@ -288,9 +294,12 @@ class FilePreviewService:
                             )
                             preview_checkpoint(cancel_event)
                             if conversion.status is DocumentConversionStatus.COMPLETED:
-                                visual = _preview_pdf(pdf)
+                                visual = _preview_pdf(pdf, cancel_event)
                                 if visual.status is PreviewStatus.SUCCESS:
                                     return visual
+            except CancelledError:
+                preview_checkpoint(cancel_event)
+                raise
             except (
                 OSError,
                 RuntimeError,
@@ -357,13 +366,13 @@ def _preview_image(path: Path) -> FilePreviewResult:
         )
 
 
-@serialized_pdfium
-def _preview_pdf(path: Path) -> FilePreviewResult:
-    document = None
-    page = None
-    bitmap = None
-    rendered = None
+def _preview_pdf(path: Path, cancel_event: Event | None) -> FilePreviewResult:
+    preview_checkpoint(cancel_event)
+    from pypdf import PdfReader
+    from pypdf.errors import PdfReadError
+
     try:
+        preview_checkpoint(cancel_event)
         with path.open("rb") as stream:
             source = stream.read(PREVIEW_MAX_FILE_BYTES + 1)
         if len(source) > PREVIEW_MAX_FILE_BYTES:
@@ -384,6 +393,28 @@ def _preview_pdf(path: Path) -> FilePreviewResult:
                 PreviewStatus.UNAVAILABLE,
                 "O PDF não contém páginas disponíveis para preview.",
             )
+        with preview_pdfium_access(lambda: preview_checkpoint(cancel_event)):
+            return _render_pdf(source)
+    except PreviewCancelled:
+        raise
+    except (FileNotFoundError, PermissionError):
+        return _result(
+            PreviewStatus.UNAVAILABLE, "O PDF não está disponível para preview."
+        )
+    except (PdfReadError, OSError, TypeError, ValueError):
+        return _result(
+            PreviewStatus.INVALID, "O arquivo não é um PDF válido ou legível."
+        )
+    except Exception:
+        return _result(PreviewStatus.ERROR, "Não foi possível gerar o preview do PDF.")
+
+
+def _render_pdf(source):
+    """Chamada e finalização sob a mesma trava nativa de PDFium."""
+    import pypdfium2 as pdfium
+
+    document = page = bitmap = rendered = None
+    try:
         document = pdfium.PdfDocument(source)
         page = document[0]
         source_width, source_height = page.get_size()
@@ -403,20 +434,10 @@ def _preview_pdf(path: Path) -> FilePreviewResult:
         )
         rendered = bitmap.to_pil()
         return _rgba_preview(rendered, PreviewKind.PDF_PAGE)
-    except (FileNotFoundError, PermissionError):
-        return _result(
-            PreviewStatus.UNAVAILABLE,
-            "O PDF não está disponível para preview.",
-        )
-    except (pdfium.PdfiumError, PdfReadError, OSError, TypeError, ValueError):
+    except pdfium.PdfiumError:
         return _result(
             PreviewStatus.INVALID,
             "O arquivo não é um PDF válido ou legível.",
-        )
-    except Exception:
-        return _result(
-            PreviewStatus.ERROR,
-            "Não foi possível gerar o preview do PDF.",
         )
     finally:
         if rendered is not None:

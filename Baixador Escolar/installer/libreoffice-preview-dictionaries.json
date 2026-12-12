@@ -1,0 +1,1970 @@
+{
+  "engine_version": "26.8.3.1",
+  "source_msi_sha256": "0e6918c273eabbdbbd800ee0dacbbf130a14c13c2e4cec861b06dd59e015bf94",
+  "dictionaries": [
+    {
+      "name": "HunSpellDic_af-ZA",
+      "format": "DICT_SPELL",
+      "locales": [
+        "af-ZA",
+        "af-NA"
+      ],
+      "files": [
+        "share/extensions/dict-af/af_ZA.aff",
+        "share/extensions/dict-af/af_ZA.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_af-ZA",
+      "format": "DICT_HYPH",
+      "locales": [
+        "af-ZA",
+        "af-NA"
+      ],
+      "files": [
+        "share/extensions/dict-af/hyph_af_ZA.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_an_ES",
+      "format": "DICT_SPELL",
+      "locales": [
+        "an",
+        "an-ES"
+      ],
+      "files": [
+        "share/extensions/dict-an/an_ES.aff",
+        "share/extensions/dict-an/an_ES.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_ar",
+      "format": "DICT_SPELL",
+      "locales": [
+        "ar-SA",
+        "ar-DZ",
+        "ar-BH",
+        "ar-EG",
+        "ar-IQ",
+        "ar-JO",
+        "ar-KW",
+        "ar-LB",
+        "ar-LY",
+        "ar-MA",
+        "ar-OM",
+        "ar-QA",
+        "ar-SD",
+        "ar-SY",
+        "ar-TN",
+        "ar-AE",
+        "ar-YE"
+      ],
+      "files": [
+        "share/extensions/dict-ar/ar.aff",
+        "share/extensions/dict-ar/ar.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_ar",
+      "format": "DICT_THES",
+      "locales": [
+        "ar-SA",
+        "ar-DZ",
+        "ar-BH",
+        "ar-EG",
+        "ar-IQ",
+        "ar-JO",
+        "ar-KW",
+        "ar-LB",
+        "ar-LY",
+        "ar-MA",
+        "ar-OM",
+        "ar-QA",
+        "ar-SD",
+        "ar-SY",
+        "ar-TN",
+        "ar-AE",
+        "ar-YE"
+      ],
+      "files": [
+        "share/extensions/dict-ar/th_ar.dat",
+        "share/extensions/dict-ar/th_ar.idx"
+      ]
+    },
+    {
+      "name": "HunSpellDic_be_BY",
+      "format": "DICT_SPELL",
+      "locales": [
+        "be-BY"
+      ],
+      "files": [
+        "share/extensions/dict-be/be-official.aff",
+        "share/extensions/dict-be/be-official.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_be_BY",
+      "format": "DICT_HYPH",
+      "locales": [
+        "be-BY"
+      ],
+      "files": [
+        "share/extensions/dict-be/hyph_be_BY.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_bg-BG",
+      "format": "DICT_SPELL",
+      "locales": [
+        "bg-BG"
+      ],
+      "files": [
+        "share/extensions/dict-bg/bg_BG.aff",
+        "share/extensions/dict-bg/bg_BG.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_bg-BG",
+      "format": "DICT_HYPH",
+      "locales": [
+        "bg-BG"
+      ],
+      "files": [
+        "share/extensions/dict-bg/hyph_bg_BG.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_bg-BG",
+      "format": "DICT_THES",
+      "locales": [
+        "bg-BG"
+      ],
+      "files": [
+        "share/extensions/dict-bg/th_bg_BG_v2.dat"
+      ]
+    },
+    {
+      "name": "HunSpellDic_bn_BD",
+      "format": "DICT_SPELL",
+      "locales": [
+        "bn-BD",
+        "bn-IN"
+      ],
+      "files": [
+        "share/extensions/dict-bn/bn_BD.aff",
+        "share/extensions/dict-bn/bn_BD.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_bo",
+      "format": "DICT_SPELL",
+      "locales": [
+        "bo-CN",
+        "bo-IN",
+        "bo"
+      ],
+      "files": [
+        "share/extensions/dict-bo/bo.aff",
+        "share/extensions/dict-bo/bo.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_br_FR-Drouizig",
+      "format": "DICT_SPELL",
+      "locales": [
+        "br-FR"
+      ],
+      "files": [
+        "share/extensions/dict-br/br_FR.aff",
+        "share/extensions/dict-br/br_FR.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_bs",
+      "format": "DICT_SPELL",
+      "locales": [
+        "bs",
+        "bs-BA"
+      ],
+      "files": [
+        "share/extensions/dict-bs/bs_BA.aff",
+        "share/extensions/dict-bs/bs_BA.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_catalan_general",
+      "format": "DICT_SPELL",
+      "locales": [
+        "ca-ES",
+        "ca-AD",
+        "ca-FR",
+        "ca-IT"
+      ],
+      "files": [
+        "share/extensions/dict-ca/ca.aff",
+        "share/extensions/dict-ca/ca.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_catalan_valencia",
+      "format": "DICT_SPELL",
+      "locales": [
+        "ca-ES-valencia"
+      ],
+      "files": [
+        "share/extensions/dict-ca/ca-valencia.aff",
+        "share/extensions/dict-ca/ca-valencia.dic"
+      ]
+    },
+    {
+      "name": "hyph_ca_ANY",
+      "format": "DICT_HYPH",
+      "locales": [
+        "ca-ES",
+        "ca-ES-valencia",
+        "ca-AD",
+        "ca-FR",
+        "ca-IT"
+      ],
+      "files": [
+        "share/extensions/dict-ca/hyph_ca.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_ca-ES",
+      "format": "DICT_THES",
+      "locales": [
+        "ca-ES",
+        "ca-ES-valencia",
+        "ca-AD",
+        "ca-FR",
+        "ca-IT"
+      ],
+      "files": [
+        "share/extensions/dict-ca/th_ca_ES_v3.dat",
+        "share/extensions/dict-ca/th_ca_ES_v3.idx"
+      ]
+    },
+    {
+      "name": "HunSpellDic_ckb",
+      "format": "DICT_SPELL",
+      "locales": [
+        "ckb-IR",
+        "ckb-IQ"
+      ],
+      "files": [
+        "share/extensions/dict-ckb/ckb.aff",
+        "share/extensions/dict-ckb/ckb.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_cs_CZ",
+      "format": "DICT_SPELL",
+      "locales": [
+        "cs-CZ"
+      ],
+      "files": [
+        "share/extensions/dict-cs/cs_CZ.aff",
+        "share/extensions/dict-cs/cs_CZ.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_cs_CZ",
+      "format": "DICT_HYPH",
+      "locales": [
+        "cs-CZ"
+      ],
+      "files": [
+        "share/extensions/dict-cs/hyph_cs_CZ.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_cs_CZ",
+      "format": "DICT_THES",
+      "locales": [
+        "cs-CZ"
+      ],
+      "files": [
+        "share/extensions/dict-cs/thes_cs_CZ.dat",
+        "share/extensions/dict-cs/thes_cs_CZ.idx"
+      ]
+    },
+    {
+      "name": "HunSpellDic_da-DK",
+      "format": "DICT_SPELL",
+      "locales": [
+        "da-DK"
+      ],
+      "files": [
+        "share/extensions/dict-da/da_DK.aff",
+        "share/extensions/dict-da/da_DK.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_da-DK",
+      "format": "DICT_HYPH",
+      "locales": [
+        "da-DK"
+      ],
+      "files": [
+        "share/extensions/dict-da/hyph_da_DK.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_da_DK",
+      "format": "DICT_THES",
+      "locales": [
+        "da-DK"
+      ],
+      "files": [
+        "share/extensions/dict-da/th_da_DK.dat",
+        "share/extensions/dict-da/th_da_DK.idx"
+      ]
+    },
+    {
+      "name": "HunSpellDic_de-AT_frami",
+      "format": "DICT_SPELL",
+      "locales": [
+        "de-AT"
+      ],
+      "files": [
+        "share/extensions/dict-de/de_AT_frami.aff",
+        "share/extensions/dict-de/de_AT_frami.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_de-CH_frami",
+      "format": "DICT_SPELL",
+      "locales": [
+        "de-CH"
+      ],
+      "files": [
+        "share/extensions/dict-de/de_CH_frami.aff",
+        "share/extensions/dict-de/de_CH_frami.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_de-DE_frami",
+      "format": "DICT_SPELL",
+      "locales": [
+        "de-DE"
+      ],
+      "files": [
+        "share/extensions/dict-de/de_DE_frami.aff",
+        "share/extensions/dict-de/de_DE_frami.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_de-AT",
+      "format": "DICT_HYPH",
+      "locales": [
+        "de-AT"
+      ],
+      "files": [
+        "share/extensions/dict-de/hyph_de_AT.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_de-DE",
+      "format": "DICT_HYPH",
+      "locales": [
+        "de",
+        "de-DE"
+      ],
+      "files": [
+        "share/extensions/dict-de/hyph_de_DE.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_de-CH",
+      "format": "DICT_HYPH",
+      "locales": [
+        "de-CH"
+      ],
+      "files": [
+        "share/extensions/dict-de/hyph_de_CH.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_de-DE",
+      "format": "DICT_THES",
+      "locales": [
+        "de",
+        "de-DE",
+        "de-AT"
+      ],
+      "files": [
+        "share/extensions/dict-de/th_de_DE_v2.dat"
+      ]
+    },
+    {
+      "name": "ThesDic_de-CH",
+      "format": "DICT_THES",
+      "locales": [
+        "de-CH"
+      ],
+      "files": [
+        "share/extensions/dict-de/th_de_CH_v2.dat"
+      ]
+    },
+    {
+      "name": "HunSpellDic_el_GR",
+      "format": "DICT_SPELL",
+      "locales": [
+        "el-GR"
+      ],
+      "files": [
+        "share/extensions/dict-el/el_GR.aff",
+        "share/extensions/dict-el/el_GR.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_el_GR",
+      "format": "DICT_HYPH",
+      "locales": [
+        "el-GR"
+      ],
+      "files": [
+        "share/extensions/dict-el/hyph_el_GR.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_en-GB",
+      "format": "DICT_SPELL",
+      "locales": [
+        "en-GB",
+        "en-BS",
+        "en-BZ",
+        "en-GH",
+        "en-IE",
+        "en-IN",
+        "en-JM",
+        "en-NZ",
+        "en-TT"
+      ],
+      "files": [
+        "share/extensions/dict-en/en_GB.aff",
+        "share/extensions/dict-en/en_GB.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_en-ZA",
+      "format": "DICT_SPELL",
+      "locales": [
+        "en-ZA",
+        "en-MW",
+        "en-NA",
+        "en-ZW"
+      ],
+      "files": [
+        "share/extensions/dict-en/en_ZA.aff",
+        "share/extensions/dict-en/en_ZA.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_en-US",
+      "format": "DICT_SPELL",
+      "locales": [
+        "en-US",
+        "en-IL",
+        "en-PH"
+      ],
+      "files": [
+        "share/extensions/dict-en/en_US.aff",
+        "share/extensions/dict-en/en_US.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_en-AU",
+      "format": "DICT_SPELL",
+      "locales": [
+        "en-AU"
+      ],
+      "files": [
+        "share/extensions/dict-en/en_AU.aff",
+        "share/extensions/dict-en/en_AU.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_en-CA",
+      "format": "DICT_SPELL",
+      "locales": [
+        "en-CA"
+      ],
+      "files": [
+        "share/extensions/dict-en/en_CA.aff",
+        "share/extensions/dict-en/en_CA.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_en-GB",
+      "format": "DICT_HYPH",
+      "locales": [
+        "en-GB",
+        "en-ZA",
+        "en-NA",
+        "en-ZW",
+        "en-AU",
+        "en-CA",
+        "en-IE",
+        "en-IN",
+        "en-BZ",
+        "en-BS",
+        "en-GH",
+        "en-JM",
+        "en-MW",
+        "en-NZ",
+        "en-TT"
+      ],
+      "files": [
+        "share/extensions/dict-en/hyph_en_GB.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_en-US",
+      "format": "DICT_HYPH",
+      "locales": [
+        "en-US",
+        "en-IL",
+        "en-PH"
+      ],
+      "files": [
+        "share/extensions/dict-en/hyph_en_US.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_en-US",
+      "format": "DICT_THES",
+      "locales": [
+        "en-GB",
+        "en-US",
+        "en-PH",
+        "en-ZA",
+        "en-NA",
+        "en-ZW",
+        "en-AU",
+        "en-CA",
+        "en-IE",
+        "en-IL",
+        "en-IN",
+        "en-BZ",
+        "en-BS",
+        "en-GH",
+        "en-JM",
+        "en-MW",
+        "en-NZ",
+        "en-TT"
+      ],
+      "files": [
+        "share/extensions/dict-en/th_en_US_v2.dat"
+      ]
+    },
+    {
+      "name": "HunSpellDic_eo",
+      "format": "DICT_SPELL",
+      "locales": [
+        "eo"
+      ],
+      "files": [
+        "share/extensions/dict-eo/eo.aff",
+        "share/extensions/dict-eo/eo.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_eo",
+      "format": "DICT_HYPH",
+      "locales": [
+        "eo"
+      ],
+      "files": [
+        "share/extensions/dict-eo/hyph_eo.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_eo",
+      "format": "DICT_THES",
+      "locales": [
+        "eo"
+      ],
+      "files": [
+        "share/extensions/dict-eo/th_eo.dat"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_AR",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-AR"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_AR.aff",
+        "share/extensions/dict-es/es_AR.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_BO",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-BO"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_BO.aff",
+        "share/extensions/dict-es/es_BO.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_CL",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-CL"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_CL.aff",
+        "share/extensions/dict-es/es_CL.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_CO",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-CO"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_CO.aff",
+        "share/extensions/dict-es/es_CO.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_CR",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-CR"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_CR.aff",
+        "share/extensions/dict-es/es_CR.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_CU",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-CU"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_CU.aff",
+        "share/extensions/dict-es/es_CU.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_DO",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-DO"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_DO.aff",
+        "share/extensions/dict-es/es_DO.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_EC",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-EC"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_EC.aff",
+        "share/extensions/dict-es/es_EC.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_ES",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-ES"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_ES.aff",
+        "share/extensions/dict-es/es_ES.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_GQ",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-GQ"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_GQ.aff",
+        "share/extensions/dict-es/es_GQ.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_GT",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-GT"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_GT.aff",
+        "share/extensions/dict-es/es_GT.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_HN",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-HN"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_HN.aff",
+        "share/extensions/dict-es/es_HN.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_MX",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-MX"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_MX.aff",
+        "share/extensions/dict-es/es_MX.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_NI",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-NI"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_NI.aff",
+        "share/extensions/dict-es/es_NI.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_PA",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-PA"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_PA.aff",
+        "share/extensions/dict-es/es_PA.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_PE",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-PE"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_PE.aff",
+        "share/extensions/dict-es/es_PE.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_PH",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-PH"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_PH.aff",
+        "share/extensions/dict-es/es_PH.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_PR",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-PR"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_PR.aff",
+        "share/extensions/dict-es/es_PR.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_PY",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-PY"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_PY.aff",
+        "share/extensions/dict-es/es_PY.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_SV",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-SV"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_SV.aff",
+        "share/extensions/dict-es/es_SV.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_US",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-US"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_US.aff",
+        "share/extensions/dict-es/es_US.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_UY",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-UY"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_UY.aff",
+        "share/extensions/dict-es/es_UY.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_es_VE",
+      "format": "DICT_SPELL",
+      "locales": [
+        "es-VE"
+      ],
+      "files": [
+        "share/extensions/dict-es/es_VE.aff",
+        "share/extensions/dict-es/es_VE.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_es",
+      "format": "DICT_HYPH",
+      "locales": [
+        "es-AR",
+        "es-BO",
+        "es-CL",
+        "es-CO",
+        "es-CR",
+        "es-CU",
+        "es-DO",
+        "es-EC",
+        "es-ES",
+        "es-GQ",
+        "es-GT",
+        "es-HN",
+        "es-MX",
+        "es-NI",
+        "es-PA",
+        "es-PE",
+        "es-PH",
+        "es-PR",
+        "es-PY",
+        "es-SV",
+        "es-US",
+        "es-UY",
+        "es-VE"
+      ],
+      "files": [
+        "share/extensions/dict-es/hyph_es.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_es",
+      "format": "DICT_THES",
+      "locales": [
+        "es-AR",
+        "es-BO",
+        "es-CL",
+        "es-CO",
+        "es-CR",
+        "es-CU",
+        "es-DO",
+        "es-EC",
+        "es-ES",
+        "es-GQ",
+        "es-GT",
+        "es-HN",
+        "es-MX",
+        "es-NI",
+        "es-PA",
+        "es-PE",
+        "es-PH",
+        "es-PR",
+        "es-PY",
+        "es-SV",
+        "es-US",
+        "es-UY",
+        "es-VE"
+      ],
+      "files": [
+        "share/extensions/dict-es/th_es_v2.dat",
+        "share/extensions/dict-es/th_es_v2.idx"
+      ]
+    },
+    {
+      "name": "HunSpellDic_et-EE",
+      "format": "DICT_SPELL",
+      "locales": [
+        "et-EE"
+      ],
+      "files": [
+        "share/extensions/dict-et/et_EE.aff",
+        "share/extensions/dict-et/et_EE.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_et-EE",
+      "format": "DICT_HYPH",
+      "locales": [
+        "et-EE"
+      ],
+      "files": [
+        "share/extensions/dict-et/hyph_et_EE.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_fa_IR",
+      "format": "DICT_SPELL",
+      "locales": [
+        "fa-IR"
+      ],
+      "files": [
+        "share/extensions/dict-fa/fa-IR.aff",
+        "share/extensions/dict-fa/fa-IR.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_fr",
+      "format": "DICT_SPELL",
+      "locales": [
+        "fr-FR",
+        "fr-BE",
+        "fr-CA",
+        "fr-CH",
+        "fr-LU",
+        "fr-MC",
+        "fr-BF",
+        "fr-CI",
+        "fr-SN",
+        "fr-ML",
+        "fr-NE",
+        "fr-TG",
+        "fr-BJ"
+      ],
+      "files": [
+        "share/extensions/dict-fr/fr.aff",
+        "share/extensions/dict-fr/fr.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_fr",
+      "format": "DICT_HYPH",
+      "locales": [
+        "fr-FR",
+        "fr-BE",
+        "fr-CA",
+        "fr-CH",
+        "fr-LU",
+        "fr-MC",
+        "fr-BF",
+        "fr-CI",
+        "fr-SN",
+        "fr-ML",
+        "fr-NE",
+        "fr-TG",
+        "fr-BJ"
+      ],
+      "files": [
+        "share/extensions/dict-fr/hyph_fr.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_fr",
+      "format": "DICT_THES",
+      "locales": [
+        "fr-FR",
+        "fr-BE",
+        "fr-CA",
+        "fr-CH",
+        "fr-LU",
+        "fr-MC",
+        "fr-BF",
+        "fr-CI",
+        "fr-SN",
+        "fr-ML",
+        "fr-NE",
+        "fr-TG",
+        "fr-BJ"
+      ],
+      "files": [
+        "share/extensions/dict-fr/thes_fr.dat",
+        "share/extensions/dict-fr/thes_fr.idx"
+      ]
+    },
+    {
+      "name": "HunSpellDic_gd_GB",
+      "format": "DICT_SPELL",
+      "locales": [
+        "gd-GB"
+      ],
+      "files": [
+        "share/extensions/dict-gd/gd_GB.aff",
+        "share/extensions/dict-gd/gd_GB.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_gl",
+      "format": "DICT_SPELL",
+      "locales": [
+        "gl",
+        "gl-ES"
+      ],
+      "files": [
+        "share/extensions/dict-gl/gl_ES.aff",
+        "share/extensions/dict-gl/gl_ES.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_gl",
+      "format": "DICT_HYPH",
+      "locales": [
+        "gl",
+        "gl-ES"
+      ],
+      "files": [
+        "share/extensions/dict-gl/hyph_gl.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_gl",
+      "format": "DICT_THES",
+      "locales": [
+        "gl",
+        "gl-ES"
+      ],
+      "files": [
+        "share/extensions/dict-gl/thesaurus_gl.dat",
+        "share/extensions/dict-gl/thesaurus_gl.idx"
+      ]
+    },
+    {
+      "name": "HunSpellDic_gu_IN",
+      "format": "DICT_SPELL",
+      "locales": [
+        "gu-IN"
+      ],
+      "files": [
+        "share/extensions/dict-gu/gu_IN.aff",
+        "share/extensions/dict-gu/gu_IN.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_he_IL",
+      "format": "DICT_SPELL",
+      "locales": [
+        "he-IL"
+      ],
+      "files": [
+        "share/extensions/dict-he/he_IL.aff",
+        "share/extensions/dict-he/he_IL.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_hi_IN",
+      "format": "DICT_SPELL",
+      "locales": [
+        "hi-IN"
+      ],
+      "files": [
+        "share/extensions/dict-hi/hi_IN.aff",
+        "share/extensions/dict-hi/hi_IN.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_hr-HR",
+      "format": "DICT_SPELL",
+      "locales": [
+        "hr-HR"
+      ],
+      "files": [
+        "share/extensions/dict-hr/hr_HR.aff",
+        "share/extensions/dict-hr/hr_HR.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_hr-HR",
+      "format": "DICT_HYPH",
+      "locales": [
+        "hr-HR"
+      ],
+      "files": [
+        "share/extensions/dict-hr/hyph_hr_HR.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_hu-HU",
+      "format": "DICT_SPELL",
+      "locales": [
+        "hu-HU"
+      ],
+      "files": [
+        "share/extensions/dict-hu/hu_HU.aff",
+        "share/extensions/dict-hu/hu_HU.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_hu-HU",
+      "format": "DICT_HYPH",
+      "locales": [
+        "hu-HU"
+      ],
+      "files": [
+        "share/extensions/dict-hu/hyph_hu_HU.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_hu_HU",
+      "format": "DICT_THES",
+      "locales": [
+        "hu-HU"
+      ],
+      "files": [
+        "share/extensions/dict-hu/th_hu_HU_v2.dat",
+        "share/extensions/dict-hu/th_hu_HU_v2.idx"
+      ]
+    },
+    {
+      "name": "HunSpellDic_id-ID",
+      "format": "DICT_SPELL",
+      "locales": [
+        "id-ID"
+      ],
+      "files": [
+        "share/extensions/dict-id/id_ID.aff",
+        "share/extensions/dict-id/id_ID.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_id-ID",
+      "format": "DICT_HYPH",
+      "locales": [
+        "id-ID"
+      ],
+      "files": [
+        "share/extensions/dict-id/hyph_id_ID.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_id-ID",
+      "format": "DICT_THES",
+      "locales": [
+        "id-ID"
+      ],
+      "files": [
+        "share/extensions/dict-id/th_id_ID_v2.dat",
+        "share/extensions/dict-id/th_id_ID_v2.idx"
+      ]
+    },
+    {
+      "name": "HunSpellDic_is",
+      "format": "DICT_SPELL",
+      "locales": [
+        "is",
+        "is-IS"
+      ],
+      "files": [
+        "share/extensions/dict-is/is.aff",
+        "share/extensions/dict-is/is.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_is",
+      "format": "DICT_HYPH",
+      "locales": [
+        "is",
+        "is-IS"
+      ],
+      "files": [
+        "share/extensions/dict-is/hyph_is.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_is",
+      "format": "DICT_THES",
+      "locales": [
+        "is",
+        "is-IS"
+      ],
+      "files": [
+        "share/extensions/dict-is/th_is.dat",
+        "share/extensions/dict-is/th_is.idx"
+      ]
+    },
+    {
+      "name": "HunSpellDic_it-IT",
+      "format": "DICT_SPELL",
+      "locales": [
+        "it-IT",
+        "it-CH"
+      ],
+      "files": [
+        "share/extensions/dict-it/it_IT.aff",
+        "share/extensions/dict-it/it_IT.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_it-IT",
+      "format": "DICT_HYPH",
+      "locales": [
+        "it-IT",
+        "it-CH"
+      ],
+      "files": [
+        "share/extensions/dict-it/hyph_it_IT.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_it-IT",
+      "format": "DICT_THES",
+      "locales": [
+        "it-IT",
+        "it-CH"
+      ],
+      "files": [
+        "share/extensions/dict-it/th_it_IT_v2.dat"
+      ]
+    },
+    {
+      "name": "HunSpellDic_ko-KR",
+      "format": "DICT_SPELL",
+      "locales": [
+        "ko-KR"
+      ],
+      "files": [
+        "share/extensions/dict-ko/ko_KR.aff",
+        "share/extensions/dict-ko/ko_KR.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_lo-LA",
+      "format": "DICT_SPELL",
+      "locales": [
+        "lo-LA"
+      ],
+      "files": [
+        "share/extensions/dict-lo/lo_LA.aff",
+        "share/extensions/dict-lo/lo_LA.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_lt",
+      "format": "DICT_SPELL",
+      "locales": [
+        "lt-LT"
+      ],
+      "files": [
+        "share/extensions/dict-lt/lt.aff",
+        "share/extensions/dict-lt/lt.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_lt",
+      "format": "DICT_HYPH",
+      "locales": [
+        "lt-LT"
+      ],
+      "files": [
+        "share/extensions/dict-lt/hyph_lt.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_lv-LV",
+      "format": "DICT_SPELL",
+      "locales": [
+        "lv-LV"
+      ],
+      "files": [
+        "share/extensions/dict-lv/lv_LV.aff",
+        "share/extensions/dict-lv/lv_LV.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_lv-LV",
+      "format": "DICT_HYPH",
+      "locales": [
+        "lv-LV"
+      ],
+      "files": [
+        "share/extensions/dict-lv/hyph_lv_LV.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_lv-LV",
+      "format": "DICT_THES",
+      "locales": [
+        "lv-LV"
+      ],
+      "files": [
+        "share/extensions/dict-lv/th_lv_LV_v2.dat"
+      ]
+    },
+    {
+      "name": "HunSpellDic_mn-MN",
+      "format": "DICT_SPELL",
+      "locales": [
+        "mn-Cyrl-MN"
+      ],
+      "files": [
+        "share/extensions/dict-mn/mn_MN.aff",
+        "share/extensions/dict-mn/mn_MN.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_mn-MN",
+      "format": "DICT_HYPH",
+      "locales": [
+        "mn-Cyrl-MN"
+      ],
+      "files": [
+        "share/extensions/dict-mn/hyph_mn_MN.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_ne-NP",
+      "format": "DICT_SPELL",
+      "locales": [
+        "ne-NP"
+      ],
+      "files": [
+        "share/extensions/dict-ne/ne_NP.aff",
+        "share/extensions/dict-ne/ne_NP.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_ne-NP",
+      "format": "DICT_THES",
+      "locales": [
+        "ne-NP"
+      ],
+      "files": [
+        "share/extensions/dict-ne/th_ne_NP_v2.dat"
+      ]
+    },
+    {
+      "name": "HunSpellDic_nl-NL",
+      "format": "DICT_SPELL",
+      "locales": [
+        "nl-AW",
+        "nl-BE",
+        "nl-NL",
+        "nl-SR"
+      ],
+      "files": [
+        "share/extensions/dict-nl/nl_NL.aff",
+        "share/extensions/dict-nl/nl_NL.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_nl-NL",
+      "format": "DICT_HYPH",
+      "locales": [
+        "nl-AW",
+        "nl-BE",
+        "nl-NL",
+        "nl-SR"
+      ],
+      "files": [
+        "share/extensions/dict-nl/hyph_nl_NL.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_nb-NO",
+      "format": "DICT_SPELL",
+      "locales": [
+        "nb-NO"
+      ],
+      "files": [
+        "share/extensions/dict-no/nb_NO.aff",
+        "share/extensions/dict-no/nb_NO.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_nb-NO",
+      "format": "DICT_HYPH",
+      "locales": [
+        "nb-NO"
+      ],
+      "files": [
+        "share/extensions/dict-no/hyph_nb_NO.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_nb-NO",
+      "format": "DICT_THES",
+      "locales": [
+        "nb-NO"
+      ],
+      "files": [
+        "share/extensions/dict-no/th_nb_NO_v2.dat"
+      ]
+    },
+    {
+      "name": "HunSpellDic_nn-NO",
+      "format": "DICT_SPELL",
+      "locales": [
+        "nn-NO"
+      ],
+      "files": [
+        "share/extensions/dict-no/nn_NO.aff",
+        "share/extensions/dict-no/nn_NO.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_nn-NO",
+      "format": "DICT_HYPH",
+      "locales": [
+        "nn-NO"
+      ],
+      "files": [
+        "share/extensions/dict-no/hyph_nn_NO.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_nn-NO",
+      "format": "DICT_THES",
+      "locales": [
+        "nn-NO"
+      ],
+      "files": [
+        "share/extensions/dict-no/th_nn_NO_v2.dat"
+      ]
+    },
+    {
+      "name": "HunSpellDic_oc-FR",
+      "format": "DICT_SPELL",
+      "locales": [
+        "oc-FR-lengadoc",
+        "oc-FR"
+      ],
+      "files": [
+        "share/extensions/dict-oc/oc_FR.aff",
+        "share/extensions/dict-oc/oc_FR.dic"
+      ]
+    },
+    {
+      "name": "org.openoffice.pl.HunSpellDic_pl_PL",
+      "format": "DICT_SPELL",
+      "locales": [
+        "pl-PL"
+      ],
+      "files": [
+        "share/extensions/dict-pl/pl_PL.aff",
+        "share/extensions/dict-pl/pl_PL.dic"
+      ]
+    },
+    {
+      "name": "org.openoffice.pl.HyphDic_pl_PL",
+      "format": "DICT_HYPH",
+      "locales": [
+        "pl-PL"
+      ],
+      "files": [
+        "share/extensions/dict-pl/hyph_pl_PL.dic"
+      ]
+    },
+    {
+      "name": "org.openoffice.pl.ThesDic_pl_PL",
+      "format": "DICT_THES",
+      "locales": [
+        "pl-PL"
+      ],
+      "files": [
+        "share/extensions/dict-pl/th_pl_PL_v2.dat",
+        "share/extensions/dict-pl/th_pl_PL_v2.idx"
+      ]
+    },
+    {
+      "name": "HunSpellDic_pt_BR-Reforma1990",
+      "format": "DICT_SPELL",
+      "locales": [
+        "pt-BR"
+      ],
+      "files": [
+        "share/extensions/dict-pt-BR/pt_BR.aff",
+        "share/extensions/dict-pt-BR/pt_BR.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_pt-BR",
+      "format": "DICT_HYPH",
+      "locales": [
+        "pt-BR"
+      ],
+      "files": [
+        "share/extensions/dict-pt-BR/hyph_pt_BR.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_pt_BR",
+      "format": "DICT_THES",
+      "locales": [
+        "pt-BR"
+      ],
+      "files": [
+        "share/extensions/dict-pt-BR/th_pt_BR.dat",
+        "share/extensions/dict-pt-BR/th_pt_BR.idx"
+      ]
+    },
+    {
+      "name": "HunSpellDic_pt_PT",
+      "format": "DICT_SPELL",
+      "locales": [
+        "pt-PT"
+      ],
+      "files": [
+        "share/extensions/dict-pt-PT/pt_PT.aff",
+        "share/extensions/dict-pt-PT/pt_PT.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_pt_PT",
+      "format": "DICT_HYPH",
+      "locales": [
+        "pt-PT"
+      ],
+      "files": [
+        "share/extensions/dict-pt-PT/hyph_pt_PT.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_pt_PT",
+      "format": "DICT_THES",
+      "locales": [
+        "pt-PT"
+      ],
+      "files": [
+        "share/extensions/dict-pt-PT/th_pt_PT.dat",
+        "share/extensions/dict-pt-PT/th_pt_PT.idx"
+      ]
+    },
+    {
+      "name": "HunSpellDic_roRO",
+      "format": "DICT_SPELL",
+      "locales": [
+        "ro-RO"
+      ],
+      "files": [
+        "share/extensions/dict-ro/ro_RO.aff",
+        "share/extensions/dict-ro/ro_RO.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_roRO",
+      "format": "DICT_HYPH",
+      "locales": [
+        "ro-RO"
+      ],
+      "files": [
+        "share/extensions/dict-ro/hyph_ro_RO.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_roRO",
+      "format": "DICT_THES",
+      "locales": [
+        "ro-RO"
+      ],
+      "files": [
+        "share/extensions/dict-ro/th_ro_RO_v2.dat",
+        "share/extensions/dict-ro/th_ro_RO_v2.idx"
+      ]
+    },
+    {
+      "name": "HunSpellDic_ru-RU",
+      "format": "DICT_SPELL",
+      "locales": [
+        "ru-RU"
+      ],
+      "files": [
+        "share/extensions/dict-ru/ru_RU.aff",
+        "share/extensions/dict-ru/ru_RU.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_ru-RU",
+      "format": "DICT_HYPH",
+      "locales": [
+        "ru-RU"
+      ],
+      "files": [
+        "share/extensions/dict-ru/hyph_ru_RU.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_ru-RU",
+      "format": "DICT_THES",
+      "locales": [
+        "ru-RU"
+      ],
+      "files": [
+        "share/extensions/dict-ru/th_ru_RU_M_aot_and_v2.dat",
+        "share/extensions/dict-ru/th_ru_RU_M_aot_and_v2.idx"
+      ]
+    },
+    {
+      "name": "HunSpellDic_si_LK",
+      "format": "DICT_SPELL",
+      "locales": [
+        "si-LK"
+      ],
+      "files": [
+        "share/extensions/dict-si/si_LK.aff",
+        "share/extensions/dict-si/si_LK.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_sk_SK",
+      "format": "DICT_SPELL",
+      "locales": [
+        "sk-SK"
+      ],
+      "files": [
+        "share/extensions/dict-sk/sk_SK.aff",
+        "share/extensions/dict-sk/sk_SK.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_sk_SK",
+      "format": "DICT_HYPH",
+      "locales": [
+        "sk-SK"
+      ],
+      "files": [
+        "share/extensions/dict-sk/hyph_sk_SK.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_sk_SK",
+      "format": "DICT_THES",
+      "locales": [
+        "sk-SK"
+      ],
+      "files": [
+        "share/extensions/dict-sk/th_sk_SK_v2.dat",
+        "share/extensions/dict-sk/th_sk_SK_v2.idx"
+      ]
+    },
+    {
+      "name": "HunSpellDic_sl_SI",
+      "format": "DICT_SPELL",
+      "locales": [
+        "sl-SI"
+      ],
+      "files": [
+        "share/extensions/dict-sl/sl_SI.aff",
+        "share/extensions/dict-sl/sl_SI.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_sl_SI",
+      "format": "DICT_HYPH",
+      "locales": [
+        "sl-SI"
+      ],
+      "files": [
+        "share/extensions/dict-sl/hyph_sl_SI.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_sl_SI",
+      "format": "DICT_THES",
+      "locales": [
+        "sl-SI"
+      ],
+      "files": [
+        "share/extensions/dict-sl/th_sl_SI_v2.dat",
+        "share/extensions/dict-sl/th_sl_SI_v2.idx"
+      ]
+    },
+    {
+      "name": "HunSpellDic_sq_AL",
+      "format": "DICT_SPELL",
+      "locales": [
+        "sq-AL"
+      ],
+      "files": [
+        "share/extensions/dict-sq/sq_AL.aff",
+        "share/extensions/dict-sq/sq_AL.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_sq_AL",
+      "format": "DICT_HYPH",
+      "locales": [
+        "sq-AL"
+      ],
+      "files": [
+        "share/extensions/dict-sq/hyph_sq_AL.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_sr",
+      "format": "DICT_SPELL",
+      "locales": [
+        "sr-RS",
+        "sr-CS"
+      ],
+      "files": [
+        "share/extensions/dict-sr/sr.aff",
+        "share/extensions/dict-sr/sr.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_sr_Latn",
+      "format": "DICT_SPELL",
+      "locales": [
+        "sr-Latn-RS",
+        "sr-Latn-CS"
+      ],
+      "files": [
+        "share/extensions/dict-sr/sr-Latn.aff",
+        "share/extensions/dict-sr/sr-Latn.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_sr",
+      "format": "DICT_HYPH",
+      "locales": [
+        "sr-RS",
+        "sr-CS"
+      ],
+      "files": [
+        "share/extensions/dict-sr/hyph_sr.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_sr_Latn",
+      "format": "DICT_HYPH",
+      "locales": [
+        "sr-Latn-RS",
+        "sr-Latn-CS"
+      ],
+      "files": [
+        "share/extensions/dict-sr/hyph_sr-Latn.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_sv",
+      "format": "DICT_SPELL",
+      "locales": [
+        "sv",
+        "sv-SE"
+      ],
+      "files": [
+        "share/extensions/dict-sv/sv_SE.aff",
+        "share/extensions/dict-sv/sv_SE.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_sv_FI",
+      "format": "DICT_SPELL",
+      "locales": [
+        "sv-FI"
+      ],
+      "files": [
+        "share/extensions/dict-sv/sv_FI.aff",
+        "share/extensions/dict-sv/sv_FI.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_sv",
+      "format": "DICT_HYPH",
+      "locales": [
+        "sv-SE",
+        "sv-FI"
+      ],
+      "files": [
+        "share/extensions/dict-sv/hyph_sv.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_sv-SE1",
+      "format": "DICT_THES",
+      "locales": [
+        "sv-SE"
+      ],
+      "files": [
+        "share/extensions/dict-sv/th_sv_SE.dat"
+      ]
+    },
+    {
+      "name": "HunSpellDic_te_IN",
+      "format": "DICT_SPELL",
+      "locales": [
+        "te",
+        "te-IN"
+      ],
+      "files": [
+        "share/extensions/dict-te/te_IN.aff",
+        "share/extensions/dict-te/te_IN.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_te_IN",
+      "format": "DICT_HYPH",
+      "locales": [
+        "te",
+        "te-IN"
+      ],
+      "files": [
+        "share/extensions/dict-te/hyph_te_IN.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_th-TH",
+      "format": "DICT_SPELL",
+      "locales": [
+        "th-TH"
+      ],
+      "files": [
+        "share/extensions/dict-th/th_TH.aff",
+        "share/extensions/dict-th/th_TH.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_tr_TR",
+      "format": "DICT_SPELL",
+      "locales": [],
+      "files": [
+        "share/extensions/dict-tr/tr_TR.aff",
+        "share/extensions/dict-tr/tr_TR.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_uk-UA",
+      "format": "DICT_SPELL",
+      "locales": [
+        "uk-UA"
+      ],
+      "files": [
+        "share/extensions/dict-uk/uk_UA.aff",
+        "share/extensions/dict-uk/uk_UA.dic"
+      ]
+    },
+    {
+      "name": "ThesDic_uk-UA",
+      "format": "DICT_THES",
+      "locales": [
+        "uk-UA"
+      ],
+      "files": [
+        "share/extensions/dict-uk/th_uk_UA.dat"
+      ]
+    },
+    {
+      "name": "HyphDic_uk-UA",
+      "format": "DICT_HYPH",
+      "locales": [
+        "uk-UA"
+      ],
+      "files": [
+        "share/extensions/dict-uk/hyph_uk_UA.dic"
+      ]
+    },
+    {
+      "name": "HunSpellDic_vi_VN",
+      "format": "DICT_SPELL",
+      "locales": [
+        "vi-VN"
+      ],
+      "files": [
+        "share/extensions/dict-vi/vi_VN.aff",
+        "share/extensions/dict-vi/vi_VN.dic"
+      ]
+    },
+    {
+      "name": "HyphDic_zu-ZA",
+      "format": "DICT_HYPH",
+      "locales": [
+        "zu-ZA"
+      ],
+      "files": [
+        "share/extensions/dict-zu/hyph_zu_ZA.dic"
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "path": "presets/autotext/mytexts.bau",
+      "size_bytes": 557,
+      "sha256": "70f5a5784139a6627dd0a3698894ae6b3d81fdbf8402bf6c375cc4cbf8f42527"
+    },
+    {
+      "path": "presets/basic/Standard/Module1.xba",
+      "size_bytes": 1124,
+      "sha256": "b434faf21386064e2e81af758f307ae8bea72c0cb6c8510d55b1bc1bb38f8612"
+    },
+    {
+      "path": "presets/basic/Standard/dialog.xlb",
+      "size_bytes": 288,
+      "sha256": "85c83411f1285a0d0d9b511a7ea7dd06d5ac9b97f90d286adaca084212e3fe80"
+    },
+    {
+      "path": "presets/basic/Standard/script.xlb",
+      "size_bytes": 349,
+      "sha256": "80cb10b100053f6e0b26bb009a2b8ccbdedb761901680500a4736f7afbf1f959"
+    },
+    {
+      "path": "presets/basic/dialog.xlc",
+      "size_bytes": 339,
+      "sha256": "5b72c4cc5130eccab44cbfb91270befaeaf8ee7ab97cf205ee2abb582fa4a9e5"
+    },
+    {
+      "path": "presets/basic/script.xlc",
+      "size_bytes": 339,
+      "sha256": "5b72c4cc5130eccab44cbfb91270befaeaf8ee7ab97cf205ee2abb582fa4a9e5"
+    },
+    {
+      "path": "presets/config/autotbl.fmt",
+      "size_bytes": 35313,
+      "sha256": "713229151490c66f043cb4865147c97458b4f33e4eb5f2bb4133c58cbe77041e"
+    },
+    {
+      "path": "presets/database/biblio.odb",
+      "size_bytes": 2892,
+      "sha256": "c3dd4e9008be33cdede3abf822e9b748a201704adf95aad92ab894dd98b3fe85"
+    },
+    {
+      "path": "presets/database/biblio/biblio.dbf",
+      "size_bytes": 75798,
+      "sha256": "aefc2bb614c2e307870405e0fd72f4a22cf794c396a73ce0551f18a478e80ed2"
+    },
+    {
+      "path": "presets/database/biblio/biblio.dbt",
+      "size_bytes": 46601,
+      "sha256": "3ab142231d8075fdd02c95a691ddce590e0f81450744cb87ca610fd06d75cac1"
+    },
+    {
+      "path": "presets/database/evolocal.odb",
+      "size_bytes": 3759,
+      "sha256": "c72f8fd2b0e8f2b90e967a4cc29ae2f6333901a25862d69a81fc47fe44a444df"
+    },
+    {
+      "path": "presets/gallery/sg30.sdv",
+      "size_bytes": 2048,
+      "sha256": "65365530165a871772e21962a5d7dda107d8d010f329bf59c878eabc3465bbe4"
+    },
+    {
+      "path": "presets/gallery/sg30.thm",
+      "size_bytes": 565,
+      "sha256": "f1f24dff4f58a716033bcf96ad175d3436bff0e0a233ab09f6215973ed843fed"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-# Baseline observada no último build interno 0.9.4 validado com
+# Baseline de análise para a entrada Qt Widgets, derivada do build histórico com
 # Python 3.14.6, PyInstaller 6.21.0 e o conjunto atual de dependências.
 #
 # Inclui módulos de plataformas não Windows, integrações opcionais não usadas
@@ -8,8 +8,6 @@ excluded|_frozen_importlib
 missing|Crypto
 missing|Crypto.Cipher
 missing|Crypto.Util
-missing|Foundation
-missing|PyObjCTools
 missing|_frozen_importlib_external
 missing|_posixsubprocess
 missing|_scproxy

@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QProgressBar,
     QPushButton,
+    QScrollArea,
     QSizePolicy,
     QStyle,
     QStyleOptionProgressBar,
@@ -15,10 +16,27 @@ from PySide6.QtWidgets import (
     QStyledItemDelegate,
     QTableView,
     QVBoxLayout,
+    QWidget,
 )
 
 from .appearance import TOKENS
 from .icons import ActionIcon
+
+
+class FormPage(QScrollArea):
+    def __init__(self):
+        super().__init__()
+        self.setWidgetResizable(True)
+        self.setFrameShape(QScrollArea.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        body = QWidget()
+        body.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.content = QVBoxLayout(body)
+        self.content.setContentsMargins(
+            TOKENS.margin, TOKENS.margin, TOKENS.margin, TOKENS.margin
+        )
+        self.content.setSpacing(TOKENS.spacing)
+        self.setWidget(body)
 
 
 class TextLabel(QLabel):

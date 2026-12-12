@@ -16,8 +16,6 @@ from PySide6.QtWidgets import (
     QListView,
     QProgressBar,
     QPushButton,
-    QScrollArea,
-    QSizePolicy,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -26,6 +24,7 @@ from PySide6.QtWidgets import (
 )
 from .appearance import DEFAULT_SCALE, SCALES, TOKENS, THEMES, windows_allows_motion
 from .catalog import FileModel, KINDS
+from .components import FormPage
 
 STATES = {
     "queued": "Na fila",
@@ -56,22 +55,6 @@ def field(layout, name, control):
     label.setBuddy(control)
     control.setAccessibleName(name.replace("&", ""))
     layout.addRow(label, control)
-
-
-class FormPage(QScrollArea):
-    def __init__(self):
-        super().__init__()
-        self.setWidgetResizable(True)
-        self.setFrameShape(QScrollArea.Shape.NoFrame)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        body = QWidget()
-        body.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        self.content = QVBoxLayout(body)
-        self.content.setContentsMargins(
-            TOKENS.margin, TOKENS.margin, TOKENS.margin, TOKENS.margin
-        )
-        self.content.setSpacing(TOKENS.spacing)
-        self.setWidget(body)
 
 
 class DownloadsPage(FormPage):

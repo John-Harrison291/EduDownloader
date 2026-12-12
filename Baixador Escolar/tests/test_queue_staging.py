@@ -15,7 +15,11 @@ class IntegrationStagingTests(unittest.TestCase):
             for edition in ("community",):
                 target = Path(temporary) / edition
                 stage_sources(root, target, select_build_profile(edition))
-                for module in ("download_queue.py", "media_time.py", "ui_events.py"):
+                for module in (
+                    "download_queue.py",
+                    "media_time.py",
+                    "ui_qt/functional/queue_view.py",
+                ):
                     self.assertEqual(
                         (target / module).read_bytes(), (root / module).read_bytes()
                     )

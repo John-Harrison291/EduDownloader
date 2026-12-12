@@ -8,11 +8,10 @@ import shutil
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from PIL import Image
 
-import app
+from ui_qt.brand import PRODUCT_LOGO, read_approved_logo
 from validate_frozen_candidate import (
     V1_7_BRANDING_PATH,
     V1_7_BRANDING_SHA256,
@@ -42,16 +41,16 @@ class BrandingTests(unittest.TestCase):
             self.assertEqual(image.size, (1254, 1254))
 
     def test_branding_path_resolves_in_checkout_and_frozen_layout(self) -> None:
-        self.assertEqual(app.EduDownloaderApp._load_brand_image().size, (650, 650))
+        self.assertEqual(read_approved_logo(PRODUCT_LOGO).width(), 1254)
         with tempfile.TemporaryDirectory() as temporary:
             internal = Path(temporary) / "portable with spaces" / "_internal"
             asset = internal / "branding" / ORIGINAL.name
             asset.parent.mkdir(parents=True)
             shutil.copy2(ORIGINAL, asset)
-            with patch.object(app, "__file__", str(internal / "app.py")):
-                frozen_image = app.EduDownloaderApp._load_brand_image()
-            self.assertIsNotNone(frozen_image)
-            self.assertEqual(frozen_image.size, (650, 650))
+            frozen_image = read_approved_logo(asset)
+            self.assertEqual(
+                (frozen_image.width(), frozen_image.height()), (1254, 1254)
+            )
 
     def test_spec_collects_relative_runtime_asset_and_embeds_derived_icon(self) -> None:
         spec = (PROJECT_ROOT / "EduDownloader.spec").read_text(encoding="utf-8")

@@ -16,6 +16,7 @@ import time
 import zipfile
 from io import BytesIO
 from collections.abc import Callable, Mapping, Sequence
+from concurrent.futures import CancelledError
 from contextlib import nullcontext
 from ctypes import wintypes
 from dataclasses import dataclass
@@ -32,12 +33,14 @@ from documents_component import (
     DocumentsComponent,
     DocumentsComponentService,
     DocumentsComponentStatus,
+    OFFICE_IMAGE_MESSAGES,
 )
 from local_files import (
     LocalFilesError,
     validate_local_output_path,
     validate_local_regular_file,
 )
+from libreoffice_image import cancellable_office_verification
 from paths import (
     InvalidLocalDataPath,
     LocalDataPathUnavailable,
@@ -83,6 +86,9 @@ _PROFILE_CONFIGURATION: Final = f"""<?xml version="1.0" encoding="UTF-8"?>
   </item>
   <item oor:path="/org.openoffice.Office.Common/Security">
     <prop oor:name="BlockUntrustedRefererLinks" oor:op="fuse"><value>true</value></prop>
+  </item>
+  <item oor:path="/org.openoffice.Office.Common/Misc">
+    <prop oor:name="UseOpenCL" oor:op="fuse"><value>false</value></prop>
   </item>
 </oor:items>
 """
@@ -184,14 +190,34 @@ class DocumentsConversionService:
         temporary_parent: Path | None = None,
         process_runner: _ProcessRunner | None = None,
         memory_limit: int | None = None,
+        component_base_dir: Path | None = None,
     ) -> None:
         if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
             raise ValueError("timeout_seconds deve ser positivo e finito")
-        self._component_service = component_service or DocumentsComponentService()
+        self._component_service = component_service or DocumentsComponentService(
+            component_base_dir=component_base_dir
+        )
+        # O runner nativo repete a identificação e confere a imagem integralmente
+        # sob a trava antes de criar o processo. Runners injetados exigem a
+        # conferência completa antes de receber qualquer comando.
+        from paths import ComponentRoots
+
+        self._execution_roots = (
+            component_base_dir
+            if process_runner is None and isinstance(component_base_dir, ComponentRoots)
+            else None
+        )
+        self._prepare_component = (
+            self._component_service.identify_candidate
+            if component_service is None and self._execution_roots is not None
+            else self._component_service.fast_check
+        )
         self._timeout_seconds = timeout_seconds
         self._temporary_parent = temporary_parent
         self._process_runner = process_runner or partial(
-            _run_windows_job_process, memory_limit=memory_limit
+            _run_windows_job_process,
+            memory_limit=memory_limit,
+            component_base_dir=component_base_dir,
         )
 
     def convert(self, request: DocumentConversionRequest) -> DocumentConversionResult:
@@ -219,13 +245,20 @@ class DocumentsConversionService:
         if validator is None:
             return _invalid_input_result(None, request.input_format)
 
-        component_check = self._component_service.fast_check(request.component_root)
+        try:
+            with cancellable_office_verification(cancel_event):
+                component_check = self._prepare_component(request.component_root)
+        except CancelledError:
+            return _cancelled_result(None)
         if component_check.status is not DocumentsComponentStatus.AVAILABLE:
             return DocumentConversionResult(
                 DocumentConversionStatus.COMPONENT_UNAVAILABLE,
                 None,
                 None,
-                "Configure uma instalação local do LibreOffice para esta conversão.",
+                OFFICE_IMAGE_MESSAGES.get(
+                    component_check.diagnostic_code,
+                    "Configure uma instalação local do LibreOffice para esta conversão.",
+                ),
                 component_check.diagnostic_code,
             )
         component = component_check.component
@@ -317,15 +350,30 @@ class DocumentsConversionService:
                         environment.update(
                             HTTP_PROXY=proxy_url,
                             HTTPS_PROXY=proxy_url,
-                            SAL_DISABLE_OPENCL="1",
                         )
-                    _write_hardened_profile(profile, proxy_port=proxy_port)
+                    preview_configuration = ""
+                    if request.preview and self._execution_roots is not None:
+                        from office_preview_linguistics import prepare_preview_profile
+
+                        preview_configuration = prepare_preview_profile(
+                            component, self._execution_roots, profile
+                        )
+                    _write_hardened_profile(
+                        profile,
+                        proxy_port=proxy_port,
+                        preview_configuration=preview_configuration,
+                    )
+                    extensions = None
+                    if preview_configuration:
+                        extensions = profile / "preview-extensions"
+                        extensions.mkdir()
                     command = build_libreoffice_command(
                         component,
                         copied_input,
                         engine_output,
                         profile,
                         first_page=request.preview,
+                        preview_extensions=extensions,
                     )
                     outcome = self._process_runner(
                         command,
@@ -732,20 +780,14 @@ def _render_text_pdf(
 
 
 def _load_text_font() -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    """Usa fonte Unicode do Windows quando disponível, com Roboto já distribuída."""
+    """Prioriza as fontes Unicode do Windows, com a Nunito Sans do produto como reserva."""
 
     candidates = [
         Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts/msyh.ttc",
         Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts/segoeui.ttf",
+        Path(__file__).resolve().parent
+        / "ui_qt/fonts/NunitoSans[YTLC,opsz,wdth,wght].ttf",
     ]
-    try:
-        customtkinter = __import__("customtkinter")
-        candidates.append(
-            Path(customtkinter.__file__).parent
-            / "assets/fonts/Roboto/Roboto-Regular.ttf"
-        )
-    except (AttributeError, ImportError, TypeError):
-        pass
     for candidate in candidates:
         try:
             if candidate.is_file():
@@ -800,15 +842,19 @@ def build_libreoffice_command(
     profile_directory: Path,
     *,
     first_page: bool = False,
+    preview_extensions: Path | None = None,
 ) -> list[str]:
     """Monta argv explícito; não usa PATH, shell, registro ou cwd implícito."""
 
     conversion = "pdf:writer_pdf_Export"
     if first_page:
         conversion += ':{"PageRange":{"type":"string","value":"1"}}'
+    bootstrap = [f"-env:UserInstallation={profile_directory.as_uri()}"]
+    if first_page and preview_extensions is not None:
+        bootstrap.append(f"-env:BUNDLED_EXTENSIONS={preview_extensions.as_uri()}")
     return [
         str(component.soffice_entrypoint),
-        f"-env:UserInstallation={profile_directory.as_uri()}",
+        *bootstrap,
         "--headless",
         "--nologo",
         "--nodefault",
@@ -827,11 +873,17 @@ def build_libreoffice_environment(
 ) -> dict[str, str]:
     """Cria ambiente por processo sem alterar PATH nem o ambiente global."""
 
-    environment = dict(os.environ)
+    # Somente a prévia pode definir um proxy, depois de reservar a porta local.
+    environment = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.lower().endswith("_proxy")
+    }
     environment.update(
         {
             "PYTHONHOME": str(component.python_home),
             "PYTHONDONTWRITEBYTECODE": "1",
+            "SAL_DISABLE_OPENCL": "1",
             "TEMP": str(temporary_directory),
             "TMP": str(temporary_directory),
         }
@@ -861,9 +913,11 @@ def _safe_zip_entry(value: str) -> bool:
     )
 
 
-def _write_hardened_profile(profile: Path, *, proxy_port: int | None = None) -> None:
+def _write_hardened_profile(
+    profile: Path, *, proxy_port: int | None = None, preview_configuration: str = ""
+) -> None:
     user = profile / "user"
-    user.mkdir(parents=True)
+    user.mkdir(parents=True, exist_ok=True)
     configuration = user / "registrymodifications.xcu"
     policy = _PROFILE_CONFIGURATION
     if proxy_port is not None:
@@ -889,9 +943,12 @@ def _write_hardened_profile(profile: Path, *, proxy_port: int | None = None) -> 
   </item>
   <item oor:path="/org.openoffice.Office.Common/Misc">
     <prop oor:name="CrashReport" oor:op="fuse"><value>false</value></prop>
-    <prop oor:name="UseOpenCL" oor:op="fuse"><value>false</value></prop>
   </item>
 </oor:items>""",
+        )
+    if preview_configuration:
+        policy = policy.replace(
+            "</oor:items>", preview_configuration + "\n</oor:items>"
         )
     configuration.write_text(policy, encoding="utf-8", newline="\n")
     if configuration.read_text(encoding="utf-8") != policy:
@@ -1127,10 +1184,12 @@ def _invalid_input_result(
 
 def _error_result(engine_version: str | None, code: str) -> DocumentConversionResult:
     return DocumentConversionResult(
-        DocumentConversionStatus.ERROR,
+        DocumentConversionStatus.COMPONENT_UNAVAILABLE
+        if code in OFFICE_IMAGE_MESSAGES
+        else DocumentConversionStatus.ERROR,
         None,
         engine_version,
-        "Não foi possível converter o documento.",
+        OFFICE_IMAGE_MESSAGES.get(code, "Não foi possível converter o documento."),
         code,
     )
 
@@ -1419,6 +1478,7 @@ def _run_windows_job_process(
     timeout_seconds: float,
     *,
     memory_limit: int | None = None,
+    component_base_dir: Path | None = None,
 ) -> _ProcessOutcome:
     if os.name != "nt":
         return _ProcessOutcome(None, tree_stopped=True)
@@ -1426,19 +1486,50 @@ def _run_windows_job_process(
     from component_transactions import component_lock
     from constants import PRODUCT_EDITION, ProductEdition
     from libreoffice_managed import AcquisitionError, documents_data_root
-    from paths import get_managed_components_dir
+    from paths import ComponentRoots, get_managed_components_dir
 
     lease = nullcontext()
     if PRODUCT_EDITION is ProductEdition.COMMUNITY:
         try:
+            if isinstance(component_base_dir, ComponentRoots):
+                office_state = (
+                    component_base_dir.office_data_override or documents_data_root()
+                )
+            else:
+                office_state = component_base_dir or documents_data_root()
             lease = component_lock(
-                get_managed_components_dir(documents_data_root()),
+                get_managed_components_dir(office_state),
                 "libreoffice",
                 shared=True,
             )
         except AcquisitionError:
-            pass
+            if isinstance(component_base_dir, ComponentRoots):
+                raise _ConversionFailure("managed_root_unavailable") from None
     with lease:
+        if isinstance(component_base_dir, ComponentRoots):
+            executable = Path(command[0])
+            try:
+                with cancellable_office_verification(cancel_event):
+                    checked = DocumentsComponentService(
+                        component_base_dir=component_base_dir
+                    ).fast_check(executable.parent.parent)
+            except CancelledError:
+                return _ProcessOutcome(None, cancelled=True)
+            if (
+                checked.component is None
+                or checked.component.soffice_entrypoint != executable
+            ):
+                raise _ConversionFailure(checked.diagnostic_code)
+            from libreoffice_image import office_process_environment
+
+            environment = office_process_environment(
+                checked.component,
+                Path(environment["TEMP"]),
+                preview_proxy=environment.get("HTTP_PROXY"),
+            )
+            cwd = executable.parent
+        if cancel_event.is_set():
+            return _ProcessOutcome(None, cancelled=True)
         with _WindowsJobProcess.start(
             command,
             environment,

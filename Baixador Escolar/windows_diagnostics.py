@@ -12,9 +12,8 @@ import json
 import os
 from pathlib import Path
 import sys
-import tempfile
 
-from paths import get_app_dir, get_runtime_state_dir
+from paths import get_app_dir, get_runtime_state_dir, probe_directory
 from pdf_ocr_runtime import OcrRuntime, OcrUnavailable, bundled_ocr_directory
 from windows_prerequisites import check_vc_runtime, native_architecture
 from windows_signing import inspect_signature, SigningError
@@ -181,35 +180,6 @@ def smart_app_control_state():
         }
     except OSError:
         return {"status": "not-tested", "reason": "policy-query-unavailable"}
-
-
-def probe_directory(path, *, write=False):
-    """Optional explicit QA probe; default diagnostics never create directories."""
-    path = Path(path)
-    if not path.is_absolute() or any(
-        p.is_symlink() or p.is_junction() for p in (path, *path.parents)
-    ):
-        return {"status": "requires-attention", "reason": "invalid-directory-probe"}
-    try:
-        with os.scandir(path):
-            pass
-        if write:
-            with tempfile.TemporaryFile(dir=path) as own:
-                own.write(b"QA")
-                own.flush()
-                os.fsync(own.fileno())
-            return {
-                "status": "ready",
-                "readable": True,
-                "writable": True,
-                "reason": "explicit-temporary-write-probe",
-            }
-        return {"status": "ready", "readable": True, "writable": "not-tested"}
-    except OSError:
-        return {
-            "status": "requires-attention",
-            "reason": "directory-access-unavailable",
-        }
 
 
 def collect_report(app_dir=None):

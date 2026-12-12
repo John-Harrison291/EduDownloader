@@ -1,0 +1,15 @@
+Qt 6.12.0, PySide6 Essentials 6.12.0 e Shiboken6 6.12.0
+
+EduDownloader usa as bibliotecas compartilhadas de Qt e Qt for Python, distribuídas pelo Qt Project e seus colaboradores, sob a opção GNU Lesser General Public License, versão 3. Os termos estão em Qt/LGPL-3.0.txt e yt-dlp/GPL-3.0.txt, ambos na pasta Licencas.
+
+Os módulos Core, Gui, Widgets, Network e Svg e seus plugins permanecem bibliotecas separadas da aplicação na pasta _internal/PySide6. As extensões de Shiboken permanecem em _internal/shiboken6. É permitida a substituição por bibliotecas modificadas compatíveis, inclusive para depuração dessas modificações, conforme os termos da LGPL. A licença MIT do EduDownloader aplica-se ao código próprio.
+
+Fontes upstream da versão 6.12.0:
+https://download.qt.io/archive/qt/6.12/6.12.0/submodules/
+https://code.qt.io/cgit/pyside/pyside-setup.git/tag/?h=v6.12.0
+
+Metadados dos wheels Windows x64:
+https://pypi.org/project/PySide6-Essentials/6.12.0/
+https://pypi.org/project/shiboken6/6.12.0/
+
+A fonte Nunito Sans traz o crédito e o texto da SIL Open Font License em Qt/Nunito-Sans-OFL.txt.

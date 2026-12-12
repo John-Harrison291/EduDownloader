@@ -19,6 +19,7 @@ import time
 from collections import deque
 from ctypes import wintypes
 from dataclasses import dataclass
+from file_publication import file_identity
 from enum import Enum
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
@@ -336,6 +337,24 @@ class DownloadResult:
 
     final_output_path: Path
     already_existed: bool
+    identity: tuple = ()
+
+    @classmethod
+    def confirmed(cls, path, already_existed):
+        return cls(path, already_existed, file_identity(path))
+
+    def is_current(self):
+        path = self.final_output_path
+        try:
+            return (
+                bool(self.identity)
+                and not any(
+                    part.is_symlink() or part.is_junction() for part in path.parents
+                )
+                and file_identity(path) == self.identity
+            )
+        except OSError:
+            return False
 
     @property
     def file_path(self) -> Path:
@@ -474,7 +493,19 @@ def validate_external_tools(base_dir: Path | None = None) -> ToolPaths:
             for filename in missing
         ]
         raise MissingToolsError("\n".join(messages), ", ".join(missing))
-    return tools
+    from component_runtime import verified_executables
+
+    base = base_dir or get_app_dir()
+    try:
+        (yt_dlp,) = verified_executables(base, "yt-dlp")
+        ffmpeg, ffprobe = verified_executables(base, "ffmpeg-ffprobe")
+        (deno,) = verified_executables(base, "deno")
+    except (OSError, ValueError) as error:
+        raise MissingToolsError(
+            "A integridade dos componentes de download não pôde ser confirmada.",
+            "component_integrity_failed",
+        ) from error
+    return ToolPaths(yt_dlp, ffmpeg, ffprobe, deno)
 
 
 def _probe_destination_writable(destination_dir: Path) -> None:
@@ -804,8 +835,11 @@ class DownloadService:
         self,
         base_dir: Path | None = None,
         logger: logging.Logger | None = None,
+        *,
+        component_roots=None,
     ) -> None:
         self.base_dir = (base_dir or get_app_dir()).resolve()
+        self.component_roots = component_roots or self.base_dir
         self.events = DownloadEventBuffer()
         self._owns_logger = logger is None
         self._logger = logger or _create_logger(get_log_path(self.base_dir))
@@ -839,7 +873,7 @@ class DownloadService:
             self._running = True
 
         try:
-            tools = validate_external_tools(self.base_dir)
+            tools = validate_external_tools(self.component_roots)
             destination_dir = _resolve_download_destination(
                 request.destination_dir,
                 self.base_dir,
@@ -868,14 +902,8 @@ class DownloadService:
             with self._lock:
                 self._running = False
             self._logger.error(
-                "Falha ao preparar download | %s | detalhes=%s",
-                error.user_message,
-                _redact_sensitive_text(
-                    error.details,
-                    self.base_dir,
-                    request.url,
-                    request.destination_dir,
-                ),
+                "Falha ao preparar download | tipo=%s",
+                type(error).__name__,
             )
             raise
         except (OSError, ValueError) as error:
@@ -888,9 +916,9 @@ class DownloadService:
                 request.destination_dir,
             )
             self._logger.error(
-                "Falha ao preparar download | tipo=%s | detalhes=%s",
+                "Falha ao preparar download | tipo=%s | errno=%s",
                 type(error).__name__,
-                safe_details,
+                getattr(error, "errno", None),
             )
             user_message = (
                 classify_os_error(error)
@@ -918,9 +946,8 @@ class DownloadService:
                 destination_dir,
             )
             self._logger.error(
-                "Falha ao iniciar thread | tipo=%s | detalhes=%s",
+                "Falha ao iniciar thread | tipo=%s",
                 type(error).__name__,
-                safe_details,
             )
             with self._lock:
                 self._running = False
@@ -1029,9 +1056,15 @@ class DownloadService:
 
         try:
             try:
-                with component_use(self.base_dir, "yt-dlp", "deno", "ffmpeg-ffprobe"):
+                with component_use(
+                    self.component_roots, "yt-dlp", "deno", "ffmpeg-ffprobe"
+                ):
                     if protected:
                         assert destination_dir is not None
+                        tools = validate_external_tools(self.component_roots)
+                        command = build_download_command(
+                            request, tools, destination_dir
+                        )
                         result = self._secure_execute(request, command, destination_dir)
                     else:
                         result = self._execute(command, existing_files, destination_dir)
@@ -1045,9 +1078,8 @@ class DownloadService:
                 else "Download concluído"
             )
             self._logger.info(
-                "Término do download | resultado=%s | arquivo=%s | duração=%.2fs",
+                "Término do download | resultado=%s | duração=%.2fs",
                 outcome,
-                result.final_output_path.name,
                 max(0.0, time.monotonic() - started_at),
             )
             self.events.put(DownloadEvent(DownloadEventKind.COMPLETED, result))
@@ -1058,17 +1090,11 @@ class DownloadService:
             )
             self.events.put(DownloadEvent(DownloadEventKind.CANCELLED))
         except DownloadServiceError as error:
-            details = _redact_sensitive_text(
-                error.details,
-                self.base_dir,
-                request.url,
-                destination_dir,
-            )
             self._logger.error(
-                "Término do download | resultado=erro | duração=%.2fs | %s | detalhes=%s",
+                "Término do download | resultado=erro | duração=%.2fs | tipo=%s | diagnóstico=%s",
                 max(0.0, time.monotonic() - started_at),
-                error.user_message,
-                details,
+                type(error).__name__,
+                classify_download_error(error.details or ""),
             )
             self.events.put(DownloadEvent(DownloadEventKind.ERROR, error))
         except Exception as error:
@@ -1079,10 +1105,9 @@ class DownloadService:
                 destination_dir,
             )
             self._logger.error(
-                "Término do download | resultado=erro inesperado | duração=%.2fs | tipo=%s | detalhes=%s",
+                "Término do download | resultado=erro inesperado | duração=%.2fs | tipo=%s",
                 max(0.0, time.monotonic() - started_at),
                 type(error).__name__,
-                safe_details,
             )
             friendly_error = DownloadServiceError(
                 "Ocorreu um erro desconhecido. Consulte o arquivo de log.",
@@ -1197,7 +1222,11 @@ class DownloadService:
                     raise DownloadServiceError(
                         "O arquivo de destino já existe e não foi substituído."
                     ) from None
-            return DownloadResult(target, False)
+            device, inode, size, modified = saved
+            result = DownloadResult(target, False, (size, modified, device, inode))
+            if not result.is_current():
+                raise DownloadServiceError("O arquivo mudou durante a publicação.")
+            return result
         except OSError as error:
             raise DownloadServiceError(classify_os_error(error), str(error)) from error
         finally:
@@ -1233,7 +1262,7 @@ class DownloadService:
             command,
             cwd=Path(__file__).resolve().parent
             if not getattr(sys, "frozen", False)
-            else self.base_dir,
+            else get_app_dir(),
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE if capture else subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
@@ -1267,6 +1296,11 @@ class DownloadService:
                 if self._process is process and process.poll() is not None:
                     self._process = None
 
+    def _verified_ffprobe(self):
+        from component_runtime import verified_executables
+
+        return verified_executables(self.component_roots, "ffmpeg-ffprobe")[1]
+
     def _verify_media(self, path, content_type):
         video = content_type == CONTENT_TYPE_VIDEO
         formats = "mov,mp4,m4a,3gp,3g2,mj2" if video else "mp3"
@@ -1277,7 +1311,7 @@ class DownloadService:
                 raise ValueError
             code, output = self._run_verification_process(
                 [
-                    str(locate_tools(self.base_dir).ffprobe),
+                    str(self._verified_ffprobe()),
                     "-v",
                     "error",
                     "-protocol_whitelist",
@@ -1543,7 +1577,7 @@ class DownloadService:
         try:
             process = subprocess.Popen(
                 execution_command,
-                cwd=self.base_dir,
+                cwd=get_app_dir(),
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 text=True,
@@ -1653,7 +1687,7 @@ class DownloadService:
                 details,
             )
             self._remove_empty_task_temp(task_temp_dir)
-            return DownloadResult(final_path, final_path in existing_files)
+            return DownloadResult.confirmed(final_path, final_path in existing_files)
         if self._cancel_event.is_set():
             if self._wait_for_process_tree_shutdown():
                 self._cleanup_cancelled_task_temp(
@@ -1695,6 +1729,7 @@ class DownloadService:
             end = -2 if fallback[-2] == "--" else -1
             fallback[end:end] = ["--paths", f"home:{staging}"]
             result = self._execute(fallback, frozenset(), staging)
+            stamp = file_identity(result.file_path)
             height = self._probe_video_height(result.file_path)
             if height > limit:
                 raise DownloadServiceError(
@@ -1710,11 +1745,16 @@ class DownloadService:
                     raise DownloadServiceError(
                         "O arquivo de destino já existe e não foi substituído."
                     )
+                if file_identity(result.file_path) != stamp:
+                    raise DownloadServiceError("O arquivo mudou durante a verificação.")
                 if os.name == "nt":
                     os.rename(result.file_path, target)
                 else:
                     os.link(result.file_path, target)
-            return DownloadResult(target, False)
+            published = DownloadResult(target, False, stamp)
+            if not published.is_current():
+                raise DownloadServiceError("O arquivo mudou durante a publicação.")
+            return published
         except OSError as error:
             raise DownloadServiceError(classify_os_error(error), str(error)) from error
         finally:
@@ -1739,7 +1779,7 @@ class DownloadService:
             ]
         process = subprocess.Popen(
             [
-                str(locate_tools(self.base_dir).ffprobe),
+                str(self._verified_ffprobe()),
                 "-v",
                 "error",
                 *security_options,

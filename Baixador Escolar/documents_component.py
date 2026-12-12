@@ -11,7 +11,12 @@ from enum import Enum
 from pathlib import Path
 from typing import Final
 
-from paths import get_app_dir
+from paths import ComponentRoots, get_app_dir
+from libreoffice_image import (
+    OfficeImageMismatch,
+    OfficeInventoryUnavailable,
+    verify_office_image,
+)
 
 
 COMPONENT_ID: Final = "edudownloader.documents.user-provided-libreoffice"
@@ -23,6 +28,10 @@ _FILE_ATTRIBUTE_REPARSE_POINT: Final = getattr(
     stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x0400
 )
 _PYTHON_HOME_PATTERN: Final = re.compile(r"^python-core-[0-9]+(?:\.[0-9]+){2}$")
+OFFICE_IMAGE_MESSAGES = {
+    "documents_image_inventory_missing": "Esta versão do LibreOffice ainda não possui inventário completo homologado para a candidata.",
+    "documents_image_integrity_failed": "A imagem do LibreOffice contém arquivos ausentes, adicionais ou alterados. Verifique a instalação.",
+}
 
 
 class DocumentsComponentStatus(str, Enum):
@@ -75,18 +84,31 @@ class DocumentsComponentService:
     """Valida uma raiz ou descobre candidatos locais conhecidos, sem rede."""
 
     def __init__(
-        self, app_root: Path | None = None, *, expected_engine: str | None = None
+        self,
+        app_root: Path | None = None,
+        *,
+        expected_engine: str | None = None,
+        component_base_dir: Path | None = None,
     ) -> None:
         # Mantido para compatibilidade de construção/injeção. O diretório do
         # aplicativo nunca é sondado nem tratado como local implícito do motor.
         self._app_root = Path(app_root) if app_root is not None else get_app_dir()
         self._expected_engine = expected_engine
+        self._component_base_dir = component_base_dir
 
     def fast_check(
         self, component_root: Path | str | None = None
     ) -> DocumentsComponentCheck:
         """Valida identidade oficial e arquivos operacionais essenciais."""
+        return self._check(component_root, require_inventory=True)
 
+    def identify_candidate(
+        self, component_root: Path | str | None
+    ) -> DocumentsComponentCheck:
+        """Identifica o motor para preparar o pedido. Somente o launcher autoriza sua execução."""
+        return self._check(component_root, require_inventory=False)
+
+    def _check(self, component_root, *, require_inventory):
         if component_root is None:
             return DocumentsComponentCheck(
                 DocumentsComponentStatus.NOT_CONFIGURED,
@@ -97,10 +119,28 @@ class DocumentsComponentService:
             root = _validate_root(component_root)
             if (root / "App" / "AppInfo" / "appinfo.ini").is_file():
                 raise _VersionMismatch
-            component = (
-                _load_system_runtime(root)
-                if self._expected_engine is None
-                else _load_system_runtime(root, expected_engine=self._expected_engine)
+            component = _load_system_runtime(
+                root,
+                expected_engine=self._expected_engine,
+                component_base_dir=self._component_base_dir,
+            )
+            if require_inventory and isinstance(
+                self._component_base_dir, ComponentRoots
+            ):
+                verify_office_image(
+                    root, component.engine_version, self._component_base_dir
+                )
+        except OfficeInventoryUnavailable:
+            return DocumentsComponentCheck(
+                DocumentsComponentStatus.INVALID,
+                None,
+                "documents_image_inventory_missing",
+            )
+        except OfficeImageMismatch:
+            return DocumentsComponentCheck(
+                DocumentsComponentStatus.CORRUPTED,
+                None,
+                "documents_image_integrity_failed",
             )
         except _VersionMismatch:
             return DocumentsComponentCheck(
@@ -130,13 +170,15 @@ class DocumentsComponentService:
         return DocumentsComponentCheck(
             DocumentsComponentStatus.AVAILABLE,
             component,
-            "documents_runtime_available",
+            "documents_runtime_available"
+            if require_inventory
+            else "documents_runtime_identified",
         )
 
     def full_verify(
         self, component_root: Path | str | None = None
     ) -> DocumentsComponentCheck:
-        """Repete a validação estrutural sem reivindicar hashes do usuário."""
+        """Repete a validação estrutural e de integridade do motor aprovado."""
 
         result = self.fast_check(component_root)
         if result.status is DocumentsComponentStatus.AVAILABLE:
@@ -153,6 +195,7 @@ class DocumentsComponentService:
         *,
         managed: tuple[Path, ...] = (),
         system: tuple[Path, ...] | None = None,
+        identify_only: bool = False,
     ) -> DocumentsComponentCheck:
         """Sondagem limitada, offline; nunca executa candidatos para identificá-los."""
         candidates = (
@@ -161,6 +204,9 @@ class DocumentsComponentService:
             *managed,
         )
         seen: set[str] = set()
+        image_failure = None
+        identified = None
+        check = self.identify_candidate if identify_only else self.fast_check
         for candidate in candidates:
             if candidate is None:
                 continue
@@ -168,10 +214,21 @@ class DocumentsComponentService:
             if key in seen:
                 continue
             seen.add(key)
-            result = self.fast_check(candidate)
+            result = check(candidate)
             if result.status is DocumentsComponentStatus.AVAILABLE:
-                return result
-        return self.fast_check(None)
+                if not identify_only:
+                    return result
+                if identified is not None:
+                    # Havendo duas candidatas possíveis, a prioridade histórica
+                    # é da primeira imagem íntegra, inclusive após corrupção.
+                    return self.discover(preferred, managed=managed, system=system)
+                identified = result
+            if (
+                result.diagnostic_code in OFFICE_IMAGE_MESSAGES
+                and image_failure is None
+            ):
+                image_failure = result
+        return identified or image_failure or self.fast_check(None)
 
 
 def windows_libreoffice_roots() -> tuple[Path, ...]:
@@ -273,7 +330,10 @@ def _required_pe(root: Path, relative: str) -> Path:
 
 
 def _load_system_runtime(
-    root: Path, *, expected_engine: str | None = None
+    root: Path,
+    *,
+    expected_engine: str | None = None,
+    component_base_dir: Path | None = None,
 ) -> DocumentsComponent:
     """Valida o layout nativo e a versão do motor aprovado."""
     program = _required_directory(root, "program")
@@ -292,7 +352,20 @@ def _load_system_runtime(
             from component_updates import signed_office_root
 
             try:
-                if signed_office_root(documents_data_root()) == root:
+                if isinstance(component_base_dir, ComponentRoots):
+                    state_dir = (
+                        component_base_dir.office_data_override or documents_data_root()
+                    )
+                    catalogue_root = (
+                        component_base_dir
+                        if component_base_dir.production
+                        else state_dir
+                    )
+                else:
+                    state_dir = component_base_dir or documents_data_root()
+                    catalogue_root = component_base_dir
+                managed = signed_office_root(state_dir, catalogue_root=catalogue_root)
+                if managed == root:
                     expected_engine = engine_version
             except AcquisitionError:
                 pass
@@ -301,6 +374,22 @@ def _load_system_runtime(
         _windows_file_version(path) != expected for path in (entrypoint, binary)
     ):
         raise _VersionMismatch
+    if engine_version == ENGINE_VERSION and isinstance(
+        component_base_dir, ComponentRoots
+    ):
+        from component_updates import effective_catalogue, verify_office_executables
+        from libreoffice_image import profile_directory
+        from yt_dlp_update import UpdateError
+
+        try:
+            catalogue = effective_catalogue(
+                component_base_dir or get_app_dir(), for_execution=True
+            )
+            if catalogue.is_revoked("libreoffice", engine_version):
+                raise _RuntimeCorrupted
+            verify_office_executables(root, profile_directory(), engine_version)
+        except (UpdateError, OSError, ValueError) as error:
+            raise _RuntimeCorrupted from error
     _required_pe(root, "program/mergedlo.dll")
     _required_directory(root, "share/registry")
     homes = [

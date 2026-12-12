@@ -5,7 +5,12 @@ analysis = Analysis(
     pathex=[],
     binaries=[],
     datas=[
+        ("installer/libreoffice-preview-dictionaries.json", "installer"),
         ("branding/edudownloader-logo-original.png", "branding"),
+        ("ui_qt/fonts", "ui_qt/fonts"),
+        ("docs/GOAL_05_DESIGN_TOKENS.json", "docs"),
+        ("installer/libreoffice-execution-26.8.3.1-complete.json", "installer"),
+        ("installer/libreoffice-execution-26.8.3.1-managed.json", "installer"),
         ("installer/libreoffice-image.json", "installer"),
         ("installer/libreoffice-signatures.json", "installer"),
         ("installer/libreoffice-ui-resources.txt", "installer"),
@@ -24,15 +29,16 @@ analysis = Analysis(
     ],
     hookspath=[],
     hooksconfig={},
-    runtime_hooks=["pyi_rth_edudownloader_tk.py"],
-    excludes=["tests", "bootstrap", "docx", "lxml", "pytesseract", "sqlite3", "_sqlite3"],
+    runtime_hooks=[],
+    excludes=["tests", "tkinter", "_tkinter", "customtkinter", "PIL.ImageTk", "PIL._imagingtk", "docx", "lxml", "pytesseract", "sqlite3", "_sqlite3"],
     noarchive=False,
     optimize=0,
 )
 
 # PyInstaller deliberately discovers VC dependencies of CPython. Exclude the
-# two app-local DLLs at the Analysis-to-COLLECT boundary, never after a build.
-external_runtime_names = {"vcruntime140.dll", "vcruntime140_1.dll"}
+# app-local runtime DLLs at the Analysis-to-COLLECT boundary, never after a build.
+external_runtime_names = {"vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll",
+                          "msvcp140_1.dll", "msvcp140_2.dll"}
 analysis.binaries = [
     entry
     for entry in analysis.binaries

@@ -202,6 +202,16 @@ PINNED_LICENSE_SHA256 = MappingProxyType(
     }
 )
 _PINNED_COMPONENT_ARTIFACT_SHA256 = {
+    "_internal/installer/libreoffice-preview-dictionaries.json": (
+        "3EF5363278F3012C3C5588F76EDD2A5E95E1FFBD5F75EC4250068B98C42F10E8"
+    ),
+    "_internal/ui_qt/fonts/OFL.txt": NOTICE_DELIVERY_SHA256["Qt/Nunito-Sans-OFL.txt"],
+    "_internal/installer/libreoffice-execution-26.8.3.1-complete.json": (
+        "EAC5D918EAFEA8F01894C04E866F3975B2B44DB85A1CBE28C2E006BACBABA425"
+    ),
+    "_internal/installer/libreoffice-execution-26.8.3.1-managed.json": (
+        "7BCD93559858433124C8508EC1C19BA2900AC435B54EB7BC793BF0D7F0E352CE"
+    ),
     "_internal/installer/community-components-v1.json": (
         "DEC752FB55790F6705CB6256A4C60C45398DF68A7535DCF1578197CB30800E22"
     ),
@@ -220,12 +230,20 @@ _PINNED_COMPONENT_ARTIFACT_SHA256 = {
 }
 REQUIRED_LICENSE_FILES = tuple(NOTICE_DELIVERY_SHA256)
 REQUIRED_INTERNAL_FILES = (
-    "_tkinter.pyd",
-    "customtkinter/assets/fonts/CustomTkinter_shapes_font.otf",
-    "customtkinter/assets/themes/blue.json",
+    "installer/libreoffice-preview-dictionaries.json",
+    "installer/libreoffice-execution-26.8.3.1-complete.json",
+    "installer/libreoffice-execution-26.8.3.1-managed.json",
+    "PySide6/QtWidgets.pyd",
+    "PySide6/Qt6Core.dll",
+    "PySide6/Qt6Gui.dll",
+    "PySide6/Qt6Widgets.dll",
+    "PySide6/plugins/platforms/qwindows.dll",
+    "docs/GOAL_05_DESIGN_TOKENS.json",
+    "ui_qt/fonts/NunitoSans[YTLC,opsz,wdth,wght].ttf",
+    "ui_qt/fonts/OFL.txt",
     "pypdfium2_raw/pdfium.dll",
 )
-REQUIRED_INTERNAL_DIRECTORIES = ("_tcl_data", "_tk_data")
+REQUIRED_INTERNAL_DIRECTORIES = ("PySide6", "shiboken6")
 EMPTY_USER_DIRECTORIES = ("Downloads", "Logs")
 FORBIDDEN_ROOT_ENTRIES = (
     "Componentes",
@@ -247,6 +265,14 @@ FORBIDDEN_ROOT_ENTRIES = (
 )
 
 _FORBIDDEN_PATH_PARTS = {
+    "customtkinter",
+    "_tcl_data",
+    "_tk_data",
+    "tkinter",
+    "_tkinter.pyd",
+    "tcl86t.dll",
+    "tk86t.dll",
+    "darkdetect",
     "license_manager",
     "license-manager-private",
     ".staging",
@@ -307,6 +333,14 @@ _DOCUMENTS_COMPONENT_FORBIDDEN_FILENAMES = {
     "soffice.exe",
 }
 _DOCUMENTS_COMPONENT_FORBIDDEN_PATH_PARTS = {
+    "customtkinter",
+    "_tcl_data",
+    "_tk_data",
+    "tkinter",
+    "_tkinter.pyd",
+    "tcl86t.dll",
+    "tk86t.dll",
+    "darkdetect",
     "build-documents-poc",
     "libreoffice",
     "libreofficeportable",
@@ -581,6 +615,11 @@ def find_distribution_issues(
             for part in relative_parts
         ):
             issues.append(f"Stack PDF/Word abandonada incluída: {relative}")
+        if (
+            path.name.casefold().startswith("_imagingtk.")
+            or path.name.casefold() == "pyi_rth__tkinter.py"
+        ):
+            issues.append(f"Ponte Tk legada na distribuição: {relative}")
         forbidden_parts = relative_parts & _FORBIDDEN_PATH_PARTS
         if forbidden_parts:
             issues.append(f"Cache ou artefato proibido incluído: {relative}")

@@ -67,3 +67,12 @@ build.bat text eol=crlf
 Licencas/CUSTOMTKINTER_LICENSE.txt -text whitespace=cr-at-eol
 Licencas/DARKDETECT_LICENSE.txt -text whitespace=cr-at-eol
 ui_qt/fonts/OFL.txt -text whitespace=-blank-at-eol
+
+Licencas/Qt/* -text
+# Preserve os espaços dos avisos originais conferidos por SHA-256.
+Licencas/Qt/LGPL-3.0.txt whitespace=cr-at-eol,-blank-at-eof
+Licencas/Qt/Nunito-Sans-OFL.txt whitespace=-blank-at-eol
+installer/libreoffice-execution-26.8.3.1-complete.json -text
+installer/libreoffice-execution-26.8.3.1-managed.json -text
+docs/compliance/python/QT_RUNTIME_UPSTREAM_PATHS.json -text
+installer/libreoffice-preview-dictionaries.json -text

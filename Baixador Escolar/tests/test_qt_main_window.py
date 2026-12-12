@@ -46,13 +46,14 @@ class ShellTests(unittest.TestCase):
         cls.app.setQuitOnLastWindowClosed(False)
 
     def setUp(self):
-        self.w = MainWindow()
+        self.profile = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.w = MainWindow(profile=self.profile)
         self.ready = QSignalSpy(self.w.ready)
         self.w.resize(1280, 720)
         self.w.show()
         self.w.activateWindow()
         self.addCleanup(self.dispose_window)
-        self.assertTrue(QTest.qWaitForWindowExposed(self.w))
+        self.until(lambda: self.w.windowHandle().isExposed())
 
     def until(self, predicate):
         if not predicate():
@@ -84,7 +85,15 @@ class ShellTests(unittest.TestCase):
         self.assertEqual(w.windowTitle(), "EduDownloader")
         self.assertFalse(w.windowFlags() & Qt.WindowType.FramelessWindowHint)
         self.assertEqual(self.ready.count(), 1)
-        self.assertFalse(w.back_button.isVisible())
+        self.assertIsNone(w.theme_button.menu())
+        for start in ("Sistema", "Claro", "Escuro"):
+            w.settings.theme.setCurrentText(start)
+            target = w._opposite_theme()
+            self.assertEqual(
+                w.theme_button.accessibleName(), f"Ativar tema {target.lower()}"
+            )
+            w.theme_button.click()
+            self.assertEqual(w.settings.theme.currentText(), target)
         registered = dict(w.navigator.pages)
         for i in range(1000):
             key = tuple(DESTINATIONS)[(i + 1) % 5]
@@ -107,21 +116,27 @@ class ShellTests(unittest.TestCase):
         edit = QLineEdit()
         QVBoxLayout(extra).addWidget(edit)
         w.register_page("tools.fixture", "Ferramenta de ensaio", "tools", extra, edit)
-        w.navigate("lab.files")
-        w.files.search.setText("00")
-        w.files.view.setCurrentIndex(w.files.model.index(27, 0))
-        scroll = w.files.view.verticalScrollBar()
+        folder = self.profile / "Biblioteca"
+        folder.mkdir()
+        for index in range(65):
+            (folder / f"00-Aula-{index:02}.txt").touch()
+        w.navigate("files")
+        w.library.set_directory(folder)
+        w.library.search.setText("00")
+        self.until(lambda: w.library.model.rowCount() == 65)
+        w.library.view.setCurrentIndex(w.library.model.index(27, 0))
+        scroll = w.library.view.verticalScrollBar()
         scroll.setValue(40)
         position = scroll.value()
-        w.files.kind.setFocus()
+        w.library.view.setFocus()
         w.navigate("tools.fixture")
         self.assertTrue(w.buttons["tools"].isChecked())
         self.assertEqual(w.header.text(), "Ferramenta de ensaio")
-        w.theme_actions["Escuro"].trigger()
-        w.back_button.click()
-        self.assertIs(self.app.focusWidget(), w.files.kind)
-        self.assertEqual(w.files.search.text(), "00")
-        self.assertEqual(w.files.view.currentIndex().row(), 27)
+        w.theme_button.click()
+        QTest.keyClick(w, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
+        self.assertIs(self.app.focusWidget(), w.library.view)
+        self.assertEqual(w.library.search.text(), "00")
+        self.assertEqual(w.library.view.currentIndex().row(), 27)
         self.assertEqual(scroll.value(), position)
 
     def test_compact_menu_returns_keyboard_focus_and_remains_accessible(self):
@@ -156,7 +171,7 @@ class ShellTests(unittest.TestCase):
     def test_rail_icons_at_different_dpr_and_feedback_at_height_limit(self):
         w = self.w
         for theme in ("Claro", "Escuro"):
-            w.theme_actions[theme].trigger()
+            w.settings.theme.setCurrentText(theme)
             ink = w.appearance.colors["sobre_primaria"].lower()
             for control in w.buttons.values():
                 for ratio in (1.0, 1.5, 2.0):
@@ -232,8 +247,13 @@ class ShellTests(unittest.TestCase):
         self.until(lambda: not w.isMinimized())
 
     def test_synthetic_work_while_hidden_and_close_reaps_child(self):
-        w = self.w
-        w.navigate("lab.downloads")
+        from ui_qt.shell import FoundationWindow
+
+        self.assertFalse(any(key.startswith("lab.") for key in self.w.routes))
+        self.assertFalse(hasattr(self.w, "tasks"))
+        self.dispose_window()
+        w = self.w = FoundationWindow()
+        w.show()
         w.downloads.entry.setText("Geografia")
         w.downloads.start_button.click()
         w.downloads.start_button.click()
@@ -241,7 +261,7 @@ class ShellTests(unittest.TestCase):
         self.assertTrue(w.tasks.cancel(cancelled))
         w.navigate("files")
         self.until(lambda: not w._active)
-        w.navigate("lab.downloads")
+        w.navigate("downloads")
         self.assertEqual(
             [w.downloads.queue.item(row, 2).text() for row in (0, 1)],
             ["Concluído", "Cancelado"],
@@ -256,7 +276,7 @@ class ShellTests(unittest.TestCase):
 
         with patch("ui_qt.tasks.subprocess.Popen", observe):
             w.downloads.start_button.click()
-            w.navigate("home")
+            w.navigate("files")
             self.until(lambda: bool(children) and children[0].poll() is None)
             self.close_window()
         self.assertIsNotNone(children[0].poll())
@@ -274,17 +294,19 @@ class ShellTests(unittest.TestCase):
                 str(Path(folder) / "janela.ini"), QSettings.Format.IniFormat
             )
             w = self.w
-            w._store = store
-            w.theme_actions["Escuro"].trigger()
+            w.internal.store = w._store = store
+            w.settings.theme.setCurrentText("Escuro")
             w.settings.text_scale.setCurrentText("125%")
             self.dispose_window()
-            self.w = MainWindow(settings_store=store, brand_path=path)
+            self.w = MainWindow(
+                settings_store=store, brand_path=path, profile=self.profile
+            )
             self.w.show()
-            self.assertTrue(QTest.qWaitForWindowExposed(self.w))
-            self.until(lambda: self.w.artwork.reader.isFinished())
+            self.until(lambda: self.w.windowHandle().isExposed())
+            self.until(lambda: self.w.brand_reader.isFinished())
             self.assertTrue(self.w.side.logo.isNull())
             self.assertEqual(self.w.side.brand.text(), "EduDownloader")
-            self.assertTrue(self.w.theme_actions["Escuro"].isChecked())
+            self.assertEqual(self.w.settings.theme.currentText(), "Escuro")
             self.assertEqual(self.w.settings.text_scale.currentText(), "125%")
             self.close_window()
             self.w._store = None

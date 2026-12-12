@@ -25,6 +25,7 @@ from component_transactions import (
     ManagedStage,
     component_lock,
     create_stage,
+    ordinary_component_path,
     recover_staging,
 )
 from documents_component import (
@@ -40,10 +41,13 @@ from libreoffice_image import (
 )
 from constants import APP_VERSION, PRODUCT_EDITION, ProductEdition
 from paths import (
+    InvalidLocalDataPath,
+    LocalDataPathUnavailable,
     ManagedRootState,
     documents_conversion_temp_parent,
     get_community_install_root,
     get_managed_components_dir,
+    get_office_user_directory,
     probe_managed_root,
 )
 
@@ -316,7 +320,7 @@ def _verified_windows_msi(path: Path, profile_path: Path | None = None) -> bool:
     return completed.returncode == 0
 
 
-def _smoke_office(entrypoint: Path) -> bool:
+def _smoke_office(entrypoint: Path, verified_component=None) -> bool:
     from zipfile import ZIP_STORED, ZipFile
 
     import pypdfium2
@@ -352,6 +356,16 @@ def _smoke_office(entrypoint: Path) -> bool:
                     f"<office:body><office:text><text:p>{token}</text:p></office:text></office:body></office:document-content>"
                 ),
             )
+        environment = {
+            **os.environ,
+            "TEMP": str(root),
+            "TMP": str(root),
+            "PYTHONDONTWRITEBYTECODE": "1",
+        }
+        if verified_component is not None:
+            from libreoffice_image import office_process_environment
+
+            environment = office_process_environment(verified_component, root)
         result = subprocess.run(
             [
                 entrypoint,
@@ -367,16 +381,11 @@ def _smoke_office(entrypoint: Path) -> bool:
                 docx,
                 odt,
             ],
-            cwd=root,
+            cwd=entrypoint.parent if verified_component is not None else root,
             timeout=75,
             capture_output=True,
             check=False,
-            env={
-                **os.environ,
-                "TEMP": str(root),
-                "TMP": str(root),
-                "PYTHONDONTWRITEBYTECODE": "1",
-            },
+            env=environment,
             creationflags=subprocess.CREATE_NO_WINDOW,
         )
         if result.returncode != 0:
@@ -407,7 +416,9 @@ def _active_metadata_path(base_dir: Path) -> Path:
     return get_managed_components_dir(base_dir) / "active.json"
 
 
-def resolve_managed_component(base_dir: Path) -> Path | None:
+def resolve_managed_component(
+    base_dir: Path, *, catalogue_root: Path | None = None
+) -> Path | None:
     """Resolve só metadata conhecida, sem sondagem global ou fallback manual."""
 
     active = _active_metadata_path(base_dir)
@@ -426,7 +437,7 @@ def resolve_managed_component(base_dir: Path) -> Path | None:
         if PRODUCT_EDITION is ProductEdition.COMMUNITY:
             from component_updates import signed_office_root
 
-            return signed_office_root(base_dir, data)
+            return signed_office_root(base_dir, data, catalogue_root=catalogue_root)
         return None
     if not isinstance(data, dict) or any(
         data.get(key) != value
@@ -458,18 +469,30 @@ def resolve_managed_component(base_dir: Path) -> Path | None:
     return None
 
 
-def configured_component_path(settings: dict, base_dir: Path) -> Path | str | None:
+def configured_component_path(
+    settings: dict, base_dir: Path, *, catalogue_root: Path | None = None
+) -> Path | str | None:
     if settings.get("documents_component_origin") == "MANAGED":
-        return resolve_managed_component(base_dir)
+        return resolve_managed_component(base_dir, catalogue_root=catalogue_root)
     return settings.get("documents_component_path")
 
 
-def documents_data_root() -> Path:
+def documents_data_root(override: Path | None = None) -> Path:
     """Estado externo do setup 2.0; nenhum fallback silencioso para a pasta do app."""
-    value = os.environ.get("LOCALAPPDATA", "")
-    if not value or not Path(value).is_absolute() or value.startswith(("\\\\", "//")):
+    value = (
+        str(override) if override is not None else os.environ.get("LOCALAPPDATA", "")
+    )
+    if (
+        not value
+        or not Path(value).is_absolute()
+        or value.startswith(("\\\\", "//"))
+        or ".." in Path(value).parts
+    ):
         raise AcquisitionError("managed_root_unavailable")
-    root = Path(value) / "EduDocuments"
+    try:
+        root = get_office_user_directory() if override is None else Path(value)
+    except (InvalidLocalDataPath, LocalDataPathUnavailable):
+        raise AcquisitionError("managed_root_unavailable") from None
     if any(item.is_symlink() or item.is_junction() for item in (root, *root.parents)):
         raise AcquisitionError("managed_root_unavailable")
     return root
@@ -478,6 +501,17 @@ def documents_data_root() -> Path:
 def detected_component_path(
     settings: dict, base_dir: Path, service: DocumentsComponentService
 ) -> Path | None:
+    result = detected_component_check(settings, base_dir, service)
+    return result.component.root if result.component is not None else None
+
+
+def detected_component_check(
+    settings: dict,
+    base_dir: Path,
+    service: DocumentsComponentService,
+    *,
+    identify_only=False,
+):
     """Preferência válida, sistema, estado gerenciado atual/legado; sem rede."""
     preferred = configured_component_path(settings, base_dir)
     candidates: list[Path] = []
@@ -502,8 +536,11 @@ def detected_component_path(
     profile = os.environ.get("USERPROFILE", "")
     if profile and Path(profile).is_absolute():
         candidates.append(Path(profile) / "EduDownloaderComponentes")
-    result = service.discover(preferred, managed=tuple(candidates))
-    return result.component.root if result.component is not None else None
+    if identify_only:
+        return service.discover(
+            preferred, managed=tuple(candidates), identify_only=True
+        )
+    return service.discover(preferred, managed=tuple(candidates))
 
 
 def _atomic_json(path: Path, data: dict[str, str]) -> None:
@@ -548,14 +585,27 @@ class LibreOfficeAcquisitionService:
         installer: InstallerRunner | None = None,
         component_service: DocumentsComponentService | None = None,
         user_data: bool = False,
+        data_root: Path | None = None,
         image_profile: Path | None = None,
         approval_identity: str | None = None,
     ) -> None:
         self._user_data = user_data
+        self._data_root = data_root
+        from paths import ComponentRoots
+
+        self._execution_roots = (
+            base_dir if isinstance(base_dir, ComponentRoots) else None
+        )
+        owner = (
+            base_dir.installation_owner
+            if self._execution_roots
+            else get_community_install_root(base_dir) or Path(base_dir).resolve()
+        )
+        if isinstance(base_dir, ComponentRoots):
+            base_dir = base_dir.state
+        self._catalogue_root = Path(base_dir) if data_root is not None else None
         self._community_install = (
-            (get_community_install_root(base_dir) or Path(base_dir).resolve())
-            if user_data and PRODUCT_EDITION is ProductEdition.COMMUNITY
-            else None
+            owner if user_data and PRODUCT_EDITION is ProductEdition.COMMUNITY else None
         )
         self.base_dir = Path(base_dir)
         self.baseline = baseline
@@ -568,7 +618,9 @@ class LibreOfficeAcquisitionService:
         )
         self.transport = transport or LibreOfficeTransport()
         self.installer = installer or OfficialGuidedInstaller()
-        self.component_service = component_service or DocumentsComponentService()
+        self.component_service = component_service or DocumentsComponentService(
+            component_base_dir=self._execution_roots
+        )
         self._lock = threading.Lock()
         self._pending: (
             tuple[subprocess.Popen, ManagedStage, ComponentFileLock, Path, bool] | None
@@ -653,9 +705,34 @@ class LibreOfficeAcquisitionService:
                 for name in IMAGE_FILES:
                     shutil.copyfile(profile_path / name, destination / name)
             prune_ui_resources(parent, catalog)
-            if not _smoke_office(entrypoint):
+            verified_component = None
+            if self._execution_roots is not None:
+                checked = self.component_service.full_verify(parent)
+                if (
+                    checked.component is None
+                    or checked.component.soffice_entrypoint != entrypoint
+                ):
+                    raise AcquisitionError(checked.diagnostic_code)
+                verified_component = checked.component
+            if not _smoke_office(entrypoint, verified_component):
                 raise AcquisitionError("installed_smoke_failed")
             record_office_ownership(parent, self._community_install)
+
+    def _remove_administrative_msi(self, parent: Path) -> None:
+        """Remove a cópia auxiliar gerada por /a no destino reservado vazio."""
+        copied = parent / self.baseline.installer_filename
+        if not ordinary_component_path(copied):
+            raise AcquisitionError("installed_structure_invalid")
+        if not copied.exists():
+            return
+        profile, _ = read_removal_catalog(self._image_profile or profile_directory())
+        if (
+            profile["source_msi_sha256"].upper() != self.baseline.installer_sha256
+            or not copied.is_file()
+            or copied.stat().st_size != profile["administrative_msi_copy_bytes"]
+        ):
+            raise AcquisitionError("installed_structure_invalid")
+        copied.unlink()
 
     def preflight(
         self, destination_parent: Path | None = None, *, repair: bool = False
@@ -745,12 +822,20 @@ class LibreOfficeAcquisitionService:
                 is not ManagedRootState.AVAILABLE
             ):
                 raise AcquisitionError("managed_root_unavailable")
+            if _record_owned and self._execution_roots is not None:
+                self._remove_administrative_msi(parent)
             ready = self.component_service.full_verify(component)
             if (
                 ready.status is not DocumentsComponentStatus.AVAILABLE
                 or ready.component is None
             ):
-                raise AcquisitionError("installed_structure_invalid")
+                from documents_component import OFFICE_IMAGE_MESSAGES
+
+                raise AcquisitionError(
+                    ready.diagnostic_code
+                    if ready.diagnostic_code in OFFICE_IMAGE_MESSAGES
+                    else "installed_structure_invalid"
+                )
             if _record_owned:
                 self._record_owned_image(parent, ready.component.soffice_entrypoint)
             metadata = _active_metadata_path(self.base_dir)
@@ -759,7 +844,10 @@ class LibreOfficeAcquisitionService:
                 raise AcquisitionError("invalid_managed_metadata")
             if (
                 metadata.exists()
-                and resolve_managed_component(self.base_dir) != component
+                and resolve_managed_component(
+                    self.base_dir, catalogue_root=self._catalogue_root
+                )
+                != component
                 and not repair
             ):
                 raise AcquisitionError("already_installed_or_needs_repair")
@@ -829,7 +917,11 @@ class LibreOfficeAcquisitionService:
                     AcquisitionStatus.BUSY, None, "installer_pending"
                 )
             if self._user_data:
-                self.base_dir = documents_data_root()
+                self.base_dir = (
+                    documents_data_root()
+                    if self._data_root is None
+                    else documents_data_root(self._data_root)
+                )
                 self.base_dir.mkdir(parents=True, exist_ok=True)
                 managed_root = get_managed_components_dir(self.base_dir)
                 recover_staging(managed_root, "libreoffice")
@@ -839,7 +931,10 @@ class LibreOfficeAcquisitionService:
             if (
                 self._user_data
                 and _active_metadata_path(self.base_dir).exists()
-                and resolve_managed_component(self.base_dir) is None
+                and resolve_managed_component(
+                    self.base_dir, catalogue_root=self._catalogue_root
+                )
+                is None
             ):
                 repair = True
             if (
@@ -849,7 +944,10 @@ class LibreOfficeAcquisitionService:
                     repair
                     or (
                         self._user_data
-                        and resolve_managed_component(self.base_dir) is None
+                        and resolve_managed_component(
+                            self.base_dir, catalogue_root=self._catalogue_root
+                        )
+                        is None
                     )
                 )
             ):
@@ -892,7 +990,7 @@ class LibreOfficeAcquisitionService:
                 parent = self.preflight(chosen, repair=repair)
             if cancel.is_set():
                 raise AcquisitionCancelled
-            if self._community_install is not None:
+            if self._community_install is not None or self._execution_roots is not None:
                 signature_ok = (
                     _verified_windows_msi(download)
                     if self._image_profile is None

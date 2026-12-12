@@ -173,14 +173,24 @@ class DesignStyle(QProxyStyle):
                     stroke = p.highlight().color()
                     if state & flag.State_Sunken:
                         stroke = ink
+            if kind in ("tile", "quiet") and enabled and not solid:
+                if state & (flag.State_MouseOver | flag.State_Sunken):
+                    stroke = p.highlight().color()
+                elif kind == "quiet":
+                    fill = stroke = Qt.BrushStyle.NoBrush
+                else:
+                    stroke = p.midlight().color()
+                if kind == "quiet":
+                    ink = p.highlight().color()
             radius = (
                 self.tokens.card_radius
-                if kind == "card"
+                if kind in ("card", "tile")
                 else self.tokens.control_radius
             )
-            self._box(
-                painter, option.rect, fill, stroke, 1, radius, dashed=kind == "file"
-            )
+            if fill != Qt.BrushStyle.NoBrush:
+                self._box(
+                    painter, option.rect, fill, stroke, 1, radius, dashed=kind == "file"
+                )
             if enabled and state & flag.State_HasFocus:
                 self._box(
                     painter,
@@ -190,6 +200,15 @@ class DesignStyle(QProxyStyle):
                     2,
                     radius - 2,
                 )
+            if not option.text and not option.icon.isNull():
+                area = self.alignedRect(
+                    option.direction,
+                    Qt.AlignmentFlag.AlignCenter,
+                    option.iconSize,
+                    option.rect,
+                )
+                option.icon.paint(painter, area)
+                return
             label = QStyleOptionButton(option)
             label.palette.setColor(QPalette.ColorRole.ButtonText, ink)
             super().drawControl(ce.CE_PushButtonLabel, label, painter, widget)

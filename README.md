@@ -14,9 +14,9 @@ Use conteúdos próprios ou autorizados e respeite os direitos dos autores e os 
 
 ## Windows e dependências
 
-O candidato homologado foi compilado para **Windows x64**. A validação de referência usou Windows 11. O ambiente de compilação usa CPython 3.14.6 x64 com Tcl/Tk, Microsoft Visual C++ Redistributable x64 e, para o instalador, Inno Setup 7.1.1. O usuário do portátil precisa manter os arquivos do pacote juntos e pode executá-lo sem instalar Python. O LibreOffice é um componente separado para as conversões de DOCX e ODT.
+O candidato homologado foi compilado para **Windows x64**. A validação de referência usou Windows 11. O ambiente de compilação usa CPython 3.14.6 x64, Microsoft Visual C++ Redistributable x64 e, para o instalador, Inno Setup 7.1.1. O usuário do portátil precisa manter os arquivos do pacote juntos e pode executá-lo sem instalar Python. O LibreOffice é um componente separado para as conversões de DOCX e ODT.
 
-A interface usa CustomTkinter. Os serviços em Python usam pypdf, PDFium via pypdfium2 e Pillow para documentos PDF, imagens e prévias. yt-dlp, Deno e FFmpeg/FFprobe atendem aos fluxos de download e mídia. A detecção, a validação e a atualização autorizada de componentes estão separadas da interface. O PyInstaller gera o portátil e o Inno Setup compila o instalador Windows.
+A interface oficial do código-fonte usa PySide6 e Qt Widgets. O portátil e o instalador já publicados da versão 3.0.0 correspondem à interface anterior. Os serviços em Python usam pypdf, PDFium via pypdfium2 e Pillow para documentos PDF, imagens e prévias. yt-dlp, Deno e FFmpeg/FFprobe atendem aos fluxos de download e mídia. A detecção, a validação e a atualização autorizada de componentes estão separadas da interface. O PyInstaller gera o portátil e o Inno Setup compila o instalador Windows.
 
 ## Executar pelo código-fonte
 
@@ -40,7 +40,7 @@ Contribuições podem incluir reproduções de erros, correções, testes ou doc
 
 ## Limitações conhecidas
 
-- A inicialização apresentou falhas nas escalas nativas de 125% e 150% do Windows no ambiente homologado. A validação em outros ambientes Windows está pendente.
+- A versão 3.0.0 publicada apresentou falhas na inicialização nas escalas nativas de 125% e 150% do Windows no ambiente homologado. A validação em outros ambientes Windows está pendente.
 - O aplicativo e o instalador aguardam assinatura digital confiável. Mantenha as proteções do Windows habilitadas.
 - A conversão PDF para Word é aproximada. Layouts complexos, tabelas, fontes e páginas digitalizadas podem exigir correções no DOCX.
 - Caminhos temporários extensos no Windows podem afetar a conversão pelo LibreOffice. A instalação para todos os usuários, a reutilização de instalações independentes do LibreOffice e o cenário sem Visual C++ prévio ainda precisam de homologação externa.

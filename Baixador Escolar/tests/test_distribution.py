@@ -89,7 +89,15 @@ class DistributionValidationTests(unittest.TestCase):
         for filename in REQUIRED_INTERNAL_FILES:
             path = portable_dir / "_internal" / filename
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.touch()
+            if (
+                filename.startswith("installer/libreoffice-")
+                or filename == "ui_qt/fonts/OFL.txt"
+            ):
+                path.write_bytes(
+                    (Path(__file__).resolve().parents[1] / filename).read_bytes()
+                )
+            else:
+                path.touch()
         for filename in REQUIRED_LICENSE_FILES:
             destination = portable_dir / "Licencas" / filename
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -194,14 +202,14 @@ class DistributionValidationTests(unittest.TestCase):
 
             self.assertIn("Arquivo obrigatório ausente: deno.exe", issues)
 
-    def test_missing_tkinter_runtime_is_reported(self) -> None:
+    def test_missing_qt_platform_plugin_is_reported(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_dir:
             portable_dir = self.create_valid_distribution(Path(temporary_dir))
-            (portable_dir / "_internal" / "_tkinter.pyd").unlink()
+            (portable_dir / "_internal/PySide6/plugins/platforms/qwindows.dll").unlink()
 
             issues = find_distribution_issues(portable_dir)
 
-            self.assertTrue(any("_tkinter.pyd" in issue for issue in issues))
+            self.assertTrue(any("qwindows.dll" in issue for issue in issues))
 
     def test_pdfium_runtime_and_pinned_wheel_notices_are_required(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_dir:
@@ -245,7 +253,7 @@ class DistributionValidationTests(unittest.TestCase):
             portable = self.create_valid_distribution(Path(temporary_dir))
             relative = "_internal/installer/community-components-v1.json"
             catalogue = portable / relative
-            catalogue.parent.mkdir()
+            catalogue.parent.mkdir(exist_ok=True)
             catalogue.write_bytes(source.read_bytes())
             self.assertEqual(find_distribution_issues(portable), [])
 
@@ -735,12 +743,14 @@ class DistributionValidationTests(unittest.TestCase):
             text = (root / name).read_text("utf-8")
             self.assertNotRegex(text, r"(?i)[a-z]:[\\/]Users[\\/]")
 
-    def test_build_uses_tkinter_compatibility_helpers(self):
+    def test_build_excludes_tk_and_collects_qt_assets(self):
         root = Path(__file__).resolve().parents[1]
         build = (root / "build_pyinstaller.py").read_text("utf-8")
         spec = (root / "EduDownloader.spec").read_text("utf-8")
-        self.assertIn("configure_tcl_tk(", build)
-        self.assertIn("pyi_rth_edudownloader_tk.py", spec)
+        self.assertNotIn("configure_tcl_tk(", build)
+        self.assertNotIn("pyi_rth_edudownloader_tk.py", spec)
+        self.assertIn('"tkinter"', spec)
+        self.assertIn('"ui_qt/fonts"', spec)
 
     def test_build_compileall_includes_current_tool_modules(self):
         root = Path(__file__).resolve().parents[1]
@@ -751,7 +761,7 @@ class DistributionValidationTests(unittest.TestCase):
             "documents_tools.py",
             "docx_writer.py",
             "media_tools.py",
-            "app.py",
+            "ui_qt/main_window.py",
         ):
             self.assertIn(file, files)
 

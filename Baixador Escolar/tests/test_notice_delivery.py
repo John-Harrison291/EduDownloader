@@ -82,7 +82,9 @@ class NoticeDeliveryTests(unittest.TestCase):
             paths = tuple(
                 name
                 for name in source_inventory(PROJECT_DIR)
-                if name.startswith(("docs/", "Licencas/")) or name == ".gitattributes"
+                if name.startswith(("docs/", "Licencas/"))
+                or name == "ui_qt/fonts/OFL.txt"
+                or name == ".gitattributes"
             )
             for name in paths:
                 destination = source / name
@@ -110,6 +112,10 @@ class NoticeDeliveryTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         root = Path(temporary.name)
         shutil.copytree(self.project_root / "Licencas", root / "Licencas")
+        (root / "ui_qt/fonts").mkdir(parents=True)
+        shutil.copyfile(
+            self.project_root / "ui_qt/fonts/OFL.txt", root / "ui_qt/fonts/OFL.txt"
+        )
         composition_dir = root / "docs" / "compliance" / "notices"
         composition_dir.mkdir(parents=True)
         shutil.copyfile(
@@ -162,7 +168,7 @@ class NoticeDeliveryTests(unittest.TestCase):
             candidate = Path(temporary_dir) / "EduDownloader-Portable"
             candidate.mkdir()
             notice_delivery.stage_candidate_delivery(candidate)
-            (candidate / "Licencas" / "TCL_LICENSES.txt").unlink()
+            (candidate / "Licencas" / "Qt/LGPL-3.0.txt").unlink()
             (candidate / "Licencas" / "MICROSOFT_RUNTIME_NOTICE.txt").write_text(
                 "alterado", encoding="utf-8"
             )
@@ -171,7 +177,7 @@ class NoticeDeliveryTests(unittest.TestCase):
             )
             issues = notice_delivery.find_candidate_delivery_issues(candidate)
 
-        self.assertIn("candidate-delivery-artifact-missing:TCL_LICENSES.txt", issues)
+        self.assertIn("candidate-delivery-artifact-missing:Qt/LGPL-3.0.txt", issues)
         self.assertIn(
             "candidate-delivery-artifact-mismatch:MICROSOFT_RUNTIME_NOTICE.txt",
             issues,
@@ -195,8 +201,8 @@ class NoticeDeliveryTests(unittest.TestCase):
         self.assertEqual(families["Deno"]["notice_delivery"], "DELIVERED")
         self.assertIn("15_UPSTREAM_TEXT_GAPS", families["Deno"]["notice_identity"])
         self.assertIn(
-            "ROBOTO_PRODUCER_PENDING",
-            families["CustomTkinter"]["notice_identity"],
+            "UPSTREAM_AUDIT_PENDING",
+            families["Qt for Python"]["notice_identity"],
         )
 
     def test_corrected_license_metadata_and_freetype_credit_are_delivered(self) -> None:
@@ -210,7 +216,7 @@ class NoticeDeliveryTests(unittest.TestCase):
             families["cffi and cryptography closure"]["license_identity"],
         )
         self.assertIn(
-            "darkdetect BSD-3-Clause",
+            "pypdf BSD-3-Clause",
             families["Other Python runtime packages"]["license_identity"],
         )
         index = (self.project_root / "Licencas" / "THIRD_PARTY_NOTICES.txt").read_text(
@@ -230,8 +236,8 @@ class NoticeDeliveryTests(unittest.TestCase):
         self.assertEqual(
             families["Microsoft Visual C++ Runtime"]["distributed_material"], []
         )
-        self.assertEqual(families["Tcl"]["version"], "8.6.15.0")
-        self.assertEqual(families["Tk"]["version"], "8.6.15.0")
+        self.assertEqual(families["Qt for Python"]["version"], "6.12.0")
+        self.assertNotIn("CustomTkinter", families)
         self.assertIn(
             "pyinstaller-hooks-contrib",
             families["PyInstaller and hooks"]["runtime_components"],
@@ -248,7 +254,7 @@ class NoticeDeliveryTests(unittest.TestCase):
     def test_missing_notice_fails_closed(self) -> None:
         temporary, root = self._temporary_project()
         self.addCleanup(temporary.cleanup)
-        (root / "Licencas" / "TCL_LICENSES.txt").unlink()
+        (root / "Licencas" / "Qt/LGPL-3.0.txt").unlink()
         issues = notice_delivery.find_issues(root)
         self.assertTrue(
             any("delivery-artifact-unavailable" in issue for issue in issues), issues
@@ -291,20 +297,14 @@ class NoticeDeliveryTests(unittest.TestCase):
         )
         self.assertEqual(family["delivery_status"], "PARTIAL_PREPARED_NOT_DELIVERED")
 
-    def test_customtkinter_partial_is_preserved(self) -> None:
+    def test_qt_notice_and_dynamic_library_terms_are_delivered(self) -> None:
         family = next(
-            item
-            for item in self.inventory["families"]
-            if item["component"] == "CustomTkinter"
+            f for f in self.inventory["families"] if f["component"] == "Qt for Python"
         )
-        self.assertIn("ROBOTO_PRODUCER_PENDING", family["notice_identity"])
-        notice = (
-            self.project_root / "Licencas" / "CUSTOMTKINTER_THIRD_PARTY_NOTICES.txt"
-        ).read_text(encoding="utf-8")
-        self.assertIn("ROBOTO_PRODUCER_PENDING", notice)
-        self.assertIn("Christian Robertson", notice)
-        self.assertIn("https://stackoverflow.com/questions/11993290", notice)
-        self.assertIn("A adaptação altera nomes", notice)
+        self.assertEqual(family["version"], "6.12.0")
+        self.assertIn("Qt/LGPL-3.0.txt", family["delivery_artifacts"])
+        notice = (self.project_root / "Licencas/Qt/AVISOS.txt").read_text("utf-8")
+        self.assertIn("bibliotecas modificadas compatíveis", notice)
 
     def test_btbn_is_active_and_source_delivery_is_pending(self) -> None:
         notice = (self.project_root / "Licencas" / "FFMPEG_BTBN_NOTICE.txt").read_text(

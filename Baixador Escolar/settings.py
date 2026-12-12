@@ -191,6 +191,10 @@ class _UnreadableSettings(dict):
         return type(self)(self)
 
 
+def settings_readable(data):
+    return not isinstance(data, _UnreadableSettings)
+
+
 def save_settings(
     data: dict[str, Any], settings_path: Path | None = None
 ) -> dict[str, Any]:
@@ -225,7 +229,9 @@ def save_settings(
     return normalized
 
 
-def load_settings(settings_path: Path | None = None) -> dict[str, Any]:
+def load_settings(
+    settings_path: Path | None = None, *, repair_existing: bool = True
+) -> dict[str, Any]:
     """Recover session defaults without overwriting unreadable existing data."""
     path = settings_path or get_settings_path()
     needs_repair = False
@@ -236,7 +242,7 @@ def load_settings(settings_path: Path | None = None) -> dict[str, Any]:
         if not isinstance(raw_data, dict):
             return _UnreadableSettings(default_settings())
         settings = normalize_settings(raw_data)
-        needs_repair = settings != raw_data
+        needs_repair = repair_existing and settings != raw_data
     except FileNotFoundError:
         settings = default_settings()
         needs_repair = True

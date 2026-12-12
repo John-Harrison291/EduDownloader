@@ -22,7 +22,7 @@ class DiagnosticsTests(unittest.TestCase):
             self.assertEqual(result["writable"], True)
             self.assertEqual(list(root.iterdir()), [])
             with patch(
-                "windows_diagnostics.tempfile.TemporaryFile",
+                "paths.tempfile.TemporaryFile",
                 side_effect=PermissionError,
             ):
                 self.assertEqual(

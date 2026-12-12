@@ -37,8 +37,7 @@ def run(window_type, profile, **options):
     finally:
         # Também cobre uma saída direta do event loop. A espera ocorre após exec().
         window.prepare_shutdown()
-        window.tasks.wait_closed()
-        window.artwork.reader.wait()
+        window.wait_closed()
 
 
 if __name__ == "__main__":

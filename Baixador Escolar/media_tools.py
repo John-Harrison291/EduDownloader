@@ -641,7 +641,16 @@ def _validate_media_tools(base_dir: Path | None) -> MediaToolPaths:
         raise MediaToolsError("ffmpeg.exe não foi encontrado na pasta do aplicativo.")
     if not tools.ffprobe.is_file():
         raise MediaToolsError("ffprobe.exe não foi encontrado na pasta do aplicativo.")
-    return tools
+    from component_runtime import verified_executables
+
+    try:
+        return MediaToolPaths(
+            *verified_executables(base_dir or get_app_dir(), "ffmpeg-ffprobe")
+        )
+    except (OSError, ValueError) as error:
+        raise MediaToolsError(
+            "Falha de integridade dos componentes de áudio e vídeo."
+        ) from error
 
 
 def _validate_mp3_probe(probe: subprocess.CompletedProcess[str]) -> float:

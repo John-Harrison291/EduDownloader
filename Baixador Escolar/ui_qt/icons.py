@@ -73,6 +73,72 @@ class ActionIcon(QIconEngine):
             path.lineTo(10, 16)
             path.moveTo(4, 10)
             path.lineTo(17, 10)
+        elif symbol == "sun":
+            path.addEllipse(QPointF(10, 10), 3.7, 3.7)
+            for i in range(8):
+                angle = i * pi / 4
+                path.moveTo(10 + cos(angle) * 6.4, 10 + sin(angle) * 6.4)
+                path.lineTo(10 + cos(angle) * 8.4, 10 + sin(angle) * 8.4)
+        elif symbol == "moon":
+            path.moveTo(10.5, 2)
+            path.cubicTo(0, 2, -0.5, 16, 9, 18)
+            path.cubicTo(13, 19, 17.3, 16, 18, 12.5)
+            path.cubicTo(10, 15, 6, 8, 10.5, 2)
+            path.closeSubpath()
+        elif symbol == "forward":
+            path.moveTo(3, 10)
+            path.lineTo(17, 10)
+            path.moveTo(11, 4)
+            path.lineTo(17, 10)
+            path.lineTo(11, 16)
+        elif symbol == "clipboard":
+            path.addRoundedRect(QRectF(4, 4, 12, 14), 1.8, 1.8)
+            path.addRoundedRect(QRectF(7, 1.5, 6, 4), 1, 1)
+        elif symbol == "search":
+            path.addEllipse(QPointF(8.5, 8.5), 5.5, 5.5)
+            path.moveTo(12.5, 12.5)
+            path.lineTo(17.5, 17.5)
+        elif symbol == "copies":
+            path.addRoundedRect(QRectF(7, 5, 10, 13), 1.5, 1.5)
+            path.moveTo(13, 2)
+            path.lineTo(3, 2)
+            path.lineTo(3, 14)
+        elif symbol == "image":
+            path.addRoundedRect(QRectF(2.5, 3.5, 15, 13), 1.5, 1.5)
+            path.addEllipse(QPointF(7, 7.7), 1, 1)
+            path.moveTo(4, 15)
+            path.lineTo(9, 10)
+            path.lineTo(12, 13)
+            path.lineTo(15, 10)
+            path.lineTo(17, 12)
+        elif symbol == "poster":
+            path.addRect(QRectF(3, 3.5, 14, 10))
+            path.moveTo(10, 14)
+            path.lineTo(10, 16)
+            path.moveTo(6, 18)
+            path.lineTo(10, 15.5)
+            path.lineTo(14, 18)
+        elif symbol == "video":
+            path.addRoundedRect(QRectF(2, 5, 10.5, 10), 1.5, 1.5)
+            path.moveTo(12.5, 8.5)
+            path.lineTo(17.5, 5.5)
+            path.lineTo(17.5, 14.5)
+            path.lineTo(12.5, 11.5)
+        elif symbol == "audio":
+            path.moveTo(8, 14)
+            path.lineTo(8, 5)
+            path.lineTo(16.5, 3)
+            path.lineTo(16.5, 12)
+            path.addEllipse(QRectF(3, 13, 5, 4))
+            path.addEllipse(QRectF(11.5, 11, 5, 4))
+        elif symbol == "tips":
+            path.moveTo(7, 14)
+            path.cubicTo(7, 11, 4, 11, 4, 7)
+            path.cubicTo(4, 0, 16, 0, 16, 7)
+            path.cubicTo(16, 11, 13, 11, 13, 14)
+            path.closeSubpath()
+            path.moveTo(8, 17)
+            path.lineTo(12, 17)
         elif symbol == "theme":
             path.addEllipse(QRectF(2, 2, 16, 16))
             path.moveTo(10, 2)
@@ -83,7 +149,7 @@ class ActionIcon(QIconEngine):
             path.lineTo(10, 9)
             path.lineTo(10, 14)
             path.lineTo(11.5, 14)
-        elif symbol == QStyle.StandardPixmap.SP_FileIcon:
+        elif symbol in ("document", QStyle.StandardPixmap.SP_FileIcon):
             path.moveTo(4.5, 2)
             for point in ((11, 2), (15.5, 6.5), (15.5, 18), (4.5, 18)):
                 path.lineTo(*point)

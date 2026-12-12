@@ -1,8 +1,10 @@
 # Compilação no Windows x64
 
-Use CPython 3.14.6 x64 com Tcl/Tk. Execute os comandos de Python a partir de `Baixador Escolar`. O [guia do pip](https://pip.pypa.io/en/stable/topics/secure-installs/) explica a validação de hashes das dependências. O PyInstaller deve ser executado no Windows para gerar o pacote Windows.
+Use CPython 3.14.6 x64 e os wheels Qt fixados no lock da composição. Execute os comandos de Python a partir de `Baixador Escolar`. O [guia do pip](https://pip.pypa.io/en/stable/topics/secure-installs/) explica a validação de hashes das dependências. O PyInstaller deve ser executado no Windows para gerar o pacote Windows.
 
 ## Insumos separados
+
+A composição local do GOAL 05.9 usa PySide6 Essentials e Shiboken6 6.12.0. A especificação inclui os inventários de execução do LibreOffice, o índice linguístico da prévia e os avisos da interface. O portátil de homologação foi exercitado no Windows com a identidade Community e os quatro executáveis auxiliares verificados. A publicação exige o ambiente CPython de distribuição, as evidências de proveniência dos wheels e a aprovação dos validadores de privacidade e redistribuição. O ambiente de laboratório contém caminhos de depuração do fornecedor em binários do runtime. A reprodução e os artefatos históricos da versão pública 3.0.0 correspondem à composição anterior.
 
 A partir de `Baixador Escolar`, escolha uma pasta de trabalho fora do repositório. O exemplo usa uma pasta nova ao lado dele.
 

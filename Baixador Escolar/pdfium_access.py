@@ -1,13 +1,16 @@
 """Serialize native PDFium access shared by independent UI workers."""
 
+from __future__ import annotations
+
 from functools import wraps
 from threading import RLock
 from contextlib import contextmanager
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 import math
 
-import pypdfium2 as pdfium
-import pypdfium2.raw as raw
+if TYPE_CHECKING:
+    import pypdfium2 as pdfium
 
 # PDFium is process-global and not thread-safe, even across documents.
 PDFIUM_LOCK = RLock()
@@ -24,6 +27,8 @@ class PageObject:
 
 def page_matrix(page):
     """Map absolute PDF coordinates into the visible page's bottom-left frame."""
+    import pypdfium2 as pdfium
+
     left, bottom, right, top = page.get_bbox()
     if not all(math.isfinite(value) for value in (left, bottom, right, top)):
         raise ValueError("invalid page box")
@@ -51,6 +56,8 @@ def page_objects(page, *, textpage=None, cancel=lambda: None, limit=None):
     level at a time also lets us compose parent transforms instead of treating
     nested image/path bounds as page coordinates.
     """
+    import pypdfium2.raw as raw
+
     records, wrappers = [], []
 
     def check(condition):
@@ -77,6 +84,19 @@ def page_objects(page, *, textpage=None, cancel=lambda: None, limit=None):
     finally:
         for obj in reversed(wrappers):
             obj.close()
+
+
+@contextmanager
+def preview_pdfium_access(checkpoint):
+    """Observe selection changes while waiting, never interrupt native cleanup."""
+    checkpoint()
+    while not PDFIUM_LOCK.acquire(timeout=0.025):
+        checkpoint()
+    try:
+        checkpoint()
+        yield
+    finally:
+        PDFIUM_LOCK.release()
 
 
 def serialized_pdfium(function):

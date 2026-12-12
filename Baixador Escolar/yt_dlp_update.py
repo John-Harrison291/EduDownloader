@@ -28,8 +28,14 @@ from component_transactions import (
     ManagedStage,
     component_lock,
     create_stage,
+    ordinary_component_path,
 )
-from paths import ManagedRootState, get_managed_components_dir, probe_managed_root
+from paths import (
+    ManagedRootState,
+    get_managed_components_dir,
+    get_tool_path,
+    probe_managed_root,
+)
 
 # A política de source licensing rejeita endpoints completos embutidos em literais.
 _HTTPS = "https://"
@@ -382,7 +388,7 @@ def _component_dir(base_dir: Path) -> Path:
 
 def resolve_active_yt_dlp(base_dir: Path) -> ActiveYtDlp:
     """Seleciona somente managed íntegro; caso contrário mantém bundled."""
-    bundled = base_dir / "yt-dlp.exe"
+    bundled = get_tool_path("yt-dlp.exe", base_dir)
     component_dir = _component_dir(base_dir)
     if (component_dir / _PENDING_ACTIVATION).exists() and not getattr(
         _LOCAL_ACTIVATION, "allow_pending", False
@@ -392,8 +398,7 @@ def resolve_active_yt_dlp(base_dir: Path) -> ActiveYtDlp:
     if not active_path.exists():
         return ActiveYtDlp(bundled, None, False)
     try:
-        root = get_managed_components_dir(base_dir)
-        if _is_link(root) or _is_link(component_dir):
+        if not ordinary_component_path(component_dir):
             raise UpdateError("invalid_managed_root")
         active = _read_json(active_path)
         version = active["version"]
@@ -439,6 +444,9 @@ def resolve_active_yt_dlp(base_dir: Path) -> ActiveYtDlp:
                 or _sha256_file(notice) != notice_hash
             ):
                 raise UpdateError("invalid_managed_notices")
+        from component_updates import verify_managed_yt_dlp
+
+        verify_managed_yt_dlp(base_dir, version, binary, notices)
         return ActiveYtDlp(binary, version, True)
     except (
         OSError,
@@ -552,6 +560,12 @@ class YtDlpUpdateService:
         self.base_dir = base_dir
         self.usage_gate = usage_gate
         self.transport = transport or OfficialTransport()
+        if approval is None:
+            from component_updates import ComponentUpdateService
+
+            policy = ComponentUpdateService(base_dir)
+            approval = policy.approve_yt_dlp
+            notices_provider = notices_provider or policy.yt_dlp_notices
         self._approval = approval
         self._notices_provider = notices_provider or approved_yt_dlp_notices
         self._operation = threading.Lock()
@@ -612,7 +626,9 @@ class YtDlpUpdateService:
             return UpdateCheck(UpdateCheckStatus.CHECK_FAILED, None, None, "busy")
         current = None
         try:
-            current = _probe_version(resolve_active_yt_dlp(self.base_dir).path)
+            from component_runtime import verified_executables
+
+            current = _probe_version(verified_executables(self.base_dir, "yt-dlp")[0])
             payload = self.transport.read_bytes(
                 LATEST_RELEASE_URL,
                 limit=MAX_METADATA_BYTES,
@@ -690,7 +706,11 @@ class YtDlpUpdateService:
                 release.sums_digest
             ):
                 raise UpdateError("invalid_release")
-            current_version = _probe_version(resolve_active_yt_dlp(self.base_dir).path)
+            from component_runtime import verified_executables
+
+            current_version = _probe_version(
+                verified_executables(self.base_dir, "yt-dlp")[0]
+            )
             if _version_tuple(release.version) <= _version_tuple(current_version):
                 raise UpdateError("not_newer")
             required_free = release.binary_size * 2 + MIN_FREE_RESERVE_BYTES
@@ -732,7 +752,10 @@ class YtDlpUpdateService:
                 cancel=cancel,
                 progress=progress,
             )
-            if actual_hash != expected_hash:
+            if (
+                actual_hash != expected_hash
+                or _sha256_file(downloaded) != expected_hash
+            ):
                 raise UpdateError("binary_hash_mismatch")
             if cancel.is_set():
                 raise UpdateCancelled

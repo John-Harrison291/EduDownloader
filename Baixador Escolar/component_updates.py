@@ -39,10 +39,12 @@ from component_transactions import (
 )
 from constants import PRODUCT_EDITION, ProductEdition
 from paths import (
+    ComponentRoots,
     get_app_dir,
     get_bundled_components_dir,
     get_community_install_root,
     get_managed_components_dir,
+    get_tool_path,
 )
 from yt_dlp_update import OfficialTransport, UpdateCancelled, UpdateError, UpdateStatus
 
@@ -82,6 +84,8 @@ def runtime_package_root(base_dir: Path) -> Path:
 
 
 def _installation(base_dir: Path) -> str:
+    if isinstance(base_dir, ComponentRoots):
+        return str(base_dir.installation_owner.resolve())
     return str(get_community_install_root(base_dir) or base_dir.resolve())
 
 
@@ -108,7 +112,7 @@ def builtin_catalogue() -> Catalogue:
 
 def _packaged_file(base_dir: Path, relative: str) -> Path:
     if relative in ("ffmpeg.exe", "ffprobe.exe"):
-        return base_dir / relative
+        return get_tool_path(relative, base_dir)
     if (
         relative == "installer/component-assets/DENO-BASELINE-LICENSES.txt"
         and not getattr(sys, "frozen", False)
@@ -168,20 +172,117 @@ def _sha(path: Path) -> str:
         return hashlib.file_digest(source, "sha256").hexdigest()
 
 
-@lru_cache(maxsize=160)
-def _cached_hash(path: Path, size: int, mtime: int, ctime: int, inode: int) -> str:
-    return _sha(path)
+_HASHES = {}
+_HASH_LOCK = threading.Lock()
+
+
+def _content_stamp(source):
+    info = os.fstat(source.fileno())
+    change = info.st_ctime_ns
+    if os.name == "nt":
+        # st_ctime ainda pode indicar a criação no Windows. O ChangeTime do
+        # mesmo handle também muda quando alguém restaura o mtime do arquivo.
+        import ctypes
+        import msvcrt
+
+        basic = (ctypes.c_longlong * 5)()
+        handle = ctypes.c_void_p(msvcrt.get_osfhandle(source.fileno()))
+        if not ctypes.windll.kernel32.GetFileInformationByHandleEx(
+            handle, 0, ctypes.byref(basic), ctypes.sizeof(basic)
+        ):
+            return None
+        change = basic[3]
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, change
 
 
 def _valid_file(path: Path, size: int, digest: str) -> bool:
     if not ordinary_component_path(path) or not path.is_file():
         return False
-    info = path.stat()
-    return (
-        info.st_size == size
-        and _cached_hash(path, size, info.st_mtime_ns, info.st_ctime_ns, info.st_ino)
-        == digest
-    )
+    with path.open("rb") as source:
+        if os.fstat(source.fileno()).st_size != size:
+            return False
+        stamp = _content_stamp(source)
+        with _HASH_LOCK:
+            cached = _HASHES.get(path)
+        if stamp is not None and cached == (stamp, digest):
+            return True
+        if hashlib.file_digest(source, "sha256").hexdigest() != digest:
+            return False
+        if stamp is not None:
+            if _content_stamp(source) != stamp:
+                return False
+            with _HASH_LOCK:
+                if len(_HASHES) >= 160:
+                    _HASHES.pop(next(iter(_HASHES)))
+                _HASHES[path] = stamp, digest
+        return True
+
+
+# As versões originais distribuídas antecedem o catálogo de atualizações.
+# Pins de validate_frozen_candidate.V1_4_RC2_EXTERNAL_BINARY_BASELINE.
+_BUNDLED_ORIGINAL = {
+    "yt-dlp": (
+        "2026.08.19",
+        "yt-dlp.exe",
+        "66674953fe251b89f4d08c5f0e35e0728679bd67ab3d7d05c0562af101dd3e7a",
+    ),
+    "deno": (
+        "2.9.5",
+        "deno.exe",
+        "98f8c2a2d470e4ccb04c935c86ff8050817d877762aec5eaeeb9e409ccb3b9fd",
+    ),
+}
+
+
+def verify_bundled(base_dir, component):
+    """Exige o grupo completo da mesma aprovação, antes de qualquer sondagem."""
+    catalogue = effective_catalogue(base_dir, for_execution=True)
+    names = TOOL_FILES.get(component, {"yt-dlp.exe"})
+    for approval in catalogue.approvals:
+        if (
+            approval.component != component
+            or not approval.compatible()
+            or catalogue.is_revoked(component, approval.version)
+        ):
+            continue
+        layout = _layout(approval)
+        if names <= layout.keys() and all(
+            _valid_file(get_tool_path(name, base_dir), *layout[name]) for name in names
+        ):
+            return approval.version
+    original = _BUNDLED_ORIGINAL.get(component)
+    if original and not catalogue.is_revoked(component, original[0]):
+        version, name, digest = original
+        path = get_tool_path(name, base_dir)
+        if ordinary_component_path(path) and path.is_file():
+            size = path.stat().st_size
+            if size <= 256 * 1024 * 1024 and _valid_file(path, size, digest):
+                return version
+    raise OSError("component_integrity_failed")
+
+
+def verify_managed_yt_dlp(base_dir, version, binary, notices):
+    catalogue = effective_catalogue(base_dir, for_execution=True)
+    for approval in catalogue.approvals:
+        if (
+            approval.component != "yt-dlp"
+            or approval.version != version
+            or not approval.compatible()
+            or catalogue.is_revoked("yt-dlp", version)
+        ):
+            continue
+        layout = _layout(approval)
+        expected_notices = {name: layout[name][1] for name in approval.notices}
+        if (
+            notices == expected_notices
+            and _valid_file(binary, *layout["yt-dlp.exe"])
+            and all(
+                _valid_file(binary.parent / name, *layout[name])
+                for name in expected_notices
+            )
+        ):
+            return
+    raise UpdateError("yt_dlp_release_not_approved")
 
 
 def _verify_layout(root: Path, approval: Approval) -> None:
@@ -285,16 +386,18 @@ def _verify_unrevoked_runtime(base_dir: Path, name: str, catalogue: Catalogue) -
     if not any(component == name for component, _ in catalogue.revoked):
         return
     if name == "yt-dlp":
-        from yt_dlp_update import _probe_version, resolve_active_yt_dlp
+        from yt_dlp_update import resolve_active_yt_dlp
 
         runtime = resolve_active_yt_dlp(base_dir)
-        version = runtime.version or _probe_version(runtime.path)
+        version = runtime.version or verify_bundled(base_dir, "yt-dlp")
     elif name in TOOL_FILES:
         active = active_component(base_dir, name)
         version = (
             active[1]
             if active
-            else {"deno": "2.9.5", "ffmpeg-ffprobe": "8.1.2", "ocr": "5.5.4"}[name]
+            else "5.5.4"
+            if name == "ocr"
+            else verify_bundled(base_dir, name)
         )
     else:
         return
@@ -431,7 +534,9 @@ def verify_office_executables(root: Path, profile: Path, version: str) -> None:
             raise UpdateError("office_engine_integrity_failed")
 
 
-def signed_office_root(base_dir: Path, record: dict | None = None) -> Path | None:
+def signed_office_root(
+    base_dir: Path, record: dict | None = None, *, catalogue_root: Path | None = None
+) -> Path | None:
     """Aceita a imagem administrada apenas com a aprovação autenticada original."""
     if not _managed_allowed():
         return None
@@ -448,7 +553,9 @@ def signed_office_root(base_dir: Path, record: dict | None = None) -> Path | Non
             )
         ):
             return None
-        catalogue = effective_catalogue(get_app_dir(), for_execution=True)
+        catalogue = effective_catalogue(
+            catalogue_root or get_app_dir(), for_execution=True
+        )
         release = next(
             (
                 approval
@@ -477,8 +584,11 @@ def signed_office_root(base_dir: Path, record: dict | None = None) -> Path | Non
 
 
 class ComponentUpdateService:
-    def __init__(self, base_dir: Path, *, transport=None):
+    def __init__(
+        self, base_dir: Path, *, transport=None, office_data_root: Path | None = None
+    ):
         self.base_dir = base_dir
+        self.office_data_root = office_data_root
         self.root = runtime_package_root(base_dir)
         self.transport = OfficialTransport() if transport is None else transport
 
@@ -488,8 +598,17 @@ class ComponentUpdateService:
         catalogue = effective_catalogue(self.base_dir)
         if catalogue.is_revoked("yt-dlp", release.version):
             raise UpdateError("component_release_revoked")
-        approved = catalogue.available("yt-dlp")
-        if approved is None or approved.version != release.version:
+        approved = next(
+            (
+                entry
+                for entry in catalogue.approvals
+                if entry.component == "yt-dlp"
+                and entry.version == release.version
+                and entry.compatible()
+            ),
+            None,
+        )
+        if approved is None:
             return approved_yt_dlp_notices(release)
         files = {
             asset.files[0].target: asset
@@ -623,6 +742,7 @@ class ComponentUpdateService:
             result = LibreOfficeAcquisitionService(
                 self.base_dir,
                 user_data=True,
+                data_root=self.office_data_root,
                 installer=OfficialAdministrativeInstaller(),
             ).install(cancel=cancel, progress=progress, repair=True)
         else:
@@ -698,9 +818,13 @@ class ComponentUpdateService:
                     self.base_dir,
                     baseline=baseline,
                     component_service=DocumentsComponentService(
-                        expected_engine=approval.version
+                        expected_engine=approval.version,
+                        component_base_dir=self.base_dir
+                        if isinstance(self.base_dir, ComponentRoots)
+                        else None,
                     ),
                     user_data=True,
+                    data_root=self.office_data_root,
                     installer=OfficialAdministrativeInstaller(),
                     image_profile=stage.path,
                     approval_identity=_identity(approval),

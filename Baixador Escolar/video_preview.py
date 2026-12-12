@@ -1,5 +1,6 @@
 """Local video frames, bounded native work, no exports or persistent files."""
 
+from dataclasses import replace
 from io import BytesIO
 import json
 import math
@@ -9,10 +10,9 @@ import time
 
 from PIL import Image, ImageStat
 
-from constants import FFMPEG_FILENAME, FFPROBE_FILENAME
 from component_transactions import ComponentBusyError
-from component_runtime import active_component, component_use
-from paths import get_app_dir, get_tool_path
+from component_runtime import verified_executables, component_use
+from paths import get_app_dir
 from file_preview import (
     FilePreviewResult,
     PreviewKind,
@@ -86,20 +86,7 @@ def preview_video(path: Path, media_dir=None, cancel=None):
 
 
 def _preview_video(path, demuxer, media_dir, cancel):
-    managed = active_component(media_dir or get_app_dir(), "ffmpeg-ffprobe")
-    ffmpeg, ffprobe = (
-        (managed[0] / FFMPEG_FILENAME, managed[0] / FFPROBE_FILENAME)
-        if managed
-        else (
-            get_tool_path(FFMPEG_FILENAME, media_dir),
-            get_tool_path(FFPROBE_FILENAME, media_dir),
-        )
-    )
-    if not ffmpeg.is_file() or not ffprobe.is_file():
-        return FilePreviewResult(
-            PreviewStatus.UNAVAILABLE,
-            message="Componentes de vídeo indisponíveis. Use Abrir.",
-        )
+    ffmpeg, ffprobe = verified_executables(media_dir or get_app_dir(), "ffmpeg-ffprobe")
     deadline = time.monotonic() + VIDEO_TIMEOUT
     # Explicit demuxer prevents a renamed network playlist being interpreted.
     source = [
@@ -215,7 +202,13 @@ def _preview_video(path, demuxer, media_dir, cancel):
                 raise
             except (ValueError, OSError):
                 continue
-        return best or FilePreviewResult(
+        if best is not None:
+            return replace(
+                best,
+                duration_seconds=duration or None,
+                source_dimensions=(width, height),
+            )
+        return FilePreviewResult(
             PreviewStatus.INVALID,
             message="Nenhum quadro legível neste vídeo. Use Abrir.",
         )

@@ -12,10 +12,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Event
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
-import pypdfium2 as pdfium
-import pypdfium2.raw as pdfium_raw
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pypdf import PdfReader, PdfWriter
 
@@ -25,6 +23,11 @@ from local_files import (
     validate_local_regular_file,
 )
 from pdfium_access import serialized_pdfium
+from pdf_page_selection import (
+    InvalidPageSelectionError,
+    PdfToolsError,
+    parse_page_selection,
+)
 from print_layout import (
     ImagePageLayout,
     MarginPreset,
@@ -49,8 +52,11 @@ from print_layout import (
 )
 
 
+if TYPE_CHECKING:
+    import pypdfium2 as pdfium
+
+
 SUPPORTED_IMAGE_SUFFIXES: Final = frozenset({".jpg", ".jpeg", ".png"})
-_PAGE_TOKEN = re.compile(r"(?P<start>\d+)(?:\s*-\s*(?P<end>\d+))?")
 _PDF_RESOLUTION_DPI: Final = 150
 _A4_PORTRAIT_PIXELS: Final = raster_dimensions(
     page_dimensions(PaperSize.A4, Orientation.PORTRAIT),
@@ -76,20 +82,12 @@ _PYPDF_LOGGER.addHandler(logging.NullHandler())
 _PYPDF_LOGGER.propagate = False
 
 
-class PdfToolsError(Exception):
-    """Erro seguro que pode ser apresentado diretamente à pessoa usuária."""
-
-
 class InvalidPdfError(PdfToolsError):
     """Um PDF de entrada não pôde ser lido de forma confiável."""
 
 
 class InvalidImageError(PdfToolsError):
     """Uma imagem de entrada não é suportada ou não pôde ser lida."""
-
-
-class InvalidPageSelectionError(PdfToolsError):
-    """A expressão de páginas não representa uma seleção válida."""
 
 
 class PdfOperationCancelled(PdfToolsError):
@@ -131,37 +129,6 @@ class PdfOperationProgress:
 
     completed_items: int
     total_items: int
-
-
-def parse_page_selection(selection: str, total_pages: int) -> tuple[int, ...]:
-    """Converte seleção humana em páginas baseadas em 1, mantendo ordem e duplicatas."""
-    if total_pages < 1:
-        raise InvalidPageSelectionError("O PDF não contém páginas disponíveis.")
-    if not isinstance(selection, str) or not selection.strip():
-        raise InvalidPageSelectionError("Informe ao menos uma página.")
-
-    pages: list[int] = []
-    for raw_token in selection.split(","):
-        token = raw_token.strip()
-        match = _PAGE_TOKEN.fullmatch(token)
-        if match is None:
-            raise InvalidPageSelectionError("Use páginas como 1, 1-3 ou 1-3,5,8-10.")
-        start = int(match.group("start"))
-        end_text = match.group("end")
-        end = int(end_text) if end_text is not None else start
-        if start == 0 or end == 0:
-            raise InvalidPageSelectionError("A numeração das páginas começa em 1.")
-        if end < start:
-            raise InvalidPageSelectionError("Uma faixa de páginas está invertida.")
-        if start > total_pages or end > total_pages:
-            raise InvalidPageSelectionError(
-                f"O PDF possui somente {total_pages} página(s)."
-            )
-        pages.extend(range(start, end + 1))
-
-    if not pages:
-        raise InvalidPageSelectionError("Informe ao menos uma página.")
-    return tuple(pages)
 
 
 class PdfToolsService:
@@ -880,6 +847,9 @@ def _flatten_to_rgb(image: Image.Image) -> Image.Image:
 
 
 def _open_pdfium_document(source: Path) -> pdfium.PdfDocument:
+    import pypdfium2 as pdfium
+    import pypdfium2.raw as pdfium_raw
+
     try:
         return pdfium.PdfDocument(source)
     except pdfium.PdfiumError as error:
@@ -977,6 +947,8 @@ def _render_pdf_page(
     image_format: str,
     quality: PdfImageQuality,
 ) -> None:
+    from pypdfium2 import PdfiumError
+
     page = None
     bitmap = None
     rendered = None
@@ -1012,7 +984,7 @@ def _render_pdf_page(
         _validate_rendered_image(temporary_path, image_format, normalized.size)
     except PdfToolsError:
         raise
-    except (OSError, ValueError, pdfium.PdfiumError) as error:
+    except (OSError, ValueError, PdfiumError) as error:
         raise PdfToolsError(
             f"Não foi possível renderizar a página {page_number} do PDF."
         ) from error

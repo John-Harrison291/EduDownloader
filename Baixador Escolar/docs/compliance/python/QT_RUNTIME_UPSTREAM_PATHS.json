@@ -1,0 +1,38 @@
+{
+  "distribution": "PySide6-Essentials",
+  "files": {
+    "_internal/PySide6/Qt6Core.dll": "f57ed38afd95d0306cca9d88d997f639f70c7628a4f1f064eae291d579487121",
+    "_internal/PySide6/Qt6Gui.dll": "abd20026e190e8cc69667d1bea042db05cd353cc05e7da74b063c20b7da3f6cd",
+    "_internal/PySide6/Qt6Network.dll": "1c7c393b264ae78f4dee211656377a086c4be714bf768d3135f94f11c1d0be61",
+    "_internal/PySide6/Qt6Svg.dll": "8f1de5b28aab1eedb415c751c81f9cfaa2804242868c0ceea5f3fdb4b2babca4",
+    "_internal/PySide6/Qt6Widgets.dll": "2f62cbe2869fff4e20df7369c2786e1ec7ec290d5a63d1371b7f70cf06909c3f",
+    "_internal/PySide6/plugins/generic/qtuiotouchplugin.dll": "8565656807db29cfb6170e6803181f24e0bed3aa1b14684d29694e375cc5ee96",
+    "_internal/PySide6/plugins/iconengines/qsvgicon.dll": "f9e21af351bd5d5629bc00e8e3796b552eca92d1a9645438c865b9c53af1714f",
+    "_internal/PySide6/plugins/imageformats/qgif.dll": "77782de4aa4f7b75a7cc4d3f24aee49da935c312ea13d25f4cda3a98d180145c",
+    "_internal/PySide6/plugins/imageformats/qicns.dll": "93e2e588cd1036af3c6300b539d648b3825625788e59a3f0f1863d9901c9759f",
+    "_internal/PySide6/plugins/imageformats/qico.dll": "a0e4d0d0319e075f6cc5f774084bf390f7af83600f38685c6bc9c407681cc22c",
+    "_internal/PySide6/plugins/imageformats/qjpeg.dll": "dd42bdcd229744a9515db82ba9a802c74b6589cc508c3e85fb30f06ba24b9da6",
+    "_internal/PySide6/plugins/imageformats/qsvg.dll": "b63f97ed0ae60aa5bc332c37e429c1f31154e1eee358352b2c49598c5269843b",
+    "_internal/PySide6/plugins/imageformats/qtga.dll": "ce95aa019d940533341b4f08a10ddd3b0393162678c47904251da77aeadfd34e",
+    "_internal/PySide6/plugins/imageformats/qtiff.dll": "ce696a2dd2e57b8852f7d01834725f54a4d0be66c3d2c491df60fd907fece907",
+    "_internal/PySide6/plugins/imageformats/qwbmp.dll": "e118243bd3528aa5fe6378a8839abe0efc200e891af06ee369b97b2ff239b89c",
+    "_internal/PySide6/plugins/imageformats/qwebp.dll": "02ae5555b688f78aade5cedcd66c646b73d519460c008c23e75ad408bd152668",
+    "_internal/PySide6/plugins/networkinformation/qnetworklistmanager.dll": "2bd047476183c76004221fb44adb7ada9b4b6ce5c2929d63ff67a5305b430f1a",
+    "_internal/PySide6/plugins/platforms/qdirect2d.dll": "18213464be5a5a1d39af6a2c876ce21a6bb6a634c814651d09f0ef7e4719edc2",
+    "_internal/PySide6/plugins/platforms/qminimal.dll": "c9025bc5f4653c5aadac87f06ab391763e82adf792f6759c6027a78a5efcaf5c",
+    "_internal/PySide6/plugins/platforms/qoffscreen.dll": "d24ef380ab0882d39f21539dcf57ab4213875a6fc658a53012f2d2fd275c6f69",
+    "_internal/PySide6/plugins/platforms/qwindows.dll": "ddd5cf6a96f058cfafcbc901ddeb5df010d755f0716beacfb557f8b27b733afe",
+    "_internal/PySide6/plugins/styles/qmodernwindowsstyle.dll": "74d4c47b56a942afb3723bb105900501bb8f91a46a8b592fa722cc4fdb2ce9bf",
+    "_internal/PySide6/plugins/tls/qcertonlybackend.dll": "87574d467b6f9640a15e37bf4183179c6a7cefc4dc84346b8f4cffb989cf1e12",
+    "_internal/PySide6/plugins/tls/qopensslbackend.dll": "94b3492bc4087da2818e2749a5a03f7d810611b2e3648bd8d580ad087363046f",
+    "_internal/PySide6/plugins/tls/qschannelbackend.dll": "2915a86a2531e65fd4905f0cc1c8dc353772a4f52aeda5100725dd9249db54d1"
+  },
+  "reason": "Qt embeds CodeView PDB and Qt source locations of its build agent. Signatures, installed RECORD hashes and observed paths were checked in the private candidate. Only this producer prefix in exact bytes at the approved package path is exempt from the personal path finding.",
+  "release_url": "https://pypi.org/project/PySide6-Essentials/6.12.0/#files",
+  "verified_certificate_thumbprints": [
+    "3D89F77A33C5AD89F45F681848958E755B727C5A"
+  ],
+  "verified_signer_organization": "The QT Company Oy",
+  "version": "6.12.0",
+  "wheel_sha256": "c9a95102aa23c1f86516a30d5a9be37552d324eee7e567eb7508973f1218cb42"
+}

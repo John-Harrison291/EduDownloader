@@ -2,6 +2,7 @@
 
 from argparse import ArgumentParser
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from PySide6.QtCore import QEventLoop, QPoint, Qt, QTimer
 from PySide6.QtTest import QTest
@@ -23,7 +24,11 @@ def main():
     app = create_application([])
     if app.platformName() != "windows":
         parser.error("A captura requer o backend windows.")
-    window = MainWindow(brand_path=LAB_LOGO if args.com_marca_local else None)
+    profile = TemporaryDirectory()
+    window = MainWindow(
+        brand_path=LAB_LOGO if args.com_marca_local else None,
+        profile=Path(profile.name),
+    )
     brand_ready = QEventLoop()
     window.artwork.brandReady.connect(brand_ready.quit)
     window.resize(1280, 720)
@@ -88,8 +93,8 @@ def main():
     finally:
         window.close()
         window.prepare_shutdown()
-        window.tasks.wait_closed()
-        window.artwork.reader.wait()
+        window.wait_closed()
+        profile.cleanup()
 
 
 if __name__ == "__main__":

@@ -72,6 +72,11 @@ class FailingStream:
 
 
 class ToolValidationTests(unittest.TestCase):
+    def setUp(self):
+        from tests.component_authority import bundled_fixtures
+
+        bundled_fixtures(self, b"fixture")
+
     def test_yt_dlp_update_reservation_blocks_new_download_without_side_effects(
         self,
     ) -> None:
@@ -108,7 +113,7 @@ class ToolValidationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_dir:
             base_dir = Path(temporary_dir)
             for filename in REQUIRED_EXECUTABLES:
-                (base_dir / filename).touch()
+                (base_dir / filename).write_bytes(b"fixture")
             tools = validate_external_tools(base_dir)
             self.assertEqual(tools.yt_dlp.name, "yt-dlp.exe")
 
@@ -302,9 +307,14 @@ class CommandBuildingTests(unittest.TestCase):
 
 
 class DownloadDestinationContractTests(unittest.TestCase):
+    def setUp(self):
+        from tests.component_authority import bundled_fixtures
+
+        bundled_fixtures(self, b"fixture")
+
     def _create_tools(self, base_dir: Path) -> None:
         for filename in REQUIRED_EXECUTABLES:
-            (base_dir / filename).touch()
+            (base_dir / filename).write_bytes(b"fixture")
 
     def test_request_destination_is_immutable(self) -> None:
         request = DownloadRequest(
@@ -790,6 +800,11 @@ class DownloadEventBufferTests(unittest.TestCase):
 
 
 class ProgressAndErrorTests(unittest.TestCase):
+    def setUp(self):
+        from tests.component_authority import bundled_fixtures
+
+        bundled_fixtures(self, b"fixture")
+
     def test_parse_complete_progress_line(self) -> None:
         progress = parse_progress_line("BAIXADOR_PROGRESSO| 25.5%|255|1000|NA|50|15")
         self.assertIsNotNone(progress)
@@ -986,7 +1001,7 @@ class ProgressAndErrorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_dir:
             base_dir = Path(temporary_dir)
             for filename in REQUIRED_EXECUTABLES:
-                (base_dir / filename).touch()
+                (base_dir / filename).write_bytes(b"fixture")
             output_file = base_dir / "Downloads" / "Aula [id] [720p].mp4"
             service = DownloadService(base_dir, make_silent_logger())
             verified = []
@@ -1060,7 +1075,7 @@ class ProgressAndErrorTests(unittest.TestCase):
             base_dir = Path(temporary_dir)
             for filename in REQUIRED_EXECUTABLES:
                 if filename != "deno.exe":
-                    (base_dir / filename).touch()
+                    (base_dir / filename).write_bytes(b"fixture")
             service = DownloadService(base_dir, make_silent_logger())
             request = DownloadRequest(
                 "https://example.com/aula",
@@ -1085,7 +1100,7 @@ class ProgressAndErrorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_dir:
             base_dir = Path(temporary_dir)
             for filename in REQUIRED_EXECUTABLES:
-                (base_dir / filename).touch()
+                (base_dir / filename).write_bytes(b"fixture")
             service = DownloadService(base_dir, make_silent_logger())
             request = DownloadRequest(
                 "https://example.com/aula",
@@ -1612,6 +1627,7 @@ class ProgressAndErrorTests(unittest.TestCase):
                     "&modo=teste (Caused by NewConnectionError("
                     "'[WinError 10061] connection refused; timed out'))",
                     "retry metadata: token=MARCADOR-PRIVACIDADE-09; modo=teste",
+                    "[download] Destination: Plano privado da turma.mp4",
                     f"temporario em {base_dir / 'Downloads' / 'aula.part'}",
                     "cache em C:\\Users\\Professora Particular\\Documents\\aula.tmp",
                 )
@@ -1642,10 +1658,14 @@ class ProgressAndErrorTests(unittest.TestCase):
             "token=",
             "modo=teste",
             "MARCADOR-PRIVACIDADE-09",
+            "Plano privado da turma",
             str(base_dir),
             "C:\\Users\\Professora Particular",
         ):
             self.assertNotIn(sensitive, log_content)
+        self.assertIn("Não foi possível acessar a internet", log_content)
+        self.assertIn("resultado=erro", log_content)
+        redacted_details = _redact_sensitive_text(details, base_dir, source_url)
         for diagnostic in (
             "HTTPSConnection",
             "NewConnectionError",
@@ -1653,7 +1673,7 @@ class ProgressAndErrorTests(unittest.TestCase):
             "connection refused",
             "timed out",
         ):
-            self.assertIn(diagnostic, log_content)
+            self.assertIn(diagnostic, redacted_details)
         for replacement in (
             "[URL removida]",
             "[ENDPOINT DA URL removido]",
@@ -1662,7 +1682,7 @@ class ProgressAndErrorTests(unittest.TestCase):
             "[PASTA DO APLICATIVO]",
             "[PERFIL DO USUÁRIO]",
         ):
-            self.assertIn(replacement, log_content)
+            self.assertIn(replacement, redacted_details)
 
     def test_log_redaction_removes_decoded_unicode_url_artifacts(self) -> None:
         source_url = (
@@ -1686,7 +1706,9 @@ class ProgressAndErrorTests(unittest.TestCase):
         self.assertIn("ConnectionError", redacted)
         self.assertIn("UnicodeDecodeError preservado", redacted)
 
-    def test_worker_log_uses_filename_only_and_audio_quality(self) -> None:
+    def test_worker_log_records_quality_and_duration_without_material_name(
+        self,
+    ) -> None:
         stream = io.StringIO()
         logger = logging.getLogger("edudownloader.tests.privacy")
         logger.handlers.clear()
@@ -1712,7 +1734,8 @@ class ProgressAndErrorTests(unittest.TestCase):
 
         log_content = stream.getvalue()
         self.assertIn("MP3 Padrão — 192 kbps", log_content)
-        self.assertIn("Aula.mp3", log_content)
+        self.assertNotIn("Aula.mp3", log_content)
+        self.assertIn("resultado=Download concluído", log_content)
         self.assertIn("duração=2.50s", log_content)
         self.assertNotIn(str(base_dir), log_content)
 

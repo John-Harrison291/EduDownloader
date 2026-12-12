@@ -223,6 +223,79 @@ class DocumentsToolsTests(unittest.TestCase):
         self.assertEqual(validate_docx_input(self.source), self.source)
         self.assertFalse((self.base / "word").exists())
 
+    def test_preview_dictionary_index_preserves_languages_and_rejects_changed_bytes(
+        self,
+    ) -> None:
+        from collections import Counter
+        from xml.etree import ElementTree
+        from office_preview_linguistics import (
+            _approved_index,
+            _dictionary_configuration,
+            profile_directory,
+        )
+        from paths import ComponentRoots
+
+        roots = ComponentRoots(Path.cwd(), self.base)
+        index = _approved_index(self.component, roots)
+        xml = _dictionary_configuration(self.component, index["dictionaries"])
+        namespace = "http://openoffice.org/2001/registry"
+        tree = ElementTree.fromstring(f'<root xmlns:oor="{namespace}">{xml}</root>')
+        properties = {
+            node.get(f"{{{namespace}}}name"): {
+                prop.get(f"{{{namespace}}}name"): prop.findtext("value")
+                for prop in node.findall("prop")
+            }
+            for node in tree.findall("./item/node")
+        }
+        self.assertEqual(
+            Counter(row["Format"] for row in properties.values()), {"DICT_HYPH": 42}
+        )
+        self.assertEqual(properties["HyphDic_pt-BR"]["Locales"], "pt-BR")
+        self.assertIn("en-AU", properties["HyphDic_en-GB"]["Locales"].split())
+        prefix = (self.component.engine_root / "share/extensions").as_uri() + "/"
+        self.assertTrue(
+            all(
+                uri.startswith(prefix)
+                for row in properties.values()
+                for uri in row["Locations"].split()
+            )
+        )
+        name = "libreoffice-preview-dictionaries.json"
+        original = (profile_directory() / name).read_bytes()
+        self.assertEqual(len(index["presets"]), 13)
+        self.assertEqual(
+            Counter(row["format"] for row in index["dictionaries"]),
+            {"DICT_HYPH": 42, "DICT_SPELL": 88, "DICT_THES": 29},
+        )
+        (self.base / name).write_bytes(original[:-1] + b"!")
+        with mock.patch(
+            "office_preview_linguistics.profile_directory", return_value=self.base
+        ):
+            with self.assertRaisesRegex(ValueError, "index_mismatch"):
+                _approved_index(self.component, roots)
+
+    def test_preview_copies_only_the_authenticated_seed_bytes(self) -> None:
+        import hashlib
+        from office_preview_linguistics import _copy_presets
+
+        image = self.base / "imagem"
+        seed = image / "presets" / "config" / "dados"
+        seed.parent.mkdir(parents=True)
+        seed.write_bytes(b"origem aprovada")
+        preset = dict(
+            path="presets/config/dados",
+            size_bytes=seed.stat().st_size,
+            sha256=hashlib.sha256(seed.read_bytes()).hexdigest(),
+        )
+        profile = self.base / "perfil"
+        _copy_presets(image, profile, [preset])
+        self.assertEqual((profile / "config" / "dados").read_bytes(), seed.read_bytes())
+        seed.write_bytes(b"origem alterada")
+        other = self.base / "outra-operacao"
+        with self.assertRaisesRegex(ValueError, "preset_mismatch"):
+            _copy_presets(image, other, [preset])
+        self.assertFalse(other.exists())
+
     def test_preview_exports_only_first_page_in_an_isolated_profile(self) -> None:
         with mock.patch.dict(
             os.environ, {"NO_PROXY": "*", "SC_FORCE_CALCULATION": "opencl"}
@@ -385,7 +458,14 @@ class DocumentsToolsTests(unittest.TestCase):
         self.assertIn("--headless", command)
         self.assertEqual(command[command.index("--outdir") + 1], str(staging))
         self.assertTrue(command[1].startswith("-env:UserInstallation=file:"))
-        environment = build_libreoffice_environment(self.component, self.base / "tmp")
+        with mock.patch.dict(
+            os.environ, {"HTTP_PROXY": "http://127.0.0.1:9", "SAL_DISABLE_OPENCL": "0"}
+        ):
+            environment = build_libreoffice_environment(
+                self.component, self.base / "tmp"
+            )
+        self.assertNotIn("HTTP_PROXY", environment)
+        self.assertEqual(environment["SAL_DISABLE_OPENCL"], "1")
         self.assertEqual(environment["PYTHONHOME"], str(self.component.python_home))
         self.assertEqual(environment["PYTHONDONTWRITEBYTECODE"], "1")
         self.assertEqual(environment["TEMP"], str(self.base / "tmp"))

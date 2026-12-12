@@ -302,8 +302,13 @@ def validate_docx(path: Path, expected_text: str, check_cancel=lambda: None) -> 
 
 
 class PdfToDocxService:
-    def __init__(self, ocr_runtime=None):
-        self._ocr = ocr_runtime if ocr_runtime is not None else OcrRuntime()
+    def __init__(self, ocr_runtime=None, *, component_base_dir=None):
+        self._component_base_dir = component_base_dir
+        self._ocr = (
+            ocr_runtime
+            if ocr_runtime is not None
+            else OcrRuntime(base_dir=component_base_dir)
+        )
 
     def convert(
         self, source, destination, *, overwrite=False, cancel_event=None, progress=None
@@ -329,7 +334,7 @@ class PdfToDocxService:
             if destination.exists() and not overwrite:
                 raise PdfToDocxError(DocxErrorCode.OUTPUT_INVALID)
             stage = "conversion"
-            with component_use(get_app_dir(), "ocr"):
+            with component_use(self._component_base_dir or get_app_dir(), "ocr"):
                 document, count, warnings, analyses, missing = self._convert(
                     data, cancel_event, progress, store
                 )

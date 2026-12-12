@@ -16,7 +16,6 @@ from pdf_previews import PageRenderer, fingerprint
 from pdf_tools import InvalidImageError, PdfOperationCancelled, PdfToolsService
 from poster_tools import InvalidPosterImageError, PosterRequest, PosterService
 from print_layout import Size
-from ui_pages import _preview_image_size
 
 
 class ImageDecoderPolicyTests(unittest.TestCase):
@@ -55,7 +54,6 @@ class ImageDecoderPolicyTests(unittest.TestCase):
                         self.reader.size(path, fingerprint(path))
                     with self.assertRaises(UnidentifiedImageError):
                         self.renderer.image_thumbnail(path, (64, 64))
-                    self.assertEqual(_preview_image_size(path), (Size(1.0, 1.0), True))
                     with self.assertRaises(InvalidImageError):
                         self.pdf.images_to_pdf([path], pdf_output)
                     with self.assertRaises(InvalidPosterImageError):

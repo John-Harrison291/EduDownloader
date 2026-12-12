@@ -13,9 +13,14 @@ from threading import Lock
 
 from component_transactions import recover_staging
 from constants import PRODUCT_EDITION, ProductEdition
-from documents_component import DocumentsComponentService, DocumentsComponentStatus
+from documents_component import (
+    DocumentsComponentCheck,
+    DocumentsComponentService,
+    DocumentsComponentStatus,
+    OFFICE_IMAGE_MESSAGES,
+)
 from downloader import locate_tools
-from component_runtime import active_component
+from component_runtime import active_component, component_use, verified_executables
 from paths import (
     ManagedRootCheck as ManagedRootCheck,
     ManagedRootState as ManagedRootState,
@@ -186,7 +191,8 @@ class ComponentManager:
         *,
         base_dir: Path | None = None,
         documents_service: DocumentsComponentService | None = None,
-        documents_path: Callable[[], Path | str | None] | None = None,
+        documents_path: Callable[[], Path | str | DocumentsComponentCheck | None]
+        | None = None,
         documents_managed: Callable[[], bool] | None = None,
     ) -> None:
         self._base_dir = base_dir if base_dir is not None else get_app_dir()
@@ -258,10 +264,13 @@ class ComponentManager:
                     )
             if key is ComponentId.LIBREOFFICE:
                 snapshot = self._refresh_documents(definition)
-            elif key is ComponentId.OCR:
-                snapshot = self._refresh_ocr(definition)
             else:
-                snapshot = self._refresh_bundled(definition)
+                with component_use(self._base_dir, key.value):
+                    snapshot = (
+                        self._refresh_ocr(definition)
+                        if key is ComponentId.OCR
+                        else self._refresh_bundled(definition)
+                    )
         except Exception as error:
             LOGGER.warning(
                 "Falha na verificação local de %s (%s)", key, type(error).__name__
@@ -288,7 +297,9 @@ class ComponentManager:
         }
         executable_paths = tuple(paths[item] for item in definition.executable_ids)
         display_path = (
-            self._base_dir if len(executable_paths) > 1 else executable_paths[0]
+            executable_paths[0].parent
+            if len(executable_paths) > 1
+            else executable_paths[0]
         )
         if any(not path.exists() for path in executable_paths):
             return self._snapshot(
@@ -308,6 +319,18 @@ class ComponentManager:
                 "Componente inválido",
                 executable_paths,
             )
+        try:
+            executable_paths = verified_executables(
+                self._base_dir, definition.component_id.value
+            )
+        except (OSError, ValueError):
+            return self._snapshot(
+                definition,
+                ComponentState.CORRUPTED,
+                None,
+                display_path,
+                "Falha de integridade do componente",
+            )
         arguments = {
             ComponentId.YT_DLP: ("--version",),
             ComponentId.DENO: ("--version",),
@@ -315,8 +338,10 @@ class ComponentManager:
             ComponentId.FFPROBE: ("-version",),
         }
         versions = tuple(
-            _local_version(paths[item], *arguments[item])
-            for item in definition.executable_ids
+            _local_version(path, *arguments[item])
+            for item, path in zip(
+                definition.executable_ids, executable_paths, strict=True
+            )
         )
         if len(set(versions)) != 1:
             return self._snapshot(
@@ -350,7 +375,12 @@ class ComponentManager:
                     else snapshot.detail
                 ),
             )
-        if any(path.parent != self._base_dir for path in executable_paths):
+        from paths import get_tool_path
+
+        if any(
+            path != get_tool_path(path.name, self._base_dir)
+            for path in executable_paths
+        ):
             return replace(snapshot, origin=ComponentOrigin.MANAGED)
         return snapshot
 
@@ -394,7 +424,15 @@ class ComponentManager:
 
     def _refresh_documents(self, definition: ComponentDefinition) -> ComponentSnapshot:
         configured_path = self._documents_path()
-        if self._documents_managed() and configured_path is None:
+        check = (
+            configured_path
+            if isinstance(configured_path, DocumentsComponentCheck)
+            else self._documents_service.fast_check(configured_path)
+        )
+        if (
+            self._documents_managed()
+            and check.status is DocumentsComponentStatus.NOT_CONFIGURED
+        ):
             return replace(
                 self._snapshot(
                     definition,
@@ -405,7 +443,6 @@ class ComponentManager:
                 ),
                 origin=ComponentOrigin.MANAGED,
             )
-        check = self._documents_service.fast_check(configured_path)
         state = _DOCUMENT_STATES[check.status]
         version = (
             check.component.engine_version if check.component is not None else None
@@ -418,7 +455,13 @@ class ComponentManager:
             ComponentState.VERSION_MISMATCH: "Versão incompatível",
             ComponentState.CORRUPTED: "Com problema",
         }[state]
-        snapshot = self._snapshot(definition, state, version, path, detail)
+        snapshot = self._snapshot(
+            definition,
+            state,
+            version,
+            path,
+            OFFICE_IMAGE_MESSAGES.get(check.diagnostic_code, detail),
+        )
         installation = get_community_install_root(self._base_dir)
         bundled = (
             installation is not None

@@ -1,30 +1,42 @@
-"""Janela experimental do EduDownloader e registro das páginas de demonstração."""
+"""Janela experimental de fontes, com serviços de sessão e páginas persistentes."""
 
-from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt
+from pathlib import Path
+
+from PySide6.QtCore import QEvent, QObject, QSize, QStandardPaths, Qt, QTimer, Signal
 from PySide6.QtGui import (
-    QActionGroup,
+    QColor,
     QFontMetrics,
     QIcon,
     QKeySequence,
     QPainter,
     QPalette,
+    QPixmap,
     QShortcut,
 )
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QHBoxLayout,
-    QMenu,
-    QSizePolicy,
+    QMainWindow,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
-from .appearance import THEMES, TOKENS
-from .components import Card, button, label
+from .appearance import Appearance, DEFAULT_SCALE, TOKENS
+from .brand import BrandReader
+from .components import button, label
+from .functional.downloads import DownloadsPage
+from .functional.home import HomePage
+from .functional.library import LibraryPage
+from .functional.tools import ToolsWorkspace
+from .functional.internal import InternalWorkspace, read_appearance
+from .functional.session import DownloadSession, TERMINAL
+from .functional.startup import StartupPage
+from .functional.widgets import LinkPage, confirm
 from .icons import ActionIcon
-from .pages import FormPage
-from .shell import LaboratoryWindow
+from .functional.internal_pages import PreferencesPage
+from .navigation import Navigator
 from .sidebar import DESTINATIONS, Sidebar
 
 
@@ -39,72 +51,77 @@ class TrailIcon(QWidget):
             self.icon.paint(painter, self.rect())
 
 
-class DestinationPage(FormPage):
-    """Conteúdo provisório com acesso explícito aos ensaios da fundação."""
+class MotionSetting(QObject):
+    toggled = Signal(bool)
 
-    def __init__(self, appearance, title, description):
+    def __init__(self, reduced):
+        super().__init__(reduced)
+        self.reduced = reduced
+        reduced.toggled.connect(lambda value: self.toggled.emit(not value))
+
+    def isChecked(self):
+        return not self.reduced.isChecked()
+
+    def setChecked(self, value):
+        self.reduced.setChecked(not value)
+
+
+class WindowSettings:
+    def __init__(self, page):
+        self.page = page
+        self.theme = page.theme
+        self.text_scale = page.scale
+        self.text_scale.setCurrentText(f"{DEFAULT_SCALE}%")
+        self.notifications = page.notices
+        self.notifications.setChecked(True)
+        self.animations = MotionSetting(page.reduced)
+
+
+class MainWindow(QMainWindow):
+    ready = Signal()
+    session_prepared = Signal()
+
+    def __init__(
+        self, *, settings_store=None, brand_path=None, profile=None, session=None
+    ):
         super().__init__()
-        self.setAccessibleName(title)
-        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.content.setContentsMargins(0, 0, 0, 0)
-        self.content.setSpacing(0)
-        self.widget().setBackgroundRole(QPalette.ColorRole.Window)
-        self.panel = QWidget()
-        self.panel.setMaximumWidth(1320)
-        self.panel.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+        self.setMinimumSize(420, 320)
+        self._store = settings_store
+        self._closing = self._shown = False
+        self.stack = QStackedWidget()
+        self.stack.setAccessibleName("Conteúdo da página")
+        self.navigator = Navigator(self.stack)
+        self.appearance = Appearance(QApplication.instance(), self)
+        self.settings = WindowSettings(PreferencesPage(self.appearance, self.navigate))
+        if settings_store is not None:
+            values = read_appearance(settings_store)
+            for key, widget in (
+                ("theme", self.settings.theme),
+                ("scale", self.settings.text_scale),
+            ):
+                if key in values:
+                    widget.setCurrentText(values[key])
+            for key, widget in (
+                ("motion", self.settings.animations),
+                ("notices", self.settings.notifications),
+            ):
+                if key in values:
+                    widget.setChecked(values[key])
+        self.settings.theme.currentTextChanged.connect(self.appearance.theme)
+        self.settings.text_scale.currentTextChanged.connect(
+            lambda value: self.appearance.text_scale(int(value[:-1]))
         )
-        center = QHBoxLayout()
-        center.setContentsMargins(0, 0, 0, 0)
-        center.addStretch(1)
-        center.addWidget(self.panel, 1000)
-        center.addStretch(1)
-        self.content.addLayout(center)
-        self.content.addStretch()
-        self.column = QVBoxLayout(self.panel)
-        self.column.setSpacing(TOKENS.spacing)
-        self.column.addWidget(label(title, appearance, "title"))
-        self.column.addWidget(label(description, appearance, muted=True))
-        self.column.addSpacing(TOKENS.margin)
-        self.initial_focus = None
-        self.widget().installEventFilter(self)
-
-    def add_example(self, appearance, title, description, action_text, callback):
-        card = Card(appearance, title, description)
-        action = button(action_text, primary=self.initial_focus is None)
-        action.clicked.connect(callback)
-        card.content.addWidget(action, 0, Qt.AlignmentFlag.AlignLeft)
-        self.column.addWidget(card)
-        if self.initial_focus is None:
-            self.initial_focus = action
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        if hasattr(self, "column"):
-            margin = min(58, max(12, self.viewport().width() // 25))
-            self.column.setContentsMargins(margin, 28, margin, 32)
-            self.reveal_focus()
-
-    def eventFilter(self, watched, event):
-        result = super().eventFilter(watched, event)
-        if watched is self.widget() and event.type() in (
-            QEvent.Type.Resize,
-            QEvent.Type.LayoutRequest,
-        ):
-            self.reveal_focus()
-        return result
-
-    def reveal_focus(self):
-        focus = QApplication.focusWidget()
-        if focus is not None and self.widget().isAncestorOf(focus):
-            bounds = QRect(focus.mapTo(self.viewport(), QPoint()), focus.size())
-            if not self.viewport().rect().contains(bounds):
-                self.ensureWidgetVisible(focus, 4, 8)
-
-
-class MainWindow(LaboratoryWindow):
-    def __init__(self, *, settings_store=None, brand_path=None):
-        super().__init__(settings_store=settings_store, brand_path=brand_path)
+        self.appearance.theme(self.settings.theme.currentText())
+        self.appearance.text_scale(int(self.settings.text_scale.currentText()[:-1]))
+        self.brand_reader = (
+            BrandReader(self, brand_path) if brand_path is not None else None
+        )
+        if self.brand_reader:
+            self.brand_reader.loaded.connect(
+                self._apply_brand, Qt.ConnectionType.QueuedConnection
+            )
+        self._poller = QTimer(self, interval=40)
+        self._poller.timeout.connect(self._poll)
         self.setWindowTitle("EduDownloader")
         area = self.screen().availableGeometry()
         self.resize(min(1280, area.width() - 24), min(720, area.height() - 64))
@@ -112,8 +129,14 @@ class MainWindow(LaboratoryWindow):
         self._expanded = False
         self._mode = ""
         self._trail_icons = {key: QIcon(ActionIcon(key)) for key in DESTINATIONS}
-        host = QWidget()
-        self.setCentralWidget(host)
+        self.surfaces = QStackedWidget()
+        self.setCentralWidget(self.surfaces)
+        host = self.workspace = QWidget()
+        self.surfaces.addWidget(host)
+        self.startup_page = StartupPage(self.appearance)
+        self.surfaces.addWidget(self.startup_page)
+        self._ready_announced = False
+        self.startup_page.proceed.clicked.connect(self._enter_workspace)
         outer = QHBoxLayout(host)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
@@ -136,22 +159,67 @@ class MainWindow(LaboratoryWindow):
         main.addWidget(self.compact_nav)
         main.addWidget(self.stack, 1)
         self.escape = QShortcut(QKeySequence(Qt.Key.Key_Escape), self)
-        self.escape.activated.connect(self._toggle_menu)
-        self._make_pages()
+        self.escape.activated.connect(self._escape_context)
         self.navigator.activated.connect(self._activated)
         QApplication.instance().focusChanged.connect(self._focus_changed)
-        self.artwork.brandReady.connect(self.side.set_logo)
-        self.artwork.brandReady.connect(self.setWindowIcon)
-        self.artwork.brandReady.connect(self._update_title)
+        for sequence, callback in (
+            ("Alt+Left", self.navigator.back),
+            ("Ctrl+Tab", lambda: self._step(1)),
+            ("Ctrl+Shift+Tab", lambda: self._step(-1)),
+        ):
+            shortcut = QShortcut(QKeySequence(sequence), self)
+            shortcut.activated.connect(callback)
         self.appearance.scaleChanged.connect(self._reflow)
         self.appearance.colorsChanged.connect(self.trail.update)
         status = self.statusBar()
         status.setSizeGripEnabled(False)
         status.hide()
         status.messageChanged.connect(lambda message: status.setVisible(bool(message)))
-        host.installEventFilter(self)
+        self.surfaces.installEventFilter(self)
         self._reflow()
-        self.navigate("home")
+        if session is not None:
+            profile = session.profile
+        if profile is None:
+            data = QStandardPaths.writableLocation(
+                QStandardPaths.StandardLocation.GenericDataLocation
+            )
+            profile = Path(data) / "EduDownloader-Laboratorio" / "DownloadsQt"
+        self.sessions = []
+        self.session = session or DownloadSession(profile)
+        try:
+            self._make_pages()
+            self.download_page.bind(self.session)
+            self.internal.bind_downloads(self.download_page)
+            self.navigate("home")
+            self.session_prepared.connect(
+                self._announce_ready, Qt.ConnectionType.QueuedConnection
+            )
+            self.session.startup.add_done_callback(
+                lambda _: self.session_prepared.emit()
+            )
+        except Exception:
+            self.prepare_shutdown()
+            self.wait_closed()
+            raise
+
+    def _announce_ready(self):
+        if self._closing or not self._shown or self._ready_announced:
+            return
+        if not self.session.startup.done() or self.session.startup.exception():
+            self.surfaces.setCurrentWidget(self.startup_page)
+            if self.session.startup.done():
+                self.startup_page.failed()
+            return
+        self._enter_workspace()
+
+    def _enter_workspace(self):
+        if self._closing or self._ready_announced:
+            return
+        self.surfaces.setCurrentWidget(self.workspace)
+        self._ready_announced = True
+        if self.navigator.current == "home":
+            self.home.entry.setFocus()
+        self.ready.emit()
 
     def _make_header(self, main):
         bar = QWidget()
@@ -160,39 +228,35 @@ class MainWindow(LaboratoryWindow):
         bar.setMinimumHeight(64)
         self.header_layout = QHBoxLayout(bar)
         self.header_layout.setSpacing(TOKENS.spacing)
-        self.back_button = button("Voltar à página anterior", icon_only=True)
-        self.back_button.setIcon(QIcon(ActionIcon("back")))
-        self.back_button.clicked.connect(self.navigator.back)
-        self.header_layout.addWidget(self.back_button)
         self.trail = TrailIcon()
         self.header_layout.addWidget(self.trail)
-        self.header = label("", self.appearance, "section")
+        self.header = label("", self.appearance, "strong", muted=True)
         self.header_layout.addWidget(self.header, 1)
-        self.theme_button = button("Escolher tema", icon_only=True)
-        self.theme_button.setIcon(QIcon(ActionIcon("theme")))
+        self.theme_button = button("Alternar tema", icon_only=True)
+        self.theme_button.setProperty("buttonRole", "quiet")
+        self.theme_button.setFixedSize(44, 44)
         self.theme_button.setIconSize(QSize(20, 20))
-        menu = QMenu(self.theme_button)
-        group = QActionGroup(menu)
-        self.theme_actions = {}
-        for choice in THEMES:
-            action = menu.addAction(choice)
-            action.setCheckable(True)
-            group.addAction(action)
-            action.triggered.connect(
-                lambda checked=False, text=choice: self.settings.theme.setCurrentText(
-                    text
-                )
-            )
-            self.theme_actions[choice] = action
-        self.theme_button.setMenu(menu)
-        self.settings.theme.currentTextChanged.connect(self._theme_label)
-        self._theme_label(self.settings.theme.currentText())
+        self.theme_button.clicked.connect(
+            lambda: self.settings.theme.setCurrentText(self._opposite_theme())
+        )
+        self.appearance.colorsChanged.connect(self._theme_icon)
+        self._theme_icon()
         self.header_layout.addWidget(self.theme_button)
         main.addWidget(bar)
 
-    def _theme_label(self, choice):
-        self.theme_actions[choice].setChecked(True)
-        text = f"Escolher tema · Atual: {choice}"
+    def _opposite_theme(self):
+        return (
+            "Claro"
+            if QColor(self.appearance.colors["fundo"]).lightness() < 128
+            else "Escuro"
+        )
+
+    def _theme_icon(self):
+        target = self._opposite_theme()
+        self.theme_button.setIcon(
+            QIcon(ActionIcon("sun" if target == "Claro" else "moon"))
+        )
+        text = f"Ativar tema {target.lower()}"
         self.theme_button.setAccessibleName(text)
         self.theme_button.setToolTip(text)
 
@@ -205,79 +269,183 @@ class MainWindow(LaboratoryWindow):
 
     def _make_pages(self):
         a = self.appearance
-        home = DestinationPage(
-            a, "Início", "Explore os destinos desta janela experimental."
+        self.home = HomePage(a)
+        self.download_page = DownloadsPage(a)
+        self.settings.animations.toggled.connect(
+            self.download_page.queue_panel.set_motion
         )
-        home.add_example(
+        self.download_page.queue_panel.set_motion(self.settings.animations.isChecked())
+        self.home.navigate.connect(self.navigate)
+        self.home.forward.connect(self._forward_link)
+        self.register_page("home", "Início", "home", self.home, self.home.entry)
+        self.register_page(
+            "downloads",
+            "Downloads",
+            "downloads",
+            self.download_page,
+            self.download_page.entry,
+        )
+
+        profile = self.session.profile
+        self.library = LibraryPage(
+            a, profile, self.session.destination, self._forward_file
+        )
+        self.sessions.append(self.library)
+        self.register_page(
+            "files", "Meus arquivos", "files", self.library, self.library.initial_focus
+        )
+        self.tools = ToolsWorkspace(a, profile, self.navigate, self.navigator.back)
+        self.settings.animations.toggled.connect(self.tools.set_motion)
+        self.tools.set_motion(self.settings.animations.isChecked())
+        self.tools.on_complete = self._completed
+        self.download_page.completed.connect(
+            lambda message: self._completed("downloads", message)
+        )
+        self.sessions.append(self.tools)
+        self.register_page(
+            "tools",
+            "Ferramentas",
+            "tools",
+            self.tools.catalog,
+            self.tools.catalog.initial_focus,
+        )
+        for route, tool in self.tools.pages.items():
+            self.register_page(
+                route, tool.accessibleName(), "tools", tool, tool.initial_focus
+            )
+        self.internal = InternalWorkspace(
             a,
-            "Downloads de exemplo",
-            "Experimente a fila sintética e acompanhe uma tarefa enquanto navega.",
-            "Ir para Downloads",
-            lambda: self.navigate("downloads"),
+            profile,
+            self.settings,
+            self.navigate,
+            self.navigator.back,
+            store=self._store,
         )
-        home.add_example(
-            a,
-            "Arquivos de exemplo",
-            "Experimente a busca e retome a seleção ao voltar à lista.",
-            "Ir para Meus arquivos",
-            lambda: self.navigate("files"),
-        )
-        self.register_page("home", "Início", "home", home, home.initial_focus)
-        for key, heading, description, action, sample, focus in (
-            (
-                "downloads",
-                "Fila de exemplo",
-                "Adicione e cancele tarefas locais com um nome de amostra.",
-                "Abrir fila de exemplo",
-                self.downloads,
-                self.downloads.entry,
-            ),
-            (
-                "files",
-                "Biblioteca de exemplo",
-                "Busque, selecione e percorra uma lista de materiais sintéticos.",
-                "Explorar amostras",
-                self.files,
-                self.files.search,
-            ),
-            (
-                "tools",
-                "Processamento de exemplo",
-                "Escolha um dos dois documentos de amostra para acompanhar o processamento local.",
-                "Abrir ensaio de documento",
-                self.documents,
-                self.documents.choose_button,
-            ),
-            (
-                "settings",
-                "Aparência e avisos",
-                "Ajuste o tema, a escala do texto, as animações e os avisos deste laboratório.",
-                "Ajustar a janela",
-                self.settings,
-                self.settings.theme,
-            ),
+        self.sessions.append(self.internal)
+        for route, page in self.internal.pages.items():
+            self.register_page(
+                route, page.accessibleName(), "settings", page, page.initial_focus
+            )
+
+    def _apply_brand(self, image):
+        if not self._closing:
+            icon = QIcon(QPixmap.fromImage(image))
+            self.setWindowIcon(icon)
+            self.startup_page.set_logo(icon)
+            self.side.set_logo(icon)
+            self.internal.set_logo(icon)
+            self._update_title()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not self._shown:
+            self._shown = True
+            if self.brand_reader:
+                self.brand_reader.start()
+            self._announce_ready()
+
+    def navigate(self, route):
+        return self.navigator.open(route)
+
+    def _step(self, offset):
+        keys = tuple(self.buttons)
+        if not self._closing:
+            self.navigate(keys[(keys.index(self.primary_route()) + offset) % len(keys)])
+
+    def _forward_file(self, route, path):
+        tool = self.tools.pages[route]
+        if tool.accept_source(path):
+            self.navigate(route)
+            return True
+        return False
+
+    def _forward_link(self, link):
+        if self.navigator.current == "home" and self.download_page.prepare_link(link):
+            self.navigate("downloads")
+            self.download_page.entry.setFocus()
+
+    def _completed(self, route, message):
+        if (
+            not self._closing
+            and route != self.navigator.current
+            and self.settings.notifications.isChecked()
         ):
-            title = DESTINATIONS[key]
-            child = f"lab.{key}"
-            page = DestinationPage(
-                a, title, "Página provisória para homologação da navegação."
-            )
-            page.add_example(
-                a,
-                heading,
-                description,
-                action,
-                lambda checked=False, route=child: self.navigate(route),
-            )
-            self.register_page(key, title, key, page, page.initial_focus)
-            self.register_page(child, heading, key, sample, focus)
+            self.statusBar().showMessage(message, 6000)
+
+    def _escape_context(self):
+        if self._mode == "expanded":
+            self._toggle_menu()
+        elif self.navigator.current not in DESTINATIONS:
+            self.navigator.back()
+
+    def prepare_shutdown(self):
+        if self._closing:
+            return
+        self._closing = True
+        self.navigator.close()
+        self.appearance.close()
+        if self.brand_reader:
+            self.brand_reader.requestInterruption()
+        if hasattr(self, "download_page"):
+            self.download_page.timer.stop()
+            self.download_page.notice_timer.stop()
+        if getattr(getattr(self, "download_page", None), "picker", None) is not None:
+            self.download_page.picker.reject()
+        for service in self.sessions:
+            service.begin_close()
+        self.session.begin_close()
+
+    def workers_closed(self):
+        return (
+            self.session.stopped
+            and all(service.stopped for service in self.sessions)
+            and (self.brand_reader is None or not self.brand_reader.isRunning())
+        )
+
+    def _poll(self):
+        if self.workers_closed():
+            self.close()
+        elif self.session.queue and self.session.queue.control_error:
+            self.statusBar().showMessage(self.session.queue.control_error)
+
+    def wait_closed(self):
+        for service in self.sessions:
+            service.wait_closed()
+        self.session.wait_closed()
+        if self.brand_reader:
+            self.brand_reader.wait()
+
+    def closeEvent(self, event):
+        queue = self.session.queue
+        active = queue and any(i.state not in TERMINAL for i in queue.items())
+        if not self._closing and (active or self.tools.busy or self.internal.busy):
+            if not confirm(
+                self,
+                "Encerrar atividades?",
+                "Há atividades em andamento. Deseja encerrá-las e sair?",
+                "Encerrar e sair",
+                "Continuar usando",
+            ):
+                event.ignore()
+                return
+        self.prepare_shutdown()
+        if not self.workers_closed():
+            self.centralWidget().setEnabled(False)
+            self.statusBar().showMessage("Encerrando as tarefas…")
+            self._poller.start()
+            event.ignore()
+            return
+        self._poller.stop()
+        if self._store is not None:
+            self._store.sync()
+        super().closeEvent(event)
 
     def primary_route(self):
         return self.routes[self.navigator.current][0]
 
     def _focus_changed(self, previous, current):
         page = self.stack.currentWidget()
-        if isinstance(page, DestinationPage):
+        if isinstance(page, LinkPage):
             page.reveal_focus()
 
     def _activated(self, route):
@@ -285,9 +453,9 @@ class MainWindow(LaboratoryWindow):
         self._update_title()
         self.buttons[parent].setChecked(True)
         self.compact_nav.setCurrentIndex(self.compact_nav.findData(parent))
-        self.back_button.setVisible(self.navigator.can_go_back)
         self.trail.icon = self._trail_icons[parent]
         self.trail.update()
+        self.escape.setEnabled(self._mode == "expanded" or route not in DESTINATIONS)
 
     def _update_title(self):
         if self.navigator.current:
@@ -331,12 +499,18 @@ class MainWindow(LaboratoryWindow):
             ):
                 if self.navigator.current:
                     self.buttons[self.primary_route()].setFocus()
-            self.escape.setEnabled(mode == "expanded")
+            self.escape.setEnabled(
+                mode == "expanded"
+                or bool(
+                    self.navigator.current
+                    and self.navigator.current not in DESTINATIONS
+                )
+            )
             self._mode = mode
             self._update_title()
         else:
             self.side.present(mode)
-        inset = 12 if mode == "picker" else 32
+        inset = 12 if mode == "picker" else min(46, max(22, round(width * 0.03)))
         self.header_layout.setContentsMargins(inset, 8, inset, 8)
 
     def eventFilter(self, watched, event):

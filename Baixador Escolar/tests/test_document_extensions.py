@@ -436,6 +436,7 @@ class DocumentExtensionsTests(unittest.TestCase):
         runner = _Runner(cancel=True)
         service = DocumentsConversionService(
             component_service=_ComponentService(self.component),
+            temporary_parent=self.base,
             process_runner=runner,
         )
         result = service.convert(
@@ -447,6 +448,7 @@ class DocumentExtensionsTests(unittest.TestCase):
             )
         )
         self.assertEqual(result.status, DocumentConversionStatus.CANCELLED)
+        self.assertEqual(len(runner.calls), 1)
         self.assertEqual(output.read_bytes(), b"previous")
 
     def test_odt_missing_component_is_controlled(self) -> None:

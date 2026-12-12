@@ -11,7 +11,7 @@ EduDownloader é um aplicativo gratuito para Windows x64, voltado prioritariamen
 
 ## Interface e serviços
 
-A interface oficial permanece em CustomTkinter. A fundação em [ui_qt](Baixador%20Escolar/ui_qt/) é uma demonstração Qt Widgets de dados sintéticos com ambiente próprio. Preserve a separação de entradas, dependências, preferências e empacotamento até autorização específica para integração ou substituição.
+A interface oficial em [ui_qt](Baixador%20Escolar/ui_qt/) usa PySide6 e Qt Widgets. A janela funcional usa os serviços e os perfis de produção. A demonstração sintética e a galeria são entradas de laboratório com preferências próprias.
 
 - Mantenha navegação imediata e páginas persistentes, com campos, seleção, ordenação, rolagem e restauração do foco em controle visível. Preserve o trabalho durante a troca de página ou tema.
 - Widgets e recursos gráficos pertencem à thread gráfica. Mantenha I/O e processamento pesado em workers. Entregue resultados por filas ou sinais controlados, com gerações, descarte de resultados obsoletos, limites e ordem dos eventos terminais.

@@ -28,6 +28,11 @@ from paths import get_managed_components_dir
 
 
 class ComponentManagerTests(unittest.TestCase):
+    def setUp(self):
+        from tests.component_authority import bundled_fixtures
+
+        bundled_fixtures(self, b"synthetic")
+
     def test_registry_order_identities_origins_and_capabilities(self) -> None:
         self.assertEqual(
             tuple(item.component_id for item in COMPONENT_REGISTRY),
@@ -125,6 +130,31 @@ class ComponentManagerTests(unittest.TestCase):
             )
             (version_dir / "metadata.json").write_text(
                 json.dumps(pointer), encoding="utf-8"
+            )
+            from tests.component_authority import synthetic_catalogue
+
+            notices = {
+                name: hashlib.sha256(b"notice").hexdigest()
+                for name in ("LICENSE", "THIRD_PARTY_LICENSES.txt")
+            }
+            (version_dir / "metadata.json").write_text(
+                json.dumps({**pointer, "notices": notices}), encoding="utf-8"
+            )
+            for name in notices:
+                (version_dir / name).write_bytes(b"notice")
+            synthetic_catalogue(
+                self,
+                [
+                    ("yt-dlp", "2026.08.19", {"yt-dlp.exe": b"bundled"}),
+                    (
+                        "yt-dlp",
+                        "2026.09.01",
+                        {
+                            "yt-dlp.exe": b"managed",
+                            **{name: b"notice" for name in notices},
+                        },
+                    ),
+                ],
             )
             manager = ComponentManager(base_dir=base)
             with patch(

@@ -95,7 +95,10 @@ class LaboratoryWindow(QMainWindow):
         if not self._shown:
             self._shown = True
             self.artwork.start()
-            self.ready.emit()
+            self._announce_ready()
+
+    def _announce_ready(self):
+        self.ready.emit()
 
     def _show_previews(self):
         if self._closing:
@@ -235,7 +238,7 @@ class LaboratoryWindow(QMainWindow):
                 detail = event.result if event.state == "error" else STATES[event.state]
                 self.statusBar().showMessage(f"{event.label} — {detail}")
         if self._closing:
-            if self.tasks.stopped and not self.artwork.reader.isRunning():
+            if self.workers_closed():
                 self.close()
         elif not self._active:
             self._poller.stop()
@@ -250,9 +253,16 @@ class LaboratoryWindow(QMainWindow):
             self.artwork.close()
             self.tasks.begin_close()
 
+    def workers_closed(self):
+        return self.tasks.stopped and not self.artwork.reader.isRunning()
+
+    def wait_closed(self):
+        self.tasks.wait_closed()
+        self.artwork.reader.wait()
+
     def closeEvent(self, event):
         self.prepare_shutdown()
-        if not self.tasks.stopped or self.artwork.reader.isRunning():
+        if not self.workers_closed():
             self.centralWidget().setEnabled(False)
             self.statusBar().showMessage("Encerrando as tarefas…")
             self._poller.start()
