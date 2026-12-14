@@ -69,7 +69,11 @@ class LocalFileClassificationTests(unittest.TestCase):
         )
         self.assertIs(classify_local_file("LEGADO.DOC"), LocalFileCategory.DOCUMENT)
         self.assertIs(classify_local_file("TEXTO.TxT"), LocalFileCategory.DOCUMENT)
-        self.assertIsNone(classify_local_file("nao-suportado.rtf"))
+        for suffix in ("rTf", "XLSX", "ODp", "PPTX", "ods"):
+            self.assertIs(
+                classify_local_file("aula." + suffix), LocalFileCategory.DOCUMENT
+            )
+        self.assertIsNone(classify_local_file("nao-suportado.xls"))
         self.assertIsNone(classify_local_file("programa.exe"))
         self.assertIsNone(classify_local_file("sem-extensao"))
 

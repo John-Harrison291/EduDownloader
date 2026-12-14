@@ -30,7 +30,7 @@ def _office_status(profile, cancel):
     return (
         "LibreOffice identificado. A integridade é verificada a cada conversão."
         if check.component
-        else "DOCX e ODT precisam de configuração. A conversão de TXT está disponível."
+        else "Configure o LibreOffice para os demais formatos. A conversão de TXT está disponível."
     )
 
 
@@ -118,15 +118,18 @@ class ToolsWorkspace:
         self.office = self.pool.submit(_office_status, self.profile, self.stop_office)
         self.activate()
 
-    def preview(self, page):
-        route = page.route
-        if self.closing:
-            return
+    def stop_preview(self, route):
         self.requests.discard(route)
         self.pending_previews.discard(route)
         self.pending_analysis.discard(route)
         if self.services:
             self.services.invalidate(route)
+
+    def preview(self, page):
+        route = page.route
+        if self.closing:
+            return
+        self.stop_preview(route)
         if page.paths:
             if route != "documents_pdf" and page.isVisible():
                 self.interrupt_office_preview()
@@ -267,7 +270,8 @@ class ToolsWorkspace:
                         "erro", "O resultado está indisponível ou foi alterado."
                     )
         if not (
-            self.pending_previews
+            self.requests
+            or self.pending_previews
             or self.pending_analysis
             or self.preference_write
             or self.openings
@@ -378,7 +382,9 @@ class ToolsWorkspace:
                     lines = []
                     if value.large:
                         lines.append(
-                            f"A exportação criará {len(value.outputs)} imagens."
+                            f"O painel ocupará {value.sheets} folhas. Confirme antes de criar."
+                            if route == "poster"
+                            else f"A exportação criará {len(value.outputs)} imagens."
                         )
                     if value.existing:
                         names = ", ".join(path.name for path, _ in value.existing[:4])
@@ -392,6 +398,9 @@ class ToolsWorkspace:
                 else:
                     self.proceed(page)
             else:
+                if not value.outputs:
+                    self.finish(page, "primaria", value.message)
+                    continue
                 page.result = value
                 single = len(value.outputs) == 1
                 page.open_file.setVisible(single)

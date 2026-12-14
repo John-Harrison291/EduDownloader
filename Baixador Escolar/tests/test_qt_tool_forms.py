@@ -245,8 +245,9 @@ class QtToolFormTests(unittest.TestCase):
         self.wait(lambda: "pixelada" in page.preview_info.text())
         self.assertIn("DPI", page.preview_info.text())
 
-    def test_teclado_dos_oito_cartoes_sem_repetir_acionamento(self):
+    def test_teclado_dos_dez_cartoes_sem_repetir_acionamento(self):
         catalog = self.visit("tools")
+        self.assertEqual(len(catalog.buttons), 10)
         for route, button in catalog.buttons.items():
             for key in (Qt.Key.Key_Enter, Qt.Key.Key_Return, Qt.Key.Key_Space):
                 spy = Mock()
@@ -277,7 +278,8 @@ class QtToolFormTests(unittest.TestCase):
         fields = [
             page.choose,
             *(page.controls[key] for key in choices),
-            page.crop_marks,
+            page.poster.fit,
+            page.poster.toggle,
             page.name,
             page.folder,
         ]
@@ -293,6 +295,12 @@ class QtToolFormTests(unittest.TestCase):
             self.assertGreaterEqual(
                 fields[i - 1].mapTo(page.viewport(), QPoint()).y(), 0
             )
+
+        page.poster.toggle.click()
+        page.poster.toggle.setFocus()
+        QTest.keyClick(page.poster.toggle, Qt.Key.Key_Tab)
+        self.assertIs(QApplication.focusWidget(), page.crop_marks)
+        self.assertTrue(page.crop_marks.isVisible())
 
     def test_orientacoes_word_indicam_revisao_e_incerteza(self):
         result = Mock(

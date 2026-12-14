@@ -45,10 +45,10 @@ PDF_PREFERENCE_CHOICES = {
     "images_per_page": ("1 por página", "2 por página", "4 por página"),
     "pdf_images_format": ("PNG", "JPG"),
     "pdf_images_quality": ("Padrão", "Alta"),
-    "poster_paper": ("A4", "Carta"),
+    "poster_paper": ("A4", "Carta", "A3", "A5", "Ofício (216 × 330 mm)"),
     "poster_orientation": ("Automática", "Retrato", "Paisagem"),
-    "poster_grid": ("2 × 2", "3 × 3", "4 × 4"),
-    "poster_overlap": ("Pequena", "Nenhuma"),
+    "poster_grid": ("2 × 2", "3 × 3", "4 × 4", "Personalizada", "Em centímetros"),
+    "poster_overlap": ("Pequena", "Nenhuma", "Em milímetros"),
 }
 
 

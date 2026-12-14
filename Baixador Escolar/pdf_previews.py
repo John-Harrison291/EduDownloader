@@ -35,6 +35,12 @@ class PreviewError(ValueError):
     pass
 
 
+class PreviewImageTooLarge(PreviewError):
+    def __init__(self, size):
+        super().__init__("Imagem grande demais para a prévia. Use uma cópia menor.")
+        self.size = size
+
+
 class PreviewCancelled(Exception):
     pass
 
@@ -182,9 +188,7 @@ class PageRenderer:
                         ),
                     )
                     if source.width * source.height > MAX_DECODE_PIXELS:
-                        raise PreviewError(
-                            "Imagem grande demais para a prévia. Use uma cópia menor."
-                        )
+                        raise PreviewImageTooLarge(size)
                     source.thumbnail(bounds, Image.Resampling.LANCZOS)
                     oriented = ImageOps.exif_transpose(source)
                     try:
@@ -390,7 +394,8 @@ def public_preview_error(error):
 class PreviewWorker:
     """One worker for every PDF view, one latest pending/result slot per owner."""
 
-    def __init__(self, renderer=None):
+    def __init__(self, renderer=None, *, owners=8):
+        self.owners = owners
         self.renderer = renderer or PageRenderer()
         self.condition = Condition()
         self.pending = OrderedDict()
@@ -404,7 +409,7 @@ class PreviewWorker:
             if self.closed:
                 return
             self._invalidate(owner)
-            if owner not in self.tokens and len(self.tokens) >= 8:
+            if owner not in self.tokens and len(self.tokens) >= self.owners:
                 self._invalidate(next(iter(self.tokens)))
             token = Event()
             self.tokens[owner] = token

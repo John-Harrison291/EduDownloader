@@ -486,7 +486,7 @@ class PosterServiceTests(unittest.TestCase):
 
     def test_render_failure_mid_operation_preserves_existing_output(self) -> None:
         self.output.write_bytes(b"resultado anterior")
-        original = poster_tools._render_poster_page
+        original = poster_tools._append_sheet
         calls = 0
 
         def fail_on_second(*args: object, **kwargs: object) -> Image.Image:
@@ -497,31 +497,23 @@ class PosterServiceTests(unittest.TestCase):
             return original(*args, **kwargs)  # type: ignore[arg-type]
 
         with (
-            patch("poster_tools._render_poster_page", side_effect=fail_on_second),
+            patch("poster_tools._append_sheet", side_effect=fail_on_second),
             self.assertRaisesRegex(PosterToolsError, "Não foi possível criar"),
         ):
             self.service.create(self.request(overwrite=True))
         self.assertEqual(self.output.read_bytes(), b"resultado anterior")
         self.assertEqual(tuple(self.root.glob(".*.tmp.pdf")), ())
 
-    def test_pages_are_closed_before_the_next_page_is_rendered(self) -> None:
-        original = poster_tools._render_poster_page
-        rendered: list[Image.Image] = []
-
-        def observed(*args: object, **kwargs: object) -> Image.Image:
-            if rendered:
-                with self.assertRaises(ValueError):
-                    rendered[-1].getpixel((0, 0))
-            page = original(*args, **kwargs)  # type: ignore[arg-type]
-            rendered.append(page)
-            return page
-
-        with patch("poster_tools._render_poster_page", side_effect=observed):
+    def test_sheets_share_one_image_without_allocating_page_rasters(self):
+        with patch("poster_tools._render_poster_page", side_effect=AssertionError):
             self.service.create(self.request())
-        self.assertEqual(len(rendered), 4)
-        for page in rendered:
-            with self.assertRaises(ValueError):
-                page.getpixel((0, 0))
+        with PdfReader(self.output) as reader:
+            self.assertEqual(len(reader.pages), 4)
+            ids = [
+                page["/Resources"]["/XObject"].raw_get("/Arte").idnum
+                for page in reader.pages
+            ]
+            self.assertEqual(len(set(ids)), 1)
 
     def test_rejects_relative_unc_unsupported_and_invalid_images(self) -> None:
         cases = (

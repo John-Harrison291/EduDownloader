@@ -60,6 +60,12 @@ def require_offline_document(path, cancel):
                 for part in name.split("/")
             ) or name.endswith("vbaproject.bin"):
                 raise ValueError("Documento com conteúdo ativo")
+            if (
+                name.endswith((".bin", ".vml", ".htm", ".html", ".svg", ".xhtml"))
+                or "connections.xml" in name
+                or "querytables/" in name
+            ):
+                raise ValueError("Parte ativa ou externa")
             if not name.endswith((".xml", ".rels")):
                 continue
             xml_bytes += info.file_size
@@ -77,14 +83,44 @@ def require_offline_document(path, cancel):
                     "script",
                     "event-listener",
                     "include",
+                    "dde-link",
+                    "dde-links",
+                    "ddelink",
+                    "webquery",
+                    "connection",
+                    "externalreference",
+                    "externaldata",
+                    "table-source",
+                    "cell-range-source",
+                    "applet",
+                    "floating-frame",
+                    "data-pilot-table",
+                    "script-link",
+                    "event-listeners",
                 }:
                     raise ValueError("Documento com conteúdo ativo")
+                if tag in {
+                    "f",
+                    "definedname",
+                    "formula",
+                    "formula1",
+                    "formula2",
+                    "calculatedcolumnformula",
+                }:
+                    _check_formula(element.text or "")
                 if tag == "instrtext":
                     instructions.append(element.text or "")
                 for attribute, value in element.attrib.items():
                     local = attribute.rsplit("}", 1)[-1].casefold()
                     if local == "targetmode" and value.casefold() != "internal":
                         raise ValueError("Documento com vínculo externo")
+                    if local in ("formula", "expression", "condition"):
+                        _check_formula(value)
+                    if local == "contenttype" and any(
+                        t in value.casefold()
+                        for t in ("macroenabled", "vbaproject", "activex")
+                    ):
+                        raise ValueError("Conteúdo ativo")
                     if local == "base":
                         raise ValueError("Base de endereços externa")
                     if local == "instr":
@@ -96,6 +132,37 @@ def require_offline_document(path, cancel):
                 _EXTERNAL_FIELDS.search(instruction) for instruction in instructions
             ):
                 raise ValueError("Documento com campo externo")
+
+
+def _check_formula(value):
+    # Somente funções aritméticas comuns e referências internas.
+    if len(value) > 8192:
+        raise WordLimit
+    # Normaliza só referências locais. Caminhos, URLs e outros usos de aspas
+    # ou colchetes continuam sujeitos à recusa abaixo.
+    value = re.sub(r"'[\w .-]{1,31}'!", "Aba!", value)
+    value = re.sub(
+        r"\[\.\$?[A-Za-z]{1,3}\$?\d{1,7}(?::\.\$?[A-Za-z]{1,3}\$?\d{1,7})?\]",
+        "A1",
+        value,
+    )
+    if re.search(
+        r"(?i)(?:[\\|#@'\"\[\]]|://|file:|dde|webservice|hyperlink|external|script:)",
+        value,
+    ):
+        raise ValueError("Fórmula externa ou incompatível")
+    for fn in re.findall(r"(?<![\w.])([\w.]+)\s*\(", value):
+        if fn.upper() not in {
+            "SUM",
+            "MIN",
+            "MAX",
+            "AVERAGE",
+            "COUNT",
+            "ROUND",
+            "IF",
+            "ABS",
+        }:
+            raise ValueError("Função incompatível")
 
 
 def _require_package_target(part, value, names):

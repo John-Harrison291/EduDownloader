@@ -1,6 +1,7 @@
 """Contratos locais de arquivos usados pela biblioteca Qt."""
 
 from pathlib import Path
+from .tools_config import TOOLS
 from paths import ComponentRoots
 
 from local_files import (
@@ -40,30 +41,15 @@ FILE_ICONS = {
     LocalFileCategory.VIDEO: "video",
     LocalFileCategory.AUDIO: "audio",
 }
-ROUTE_LABELS = {
-    "pdf_word": "PDF para Word",
-    "merge": "Juntar PDFs",
-    "extract": "Extrair páginas",
-    "pdf_images": "PDF para imagens",
-    "documents_pdf": "Documentos para PDF",
-    "images_pdf": "Imagens para PDF",
-    "poster": "Criar pôster ou painel",
-    "audio": "Extrair áudio de vídeo",
-}
+ROUTE_LABELS = {route: tool.title for route, tool in TOOLS.items()}
 
 
 def compatible_tools(entry):
-    if entry.category == LocalFileCategory.DOCUMENT:
-        return (
-            ("documents_pdf",)
-            if entry.suffix.lower() in (".docx", ".odt", ".txt")
-            else ()
-        )
-    return {
-        LocalFileCategory.PDF: ("pdf_word", "merge", "extract", "pdf_images"),
-        LocalFileCategory.IMAGE: ("images_pdf", "poster"),
-        LocalFileCategory.VIDEO: ("audio",),
-    }.get(entry.category, ())
+    return tuple(
+        route
+        for route, tool in TOOLS.items()
+        if entry.suffix.casefold() in tool.suffixes
+    )
 
 
 def size_text(entry):

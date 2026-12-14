@@ -11,7 +11,7 @@ O roadmap acompanha o produto único e gratuito para Windows x64. O proprietári
 | GOAL 05 — Implementação incremental das novas telas e substituição da interface legada | Conclusão aprovada pelo proprietário. As 17 interfaces usam Qt Widgets. DOCX, ODT, prévia Office e OCR em português passaram pela homologação com os componentes reais. [Campanha da candidata](Baixador%20Escolar/docs/GOAL_05_CANDIDATA_QT.md) · [Composição definitiva](Baixador%20Escolar/docs/GOAL_05_9_CONCLUSAO.md). |
 | GOAL 06 — Homologação visual, acessibilidade e desempenho | Concluído com aprovação do proprietário. Prévias maiores nas ferramentas, seletores liberados após carregar as preferências, paginação mais rápida e texto Office antecipado. [Resultados e validação final](META_GOAL_06_RESULTADOS.md) · [Comparação sequencial e limites](META_GOAL_06_COMPLEMENTO.md). |
 | GOAL 07 — Conversor avançado de PDF para Word | Concluído com aprovação do proprietário, inclusive o refinamento de edição. Modo único, automático, gratuito e offline. [Resultados e validação final](META_GOAL_07_RESULTADOS.md) · [Refinamento e limites](META_GOAL_07_REFINAMENTO.md). |
-| GOAL 08 — Investigação de novas funcionalidades | Planejado. Investigar utilidade, custo, privacidade e viabilidade. |
+| GOAL 08 — Expansão das ferramentas educacionais | Concluído com aprovação do proprietário. Dez ferramentas, com pôster por medidas, organização visual, compressão sem perdas e mais formatos de documentos. [Resultados e validação final](META_GOAL_08_RESULTADOS.md) · [Investigação de compressão](META_GOAL_08_COMPRESSAO.md). |
 | GOAL 09 — Segurança e conformidade | Planejado. Revisar as fronteiras de segurança, dependências, integridade e redistribuição. |
 | GOAL 10 — Instalador e distribuição | Planejado. Validar a composição Qt, o pacote portátil e a compatibilidade da instalação. |
 | GOAL 11 — Homologação final | Planejado. Reunir evidências de uso, regressão, distribuição e compatibilidade para aceite. |
@@ -46,7 +46,7 @@ O proprietário aprovou a identidade visual, o uso do espaço nas ferramentas e 
 - **Build, segurança e conformidade.** Resolver a ausência de `setuptools==84.0.0` no ambiente de build avaliado, comprovar os wheels offline e tratar caminhos de depuração dos binários de laboratório. O GOAL 09 mantém a revisão de segurança, proveniência, licenças e direitos de redistribuição de gráficos, fontes, Qt e demais componentes.
 - **Distribuição.** Os GOALs 10 a 12 mantêm a validação da atualização online, do portátil, do instalador, do ciclo de instalação, atualização e desinstalação e da homologação final antes de uma nova publicação. A release 3.0.0 permanece a versão publicada.
 
-A geração de PDF pesquisável e selecionável a partir de TXT é uma melhoria funcional própria. A versão da futura distribuição será definida na etapa apropriada. Subdivisões, mudanças de escopo e início de novos GOALs dependem de aprovação.
+A versão da futura distribuição será definida na etapa apropriada. Subdivisões, mudanças de escopo e início de novos GOALs dependem de aprovação.
 
 ## GOAL 07 concluído em 14 de dezembro de 2026
 
@@ -60,4 +60,19 @@ Na amostra de seis páginas, o LibreOffice manteve 22 questões, 88 alternativas
 - Rótulos incorporados a figuras e textos de artes podem permanecer como imagem. Equações complexas, documentos com mais camadas, tabelas irregulares e digitalizações degradadas ainda exigem revisão.
 - Continuam abertas a inicialização fria do PDFium e as [pendências anteriores](#pendências-preservadas) de desempenho, acessibilidade, segurança, conformidade e distribuição. A publicação do código-fonte preserva a release 3.0.0, a versão e a licença.
 
-O GOAL 08 permanece planejado e não foi iniciado.
+## GOAL 08 concluído em 14 de dezembro de 2026
+
+O proprietário aprovou os quatro recursos e a investigação complementar. O catálogo passou de oito para dez ferramentas. O processamento dos materiais continua gratuito, local e sem telemetria. PDF para Word conserva o modo único.
+
+- **Criar pôster ou painel 2.0** recebe imagens ou páginas de PDF, admite grades personalizadas e medidas físicas e compartilha recursos entre as folhas.
+- **Organizar PDF** permite combinar páginas visualmente, reordenar, girar, duplicar e excluir. Juntar PDFs e Extrair páginas continuam disponíveis.
+- **Comprimir PDF** executa uma única tentativa sem perdas e evita publicar cópias com economia insuficiente. A [avaliação de PDFs já comprimidos](META_GOAL_08_COMPRESSAO.md) sustentou a decisão de manter os ensaios com perdas fora da aplicação.
+- **Documentos para PDF** converte TXT em PDF com texto selecionável e pesquisável. O suporte homologado com LibreOffice 26.8.3.1 abrange DOCX, ODT, RTF simples, PPTX, ODP, XLSX e ODS. DOC, PPT e XLS continuam indisponíveis.
+
+Os [resultados do GOAL 08](META_GOAL_08_RESULTADOS.md) registram a validação, os limites e o inventário. As campanhas de [materiais](Baixador%20Escolar/tests/goal08_campaign.py) e [compressão](Baixador%20Escolar/tests/goal08_compression_campaign.py) permitem repetir os ensaios locais. As evidências e os documentos escolares permanecem privados.
+
+### Pendências após o GOAL 08
+
+- Conferir pôsteres impressos, uso com professores, edição no Microsoft Word, Narrador, alto contraste e DPI físico elevado.
+- Acompanhar a inicialização fria do PDFium e o custo da verificação integral do LibreOffice. Permanecem os limites estruturais dos PDFs e documentos Office e a baixa economia em alguns PDFs otimizados.
+- Preservar as [pendências de compilação e distribuição](#pendências-preservadas), incluindo proveniência, direitos de redistribuição, assinatura digital, portátil, instalador e atualização online. A versão, a licença e os sete ativos da release 3.0.0 permanecem inalterados.

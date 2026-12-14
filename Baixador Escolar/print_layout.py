@@ -16,8 +16,9 @@ SUPPORTED_IMAGES_PER_PAGE: Final = frozenset({1, 2, 4})
 MAX_CONVERSION_IMAGE_PIXELS: Final = 80_000_000
 PDF_EXPORT_PAGE_WARNING_THRESHOLD: Final = 100
 MAX_PDF_EXPORT_PAGES: Final = 500
-MAX_POSTER_GRID_DIMENSION: Final = 4
-MAX_POSTER_PAGES: Final = 16
+MAX_POSTER_GRID_DIMENSION: Final = 32
+MAX_POSTER_PAGES: Final = 200
+MAX_PANEL_MM: Final = 6000
 MAX_PDF_PAGE_POINTS: Final = 14_400.0
 PPI_LOW_THRESHOLD: Final = 100.0
 PPI_VERY_LOW_THRESHOLD: Final = 72.0
@@ -106,6 +107,9 @@ class EffectivePpi:
 class PaperSize(Enum):
     """Papéis suportados pelo contrato físico inicial."""
 
+    A3 = (millimetres_to_points(297), millimetres_to_points(420))
+    A5 = (millimetres_to_points(148), millimetres_to_points(210))
+    OFICIO = (millimetres_to_points(216), millimetres_to_points(330))
     A4 = (millimetres_to_points(210.0), millimetres_to_points(297.0))
     LETTER = (8.5 * POINTS_PER_INCH, 11.0 * POINTS_PER_INCH)
 
@@ -146,7 +150,7 @@ class PdfImageQuality(Enum):
 
 
 class PosterGrid(Enum):
-    """Grades de pôster aceitas, sem dimensões arbitrárias."""
+    """Atalhos tradicionais, mantidos para os perfis existentes."""
 
     TWO_BY_TWO = (2, 2)
     THREE_BY_THREE = (3, 3)
@@ -163,6 +167,37 @@ class PosterGrid(Enum):
     @property
     def page_count(self) -> int:
         return self.rows * self.columns
+
+
+@dataclass(frozen=True, slots=True)
+class CustomGrid:
+    columns: int
+    rows: int
+
+    def __post_init__(self):
+        for axis in (self.columns, self.rows):
+            _require_positive_integer(axis, "quantidade de folhas")
+            if axis > MAX_POSTER_GRID_DIMENSION:
+                raise PrintLayoutError("Use até 32 folhas por direção.")
+        if self.page_count > MAX_POSTER_PAGES:
+            raise PrintLayoutError("Reduza o painel para até 200 folhas.")
+
+    @property
+    def page_count(self):
+        return self.rows * self.columns
+
+
+@dataclass(frozen=True, slots=True)
+class Measure:
+    millimetres: float
+
+    def __post_init__(self):
+        if self.points > millimetres_to_points(50):
+            raise PrintLayoutError("Use uma medida entre 0 e 50 mm.")
+
+    @property
+    def points(self):
+        return millimetres_to_points(self.millimetres)
 
 
 class OverlapPreset(Enum):
@@ -202,22 +237,42 @@ class ImagePageLayout:
 
 @dataclass(frozen=True, slots=True)
 class PosterLayout:
-    """Configuração imutável para o futuro motor de pôster."""
+    """Configuração física do pôster. Os deslocamentos são frações do mosaico."""
 
     paper: PaperSize = PaperSize.A4
     orientation: Orientation = Orientation.AUTO
-    margin: MarginPreset = MarginPreset.NORMAL
-    grid: PosterGrid = PosterGrid.TWO_BY_TWO
-    overlap: OverlapPreset = OverlapPreset.SMALL
+    margin: MarginPreset | Measure = MarginPreset.NORMAL
+    grid: PosterGrid | CustomGrid = PosterGrid.TWO_BY_TWO
+    overlap: OverlapPreset | Measure = OverlapPreset.SMALL
     show_crop_marks: bool = False
+    numbered: bool = False
+    fit: str = "contain"
+    zoom: float = 1.0
+    offset_x: float = 0
+    offset_y: float = 0
+    target: Size | None = None
 
     def __post_init__(self) -> None:
         _require_enum(self.paper, PaperSize, "papel")
         _require_enum(self.orientation, Orientation, "orientação")
-        _require_enum(self.margin, MarginPreset, "margem")
-        _require_enum(self.grid, PosterGrid, "grid")
-        _require_enum(self.overlap, OverlapPreset, "sobreposição")
-        if not isinstance(self.show_crop_marks, bool):
+        _require_enum(self.margin, (MarginPreset, Measure), "margem")
+        _require_enum(self.grid, (PosterGrid, CustomGrid), "grade")
+        _require_enum(self.overlap, (OverlapPreset, Measure), "sobreposição")
+        if self.fit not in ("contain", "cover", "stretch") or not 0.1 <= self.zoom <= 5:
+            raise PrintLayoutError("Ajuste de imagem inválido.")
+        if not all(-3 <= v <= 3 for v in (self.offset_x, self.offset_y)):
+            raise PrintLayoutError("Posição inválida.")
+        if self.target is not None and not isinstance(self.target, Size):
+            raise PrintLayoutError("Tamanho do painel inválido.")
+        if (
+            self.show_crop_marks or self.numbered
+        ) and self.margin.points < millimetres_to_points(5):
+            raise PrintLayoutError(
+                "Use margem de pelo menos 5 mm para marcas e números."
+            )
+        if not isinstance(self.numbered, bool) or not isinstance(
+            self.show_crop_marks, bool
+        ):
             raise PrintLayoutError("A configuração de marcas de corte é inválida.")
 
 
@@ -243,7 +298,7 @@ def page_content_rect(
 ) -> Rect:
     """Calcula a área útil simétrica de uma página em PDF points."""
 
-    _require_enum(margin, MarginPreset, "margem")
+    _require_enum(margin, (MarginPreset, Measure), "margem")
     page = page_dimensions(paper, orientation)
     width = page.width - 2 * margin.points
     height = page.height - 2 * margin.points
@@ -437,12 +492,16 @@ def poster_panel_size(
 ) -> Size:
     """Calcula o painel físico descontando overlap somente entre folhas."""
 
-    _require_enum(grid, PosterGrid, "grid")
-    _require_enum(overlap, OverlapPreset, "sobreposição")
+    _require_enum(grid, (PosterGrid, CustomGrid), "grid")
+    _require_enum(overlap, (OverlapPreset, Measure), "sobreposição")
     content = page_content_rect(paper, orientation, margin)
+    if overlap.points >= min(content.width, content.height) / 2:
+        raise PrintLayoutError(
+            "Use sobreposição menor que metade da área útil da folha."
+        )
     width = content.width * grid.columns - overlap.points * (grid.columns - 1)
     height = content.height * grid.rows - overlap.points * (grid.rows - 1)
-    if width <= 0 or height <= 0:
+    if min(width, height) <= 0:
         raise PrintLayoutError("A sobreposição não deixa um painel positivo.")
     return Size(width, height)
 
@@ -457,6 +516,7 @@ def choose_poster_orientation(
     if layout.orientation is not Orientation.AUTO:
         return layout.orientation
     image = _coerce_size(image_size)
+    # Grades retangulares também usam o aproveitamento do mosaico inteiro.
     portrait_score = _poster_score(image, layout, Orientation.PORTRAIT)
     landscape_score = _poster_score(image, layout, Orientation.LANDSCAPE)
     if landscape_score > portrait_score + 1e-12:
@@ -501,7 +561,7 @@ def classify_ppi(value: float) -> PpiQuality:
 def poster_page_position(grid: PosterGrid, page_index: int) -> tuple[int, int]:
     """Converte índice zero-based em linha/coluna, em ordem de leitura."""
 
-    _require_enum(grid, PosterGrid, "grid")
+    _require_enum(grid, (PosterGrid, CustomGrid), "grid")
     _require_non_negative_integer(page_index, "índice da página")
     if page_index >= grid.page_count:
         raise PrintLayoutError("O índice da página está fora do grid.")
@@ -511,7 +571,7 @@ def poster_page_position(grid: PosterGrid, page_index: int) -> tuple[int, int]:
 def poster_page_index(grid: PosterGrid, row: int, column: int) -> int:
     """Converte linha/coluna zero-based no índice em ordem de leitura."""
 
-    _require_enum(grid, PosterGrid, "grid")
+    _require_enum(grid, (PosterGrid, CustomGrid), "grid")
     _require_non_negative_integer(row, "linha")
     _require_non_negative_integer(column, "coluna")
     if row >= grid.rows or column >= grid.columns:

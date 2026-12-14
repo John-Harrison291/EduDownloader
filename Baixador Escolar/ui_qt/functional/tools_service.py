@@ -6,7 +6,8 @@ from concurrent.futures import CancelledError
 from functools import cached_property, lru_cache
 from pathlib import Path
 from paths import ComponentRoots
-from PIL import Image, ImageDraw
+from PIL import Image
+from .tools_config import TOOLS
 
 from documents_tools import (
     DocumentConversionRequest,
@@ -15,7 +16,7 @@ from documents_tools import (
     DocumentsConversionService,
 )
 from file_preview import FilePreviewService
-from file_publication import file_identity
+from file_publication import file_identity, content_stamp
 from image_preparation import ImagePreparationReader, PRINT_WARNING_PPI
 from local_files import (
     LocalFileEntry,
@@ -34,15 +35,22 @@ from pdf_previews import (
     PreviewBundle,
     PreviewSpec,
     PreviewWorker,
+    PreviewCancelled,
+    PreviewImageTooLarge,
     Raster,
     checkpoint,
     fingerprint,
+    preview_dpi,
 )
 from pdf_results import result_identity
 from pdf_tools import (
     PdfOperationCancelled,
     PdfToolsError,
     PdfToolsService,
+    Sheet,
+    MAX_EDIT_FILES,
+    MAX_EDIT_PAGES,
+    MAX_EDIT_BYTES,
     parse_page_selection,
 )
 from poster_tools import (
@@ -51,6 +59,8 @@ from poster_tools import (
     PosterService,
     PosterToolsError,
     plan_poster,
+    poster_pdf_size,
+    _render_poster_page,
 )
 from print_layout import (
     ImagePageLayout,
@@ -60,8 +70,13 @@ from print_layout import (
     PaperSize,
     PdfImageQuality,
     PosterGrid,
+    CustomGrid,
+    Measure,
+    Size,
+    millimetres_to_points,
     PosterLayout,
     PpiQuality,
+    validate_conversion_image_dimensions,
     PrintLayoutError,
     pdf_export_requires_warning,
 )
@@ -99,7 +114,13 @@ def file_entry(path):
 
 def page_layout(route, options):
     prefix = "images" if route == "images_pdf" else "poster"
-    paper = PaperSize.A4 if options[prefix + "_paper"] == "A4" else PaperSize.LETTER
+    paper = {
+        "A4": PaperSize.A4,
+        "A3": PaperSize.A3,
+        "A5": PaperSize.A5,
+        "Carta": PaperSize.LETTER,
+        "Ofício (216 × 330 mm)": PaperSize.OFICIO,
+    }[options[prefix + "_paper"]]
     direction = {
         "Automática": Orientation.AUTO,
         "Retrato": Orientation.PORTRAIT,
@@ -117,15 +138,35 @@ def page_layout(route, options):
             margins[options["images_margin"]],
             int(options["images_per_page"][0]),
         )
-    rows = int(options["poster_grid"][0])
+    choice = options["poster_grid"]
+    target = None
+    grid = PosterGrid.TWO_BY_TWO
+    if choice == "Personalizada":
+        grid = CustomGrid(options["columns"], options["rows"])
+    elif choice == "Em centímetros":
+        target = Size(
+            millimetres_to_points(options["width"] * 10),
+            millimetres_to_points(options["height"] * 10),
+        )
+    else:
+        n = int(choice[0])
+        grid = PosterGrid((n, n))
+    overlap = {"Pequena": OverlapPreset.SMALL, "Nenhuma": OverlapPreset.NONE}.get(
+        options["poster_overlap"], Measure(options.get("mm", 5))
+    )
     return PosterLayout(
         paper,
         direction,
-        grid=PosterGrid((rows, rows)),
-        overlap=OverlapPreset.SMALL
-        if options["poster_overlap"] == "Pequena"
-        else OverlapPreset.NONE,
+        margin=Measure(options.get("margin", 15)),
+        grid=grid,
+        overlap=overlap,
         show_crop_marks=options["poster_crop_marks"],
+        numbered=options.get("numbered", False),
+        target=target,
+        fit=options.get("fit", "contain"),
+        zoom=options.get("zoom", 1),
+        offset_x=options.get("offset_x", 0),
+        offset_y=options.get("offset_y", 0),
     )
 
 
@@ -136,6 +177,7 @@ class Plan:
     large: bool
     sources: tuple
     directory: tuple
+    sheets: int = 0
 
 
 @dataclass(frozen=True)
@@ -152,6 +194,31 @@ class Result:
 @dataclass(frozen=True)
 class PosterPreview(PreviewBundle):
     overview: Raster | None = None
+    plan: object = None
+    ratio: float = 1
+    source_count: int = 1
+    stamp: tuple = ()
+
+
+@dataclass(frozen=True)
+class OrganizationPreview(PreviewBundle):
+    sources: tuple = ()
+    sheets: tuple = ()
+
+
+def verify_source(source):
+    with guarded_path(source.path).open("rb") as file:
+        if content_stamp(file) != source.stamp:
+            raise ToolError(
+                "Um PDF mudou. Limpe a lista e adicione o arquivo novamente."
+            )
+
+
+def compression_message(result):
+    before, after = result.original_bytes, result.final_bytes
+    difference = before - after
+    details = f"Original {before:,} B · Final {after:,} B · Economia {difference:,} B ({difference * 100 / before:.1f}%)"
+    return details.replace(",", " ").replace(".", ",")
 
 
 class ToolRenderer(PageRenderer):
@@ -172,21 +239,38 @@ class ToolRenderer(PageRenderer):
     def bundle(self, spec, index, bounds, cancel=None):
         for source in spec.paths:
             guarded_path(source)
-        if spec.kind not in ("audio", "documents_pdf"):
-            bundle = super().bundle(spec, index, bounds, cancel)
-            if spec.kind == "poster" and bundle.main:
-                thumb, dimensions = self.image_thumbnail(spec.paths[0], bounds, cancel)
-                plan = plan_poster(dimensions, spec.layout)
-                overview = self._poster_overview(thumb, plan, index, bounds)
-                return PosterPreview(
-                    index, bundle.total, bundle.main, bundle.thumbs, overview=overview
+        if spec.kind == "organize":
+            try:
+                return self._organize(spec, cancel)
+            except (*PUBLIC_ERRORS, ToolError, OSError) as error:
+                message = (
+                    str(error)
+                    if not isinstance(error, OSError)
+                    else "Não foi possível acessar o PDF."
                 )
-            return bundle
+                return PreviewBundle(0, 0, None, error=message)
+        if spec.kind == "poster":
+            try:
+                return self._poster_bundle(spec, index, bounds, cancel)
+            except (*PUBLIC_ERRORS, ToolError) as error:
+                return PreviewBundle(index, 0, None, error=str(error))
+        if spec.kind not in ("audio", "documents_pdf"):
+            return super().bundle(spec, index, bounds, cancel)
         path = spec.paths[0]
         if spec.kind == "documents_pdf" and path.suffix.casefold() == ".txt":
             file_entry(path)
             return PreviewBundle(
                 0, 0, None, error="A prévia visual está indisponível para TXT."
+            )
+        if spec.kind == "documents_pdf" and path.suffix.lower() not in (
+            ".docx",
+            ".odt",
+        ):
+            return PreviewBundle(
+                0,
+                0,
+                None,
+                error="Prévia indisponível para este formato. Confira o resultado após converter.",
             )
         result = self.files.create_cancellable_preview(
             file_entry(path),
@@ -221,52 +305,142 @@ class ToolRenderer(PageRenderer):
             0, 0, None, error=result.text or result.message or "Prévia indisponível."
         )
 
-    @staticmethod
-    def _poster_overview(thumb, plan, selected, bounds):
-        panel, placement = plan.panel_size, plan.image_placement
-        scale = min(bounds[0] / panel.width, bounds[1] / panel.height)
+    def _organize(self, spec, cancel):
+        options = spec.layout
+        if options["batch"]:
+            cells = []
+            error = ""
+            for i, (source, index) in enumerate(options["batch"]):
+                checkpoint(cancel)
+                try:
+                    verify_source(source)
+                    image = self.render(
+                        PreviewSpec("pdf", (source.path,)), index, (188, 188), cancel
+                    )
+                    verify_source(source)
+                except PreviewCancelled:
+                    raise
+                except Exception:
+                    image = None
+                    error = (
+                        "Algumas miniaturas estão indisponíveis. Confira as origens."
+                    )
+                cells.append((i, image))
+            return PreviewBundle(0, len(cells), None, tuple(cells), error=error)
+        known = options["sources"]
+        added = []
+        used = sum(s.stamp[2] for s in known)
+        count = sum(s.count for s in known)
+        if len(spec.paths) > MAX_EDIT_FILES:
+            raise ToolError("Adicione até 64 PDFs.")
+        for path in spec.paths[len(known) :]:
+            checkpoint(cancel)
+            source = PdfToolsService().inspect_material(path, cancel)
+            used += source.stamp[2]
+            count += source.count
+            if used > MAX_EDIT_BYTES or count > MAX_EDIT_PAGES:
+                raise ToolError("Use até 5.000 páginas e 128 MB de PDFs no total.")
+            added.append(source)
+        sheets = tuple(Sheet(i, s, i) for s in added for i in range(s.count))
+        if len(sheets) + len(options["sheets"]) > MAX_EDIT_PAGES:
+            raise ToolError("Use até 5.000 páginas, incluindo cópias.")
+        return OrganizationPreview(0, count, None, sources=tuple(added), sheets=sheets)
 
-        def pixels(number):
-            return round(number * scale)
+    def _poster_bundle(self, spec, index, bounds, cancel):
+        path = spec.paths[0]
+        options = spec.layout
+        layout = page_layout("poster", options)
+        pdf = path.suffix.lower() == ".pdf"
+        stamp = fingerprint(path)
+        if pdf:
+            number = options["pdf_index"]
+            try:
+                dimensions, count = self._metadata(
+                    ("poster_pdf", stamp, number), lambda: poster_pdf_size(path, number)
+                )
+            except (PosterToolsError, PrintLayoutError) as error:
+                count = self._metadata(
+                    ("pdf", stamp), lambda: PdfToolsService().page_count(path)
+                )
+                if count > 10000:
+                    raise ToolError("Este PDF excede 10.000 páginas.") from error
+                return PosterPreview(
+                    index, 0, None, error=str(error), source_count=count
+                )
+            thumb = self.render(
+                PreviewSpec("pdf", (path,)), number, (1280, 1280), cancel
+            )
+        else:
+            try:
+                thumb, dimensions = self.image_thumbnail(path, (1280, 1280), cancel)
+            except PreviewImageTooLarge as error:
+                thumb, dimensions = None, error.size
+            validate_conversion_image_dimensions(dimensions.width, dimensions.height)
+            count = 1
+        checkpoint(cancel)
+        if fingerprint(path) != stamp:
+            raise ToolError("A origem mudou. Selecione o arquivo novamente.")
+        plan = plan_poster(dimensions, layout)
+        index = min(index, plan.page_count - 1)
+        tile = plan.tiles[index]
+        main = None
+        if thumb is not None:
+            with (
+                thumb.image() as source,
+                _render_poster_page(
+                    source,
+                    plan,
+                    tile,
+                    show_crop_marks=layout.show_crop_marks,
+                    render_dpi=preview_dpi(plan.page_size, bounds),
+                    numbered=layout.numbered,
+                ) as sheet,
+            ):
+                main = Raster(*sheet.size, sheet.tobytes(), plan.page_count)
 
-        size = max(1, pixels(panel.width)), max(1, pixels(panel.height))
-        with Image.new("RGB", size, "white") as image, thumb.image() as original:
-            fit = max(1, pixels(placement.width)), max(1, pixels(placement.height))
-            with original.resize(fit, Image.Resampling.LANCZOS) as artwork:
-                image.paste(artwork, (pixels(placement.x), pixels(placement.y)))
-            draw = ImageDraw.Draw(image)
-            for tile in plan.tiles:
-                rect = tile.panel_viewport
-                left, top = pixels(rect.x), pixels(rect.y)
-                right = min(image.width - 1, pixels(rect.x + rect.width))
-                bottom = min(image.height - 1, pixels(rect.y + rect.height))
-                active = tile.page_index == selected
-                color = "#246FA8" if active else "#536B82"
-                draw.rectangle(
-                    (left, top, right, bottom), outline=color, width=3 if active else 1
-                )
-                draw.rounded_rectangle(
-                    (left + 3, top + 3, left + 26, top + 23), 4, fill=color
-                )
-                draw.text(
-                    (left + 15, top + 13),
-                    str(tile.page_index + 1),
-                    fill="white",
-                    anchor="mm",
-                )
-            width_cm, height_cm = panel.width * 2.54 / 72, panel.height * 2.54 / 72
-            caption = f"{width_cm:.1f} × {height_cm:.1f} cm · {round(plan.effective_ppi.conservative)} DPI".replace(
+        def cm(box):
+            return f"{box.width * 2.54 / 72:.1f} × {box.height * 2.54 / 72:.1f} cm".replace(
                 ".", ","
             )
+
+        art = plan.image_placement
+        frame = plan.frame
+        visible = Size(
+            min(frame.x + frame.width, art.x + art.width) - max(frame.x, art.x),
+            min(frame.y + frame.height, art.y + art.height) - max(frame.y, art.y),
+        )
+        caption = (
+            f"{plan.page_count} {'folha' if plan.page_count == 1 else 'folhas'} · {plan.tiles[-1].column + 1} × {plan.tiles[-1].row + 1} · Mosaico {cm(plan.panel_size)}\n"
+            f"Folha {cm(plan.page_size)} · Área útil {cm(plan.content_rect)}\n"
+            f"Arte visível {cm(visible)} · Sobreposição {layout.overlap.points * 25.4 / 72:g} mm"
+        )
+        if not pdf:
             caption += (
-                "\n"
+                f"\n{round(plan.effective_ppi.conservative)} DPI efetivos · "
                 + {
-                    PpiQuality.OK: "Qualidade adequada para este tamanho.",
-                    PpiQuality.LOW: "A imagem pode perder definição neste tamanho.",
-                    PpiQuality.VERY_LOW: "A imagem pode ficar bastante pixelada neste tamanho.",
+                    PpiQuality.OK: "Resolução adequada.",
+                    PpiQuality.LOW: "Pode perder definição.",
+                    PpiQuality.VERY_LOW: "A imagem pode ficar pixelada.",
                 }[plan.effective_ppi.quality]
             )
-            return Raster(*image.size, image.tobytes(), caption=caption)
+        else:
+            caption += f"\nOrigem PDF · página {options['pdf_index'] + 1} de {count}"
+        if layout.margin.points == 0:
+            caption += "\nA impressão sem bordas depende da impressora."
+        return PosterPreview(
+            index,
+            plan.page_count,
+            main,
+            error=""
+            if thumb
+            else caption
+            + "\nImagem grande demais para a prévia. A exportação está disponível.",
+            overview=replace(thumb, caption=caption) if thumb else None,
+            plan=plan,
+            ratio=dimensions.width / dimensions.height,
+            source_count=count,
+            stamp=stamp,
+        )
 
 
 class ToolPreparationReader(ImagePreparationReader):
@@ -305,10 +479,12 @@ class ToolServices:
         self.pdf = PdfToolsService()
         roots = ComponentRoots.for_profile(profile)
         self.roots = roots
-        self.documents = DocumentsConversionService(component_base_dir=roots)
+        self.documents = DocumentsConversionService(
+            component_base_dir=roots, memory_limit=1024**3
+        )
         self.poster = PosterService()
         self.media = MediaToolsService(roots)
-        self.previews = PreviewWorker(ToolRenderer(profile))
+        self.previews = PreviewWorker(ToolRenderer(profile), owners=len(TOOLS))
         self.analysis = PreviewWorker(ToolPreparationReader())
 
     @cached_property
@@ -330,10 +506,17 @@ class ToolServices:
             "images_pdf": "images",
             "poster": "poster",
             "merge": "merge",
+            "organize": "organize",
             "audio": "audio",
             "documents_pdf": "documents_pdf",
         }.get(route, "pdf")
-        layout = page_layout(route, options) if kind in ("images", "poster") else None
+        layout = (
+            options
+            if kind in ("poster", "organize")
+            else page_layout(route, options)
+            if kind == "images"
+            else None
+        )
         spec = PreviewSpec(
             kind, paths, layout, options.get("poster_crop_marks", False), rotations
         )
@@ -383,6 +566,25 @@ class ToolServices:
             else:
                 paths = (output,)
                 large = False
+            if job.route == "organize":
+                for source in job.options["sources"]:
+                    verify_source(source)
+            sheets = 0
+            if job.route == "poster":
+                layout = page_layout(job.route, job.options)
+                path = job.paths[0]
+                stamp = fingerprint(path)
+                if (
+                    job.options.get("preview_stamp")
+                    and job.options["preview_stamp"] != stamp
+                ):
+                    raise ToolError("A origem mudou. Selecione o arquivo novamente.")
+                if path.suffix.lower() == ".pdf":
+                    size, _ = poster_pdf_size(path, job.options["pdf_index"])
+                else:
+                    size = ImagePreparationReader().size(path, stamp)
+                sheets = plan_poster(size, layout).page_count
+                large = sheets > 36
             existing = []
             for path in paths:
                 validate_local_output_path(guarded_path(path), inputs=job.paths)
@@ -394,7 +596,7 @@ class ToolServices:
                     existing.append((path, result_identity(path)))
             if directory_identity(parent) != parent_id:
                 raise ToolError("A pasta de destino mudou durante a preparação.")
-            return Plan(paths, tuple(existing), large, sources, parent_id)
+            return Plan(paths, tuple(existing), large, sources, parent_id, sheets)
         except PUBLIC_ERRORS as error:
             raise ToolError(str(error)) from error
 
@@ -414,6 +616,13 @@ class ToolServices:
                     else stage.results / job.output.name
                 )
                 raw = self._convert(replace(job, output=output), cancel, progress)
+                if job.route == "compress" and raw.output_path is None:
+                    return Result(
+                        (),
+                        (),
+                        "O PDF já está otimizado ou a redução foi pequena. Nenhum arquivo foi criado.\n"
+                        + compression_message(raw),
+                    )
                 produced = (
                     tuple(raw.output_paths) if directory_output else (raw.output_path,)
                 )
@@ -440,6 +649,8 @@ class ToolServices:
             if len(outputs) == 1
             else f"Concluído · {len(outputs)} imagens"
         )
+        if job.route == "compress":
+            message += "\n" + compression_message(raw)
         if job.route == "pdf_word":
             message += word_guidance(raw)
         elif hasattr(raw, "page_count"):
@@ -497,6 +708,10 @@ class ToolServices:
         shared["progress"] = progress
         if route == "pdf_word":
             return self.word.convert(source, output, **shared)
+        if route == "organize":
+            return self.pdf.organize(opts["sheets"], output, **shared)
+        if route == "compress":
+            return self.pdf.compress(source, output, **shared)
         if route == "merge":
             return self.pdf.merge_pdfs(job.paths, output, **shared)
         if route == "extract":
@@ -524,11 +739,8 @@ class ToolServices:
             PosterRequest(
                 source,
                 output,
-                layout.paper,
-                layout.orientation,
-                layout.grid,
-                layout.overlap,
-                layout.show_crop_marks,
+                layout=layout,
+                pdf_index=opts["pdf_index"],
                 **shared,
             )
         )

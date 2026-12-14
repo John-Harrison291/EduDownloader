@@ -358,7 +358,7 @@ class QualityAndResourceLimitTests(unittest.TestCase):
 
 
 class PosterContractTests(unittest.TestCase):
-    def test_only_two_three_and_four_square_grids_are_available(self) -> None:
+    def test_square_presets_are_preserved_with_separate_custom_limits(self) -> None:
         expected = {
             PosterGrid.TWO_BY_TWO: (2, 2, 4),
             PosterGrid.THREE_BY_THREE: (3, 3, 9),
@@ -366,8 +366,8 @@ class PosterContractTests(unittest.TestCase):
         }
         for grid, values in expected.items():
             self.assertEqual((grid.rows, grid.columns, grid.page_count), values)
-        self.assertEqual(MAX_POSTER_GRID_DIMENSION, 4)
-        self.assertEqual(MAX_POSTER_PAGES, 16)
+        self.assertEqual(MAX_POSTER_GRID_DIMENSION, 32)
+        self.assertEqual(MAX_POSTER_PAGES, 200)
         with self.assertRaises(ValueError):
             PosterGrid((1, 1))
         with self.assertRaises(ValueError):

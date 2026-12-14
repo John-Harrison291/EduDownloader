@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ctypes
 import math
+import re
 import msvcrt
 import os
 import shutil
@@ -14,10 +15,9 @@ import tempfile
 import threading
 import time
 import zipfile
-from io import BytesIO
+from unicodedata import normalize
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import CancelledError
-from contextlib import nullcontext
 from ctypes import wintypes
 from dataclasses import dataclass
 from enum import Enum
@@ -26,7 +26,6 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Final
 from urllib.parse import urlunsplit
 
-from PIL import Image, ImageDraw, ImageFont
 from pypdf import PdfReader, PdfWriter
 
 from documents_component import (
@@ -61,11 +60,6 @@ ODT_MAX_COMPRESSION_RATIO: Final = DOCX_MAX_COMPRESSION_RATIO
 TXT_MAX_FILE_BYTES: Final = 8 * 1024 * 1024
 TXT_MAX_LINE_CHARACTERS: Final = 100_000
 TXT_MAX_PAGES: Final = 1_000
-TXT_PAGE_WIDTH: Final = 1_240
-TXT_PAGE_HEIGHT: Final = 1_754
-TXT_PAGE_MARGIN: Final = 100
-TXT_FONT_SIZE: Final = 24
-TXT_LINE_SPACING: Final = 10
 DOCUMENT_CONVERSION_TIMEOUT_SECONDS: Final = 10 * 60.0
 PROCESS_POLL_INTERVAL_SECONDS: Final = 0.05
 PROCESS_TREE_SHUTDOWN_SECONDS: Final = 5.0
@@ -77,14 +71,10 @@ _ODT_MIMETYPE: Final = b"application/vnd.oasis.opendocument.text"
 _PROFILE_NAMESPACE: Final = "http" + "://openoffice.org/2001/registry"
 _PROFILE_CONFIGURATION: Final = f"""<?xml version="1.0" encoding="UTF-8"?>
 <oor:items xmlns:oor="{_PROFILE_NAMESPACE}">
-  <item oor:path="/org.openoffice.Office.Security/Scripting">
+  <item oor:path="/org.openoffice.Office.Common/Security/Scripting">
     <prop oor:name="DisableMacrosExecution" oor:op="fuse"><value>true</value></prop>
     <prop oor:name="MacroSecurityLevel" oor:op="fuse"><value>3</value></prop>
-  </item>
-  <item oor:path="/org.openoffice.Office.Common/Security/Scripting">
     <prop oor:name="DisableActiveContent" oor:op="fuse"><value>true</value></prop>
-  </item>
-  <item oor:path="/org.openoffice.Office.Common/Security">
     <prop oor:name="BlockUntrustedRefererLinks" oor:op="fuse"><value>true</value></prop>
   </item>
   <item oor:path="/org.openoffice.Office.Common/Misc">
@@ -111,6 +101,11 @@ class DocumentInputFormat(str, Enum):
     DOCX = "DOCX"
     TXT = "TXT"
     ODT = "ODT"
+    RTF = "RTF"
+    PPTX = "PPTX"
+    ODP = "ODP"
+    XLSX = "XLSX"
+    ODS = "ODS"
 
 
 @dataclass(frozen=True, slots=True)
@@ -241,9 +236,7 @@ class DocumentsConversionService:
         validator = {
             DocumentInputFormat.DOCX: validate_docx_input,
             DocumentInputFormat.ODT: validate_odt_input,
-        }.get(request.input_format)
-        if validator is None:
-            return _invalid_input_result(None, request.input_format)
+        }.get(request.input_format, partial(_validate_office, fmt=request.input_format))
 
         try:
             with cancellable_office_verification(cancel_event):
@@ -293,18 +286,18 @@ class DocumentsConversionService:
                     if self._temporary_parent is not None
                     else documents_conversion_temp_parent()
                 )
+                operation_root = Path(
+                    tempfile.mkdtemp(
+                        prefix="EduDownloader-documents-",
+                        dir=temporary_parent,
+                    )
+                )
             except (
                 OSError,
                 InvalidLocalDataPath,
                 LocalDataPathUnavailable,
             ):
                 raise _ConversionFailure("documents_temp_parent_unavailable") from None
-            operation_root = Path(
-                tempfile.mkdtemp(
-                    prefix="EduDownloader-documents-",
-                    dir=temporary_parent,
-                )
-            )
             profile = operation_root / "profile"
             controlled_input = operation_root / "input"
             engine_output = operation_root / "engine-output"
@@ -313,26 +306,30 @@ class DocumentsConversionService:
                 directory.mkdir()
             copied_input = controlled_input / f"document{source.suffix.casefold()}"
             _copy_validated_input(source, copied_input)
-            if request.preview and not cancel_event.is_set():
+            if not cancel_event.is_set():
                 from word_preview import require_offline_document, PreviewCancelled
                 from xml.etree.ElementTree import ParseError
 
                 try:
-                    require_offline_document(copied_input, cancel_event)
+                    validator(copied_input)
+                    if request.input_format is not DocumentInputFormat.RTF:
+                        require_offline_document(copied_input, cancel_event)
                 except PreviewCancelled:
                     raise _ConversionCancelled from None
                 except (ValueError, KeyError, ParseError, zipfile.BadZipFile):
                     raise _ConversionFailure(
                         "documents_preview_requires_local_content"
+                        if request.preview
+                        else "documents_requires_local_content"
                     ) from None
             if cancel_event.is_set():
                 terminal = _cancelled_result(component.engine_version)
             else:
-                with socket.socket() if request.preview else nullcontext() as proxy:
+                with socket.socket() as proxy:
                     proxy_port = None
                     environment = build_libreoffice_environment(component, temporary)
                     if proxy is not None:
-                        # Porta reservada até o fim da prévia, sem aceitar conexões.
+                        # Porta reservada até o fim da operação, sem aceitar conexões.
                         proxy.setsockopt(
                             socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1
                         )
@@ -572,6 +569,110 @@ class DocumentsConversionService:
         )
 
 
+_OOXML_PARTS = {
+    ".pptx": ("ppt/presentation.xml", "presentationml.presentation"),
+    ".xlsx": ("xl/workbook.xml", "spreadsheetml.sheet"),
+}
+_OPEN_FORMATS = {".odp": "presentation", ".ods": "spreadsheet"}
+
+
+def _validate_office(value, fmt):
+    source = validate_local_regular_file(value)
+    suffix = source.suffix.casefold()
+    if suffix != "." + fmt.value.lower():
+        raise _InvalidDocument
+    if suffix == ".rtf":
+        _validate_rtf(source)
+        return source
+    parts = _OOXML_PARTS.get(suffix)
+    _validate_zip_document(
+        source,
+        required_entries=frozenset(("[Content_Types].xml", parts[0], "_rels/.rels"))
+        if parts
+        else _ODT_REQUIRED_ENTRIES,
+        max_file_bytes=64 * 1024**2,
+        max_entry_bytes=32 * 1024**2,
+        max_entries=512,
+        max_expanded_bytes=64 * 1024**2,
+        max_compression_ratio=100,
+    )
+    from word_preview import _xml
+    from xml.etree.ElementTree import ParseError
+
+    try:
+        with zipfile.ZipFile(source) as archive:
+            if parts:
+                types = _xml(archive, "[Content_Types].xml", None)
+                expected = (
+                    f"application/vnd.openxmlformats-officedocument.{parts[1]}.main+xml"
+                )
+                if not any(
+                    x.get("PartName") == "/" + parts[0]
+                    and x.get("ContentType") == expected
+                    for x in types
+                ):
+                    raise _InvalidDocument
+                if not _xml(archive, parts[0], None).tag.endswith(
+                    "}" + Path(parts[0]).stem
+                ):
+                    raise _InvalidDocument
+            else:
+                if (
+                    archive.getinfo("mimetype").compress_type != zipfile.ZIP_STORED
+                    or archive.read("mimetype")
+                    != (
+                        "application/vnd.oasis.opendocument." + _OPEN_FORMATS[suffix]
+                    ).encode()
+                ):
+                    raise _InvalidDocument
+                ns = "{urn:oasis:names:tc:opendocument:xmlns:office:1.0}"
+                if (
+                    _xml(archive, "content.xml", None).find(
+                        f"{ns}body/{ns}{_OPEN_FORMATS[suffix]}"
+                    )
+                    is None
+                ):
+                    raise _InvalidDocument
+    except (ParseError, KeyError, zipfile.BadZipFile):
+        raise _InvalidDocument from None
+    return source
+
+
+def _validate_rtf(source):
+    # Somente texto e formatação básica. Nada de objetos, destinos, campos ou binários.
+    if not 0 < source.stat().st_size <= 4 * 1024**2:
+        raise _InvalidDocument
+    data = source.read_bytes()
+    if not data.startswith(b"{\\rtf1") or not data.rstrip().endswith(b"}"):
+        raise _InvalidDocument
+    allowed = set(
+        "rtf ansi ansicpg deff deflang fonttbl f fnil fswiss froman fmodern fcharset colortbl red green blue cf highlight viewkind uc u pard plain lang b i ul ulnone strike fs ql qc qr qj li ri fi sa sb sl slmult par tab line page paperw paperh margl margr margt margb landscape".split()
+    )
+    depth = 0
+    for match in re.finditer(
+        rb"\\([a-zA-Z]+)(-?\d+)? ?|\\'[a-fA-F0-9]{2}|\\[\\{}]|[{}\\]|[^\x20-\x7e\r\n\t]",
+        data,
+    ):
+        token = match[0]
+        if token == b"{":
+            depth += 1
+        elif token == b"}":
+            depth -= 1
+        elif match[1]:
+            if match[1].decode() not in allowed or len(match[2] or b"") > 8:
+                raise _InvalidDocument
+        elif len(token) == 1:
+            raise _InvalidDocument
+        if (
+            depth > 64
+            or depth < 0
+            or (depth == 0 and match.end() != len(data.rstrip()))
+        ):
+            raise _InvalidDocument
+    if depth:
+        raise _InvalidDocument
+
+
 def validate_docx_input(value: Path | str) -> Path:
     """Valida estrutura e limites defensivos sem extrair o archive inteiro."""
 
@@ -693,146 +794,64 @@ def _validate_zip_document(
         raise _InvalidDocument from None
 
 
-def _render_text_pdf(
-    source: Path,
-    destination: Path,
-    cancel_event: threading.Event,
-) -> None:
-    """Renderiza TXT UTF-8 em A4 retrato por streaming e com memória limitada."""
+def _render_text_pdf(source: Path, destination: Path, cancel_event: threading.Event):
+    from text_pdf import TextFonts
 
-    writer = PdfWriter()
-    font = _load_text_font()
-    line_height = _text_line_height(font)
-    usable_width = TXT_PAGE_WIDTH - (2 * TXT_PAGE_MARGIN)
-    usable_height = TXT_PAGE_HEIGHT - (2 * TXT_PAGE_MARGIN)
-    lines_per_page = max(1, usable_height // line_height)
-    page: Image.Image | None = None
-    draw: ImageDraw.ImageDraw | None = None
-    line_index = 0
-    page_count = 0
-
-    def ensure_page() -> tuple[Image.Image, ImageDraw.ImageDraw]:
-        nonlocal page, draw, page_count
-        if page is None or draw is None:
-            if page_count >= TXT_MAX_PAGES:
-                raise _InvalidDocument
-            page = Image.new("RGB", (TXT_PAGE_WIDTH, TXT_PAGE_HEIGHT), "white")
-            draw = ImageDraw.Draw(page)
-            page_count += 1
-        return page, draw
-
-    def flush_page() -> None:
-        nonlocal page, draw, line_index
-        if page is None:
-            return
+    def check():
         if cancel_event.is_set():
             raise _ConversionCancelled
-        buffer = BytesIO()
-        try:
-            page.save(buffer, format="PDF", resolution=150.0)
-            buffer.seek(0)
-            rendered = PdfReader(buffer, strict=True)
-            if len(rendered.pages) != 1:
-                raise _ConversionFailure("documents_text_page_invalid")
-            writer.add_page(rendered.pages[0])
-        finally:
-            buffer.close()
-            page.close()
-        page = None
-        draw = None
-        line_index = 0
 
+    writer = PdfWriter()
     try:
+        fonts = TextFonts(writer)
+        lines = []
         with source.open(
             "r", encoding="utf-8-sig", errors="strict", newline=None
         ) as handle:
-            found_line = False
-            for raw_line in handle:
-                found_line = True
-                if cancel_event.is_set():
-                    raise _ConversionCancelled
-                logical = raw_line.rstrip("\r\n")
+            for raw in handle:
+                check()
+                logical = normalize("NFC", raw.rstrip("\n"))
                 if len(logical) > TXT_MAX_LINE_CHARACTERS:
                     raise _InvalidDocument
-                current_page, current_draw = ensure_page()
-                wrapped = _wrap_text_line(current_draw, logical, font, usable_width)
-                for visual_line in wrapped:
-                    if line_index >= lines_per_page:
-                        flush_page()
-                        current_page, current_draw = ensure_page()
-                    current_draw.text(
-                        (TXT_PAGE_MARGIN, TXT_PAGE_MARGIN + (line_index * line_height)),
-                        visual_line,
-                        fill="black",
-                        font=font,
-                    )
-                    line_index += 1
-            if not found_line:
-                ensure_page()
-        flush_page()
-        if cancel_event.is_set():
-            raise _ConversionCancelled
+                for line in _wrap_text_line(logical, fonts):
+                    check()
+                    if len(lines) == 46:
+                        fonts.page(lines)
+                        lines = []
+                        if len(writer.pages) >= TXT_MAX_PAGES:
+                            raise _InvalidDocument
+                    lines.append(line)
+        check()
+        fonts.page(lines)
+        fonts.finish(check)
+        check()
         with destination.open("wb") as output:
             writer.write(output)
     finally:
-        if page is not None:
-            page.close()
+        writer.close()
 
 
-def _load_text_font() -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    """Prioriza as fontes Unicode do Windows, com a Nunito Sans do produto como reserva."""
-
-    candidates = [
-        Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts/msyh.ttc",
-        Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts/segoeui.ttf",
-        Path(__file__).resolve().parent
-        / "ui_qt/fonts/NunitoSans[YTLC,opsz,wdth,wght].ttf",
-    ]
-    for candidate in candidates:
-        try:
-            if candidate.is_file():
-                return ImageFont.truetype(candidate, TXT_FONT_SIZE)
-        except OSError:
-            continue
-    return ImageFont.load_default(size=TXT_FONT_SIZE)
-
-
-def _text_line_height(font: ImageFont.FreeTypeFont | ImageFont.ImageFont) -> int:
-    top, bottom = font.getbbox("Ag")[1], font.getbbox("Ag")[3]
-    return max(1, bottom - top + TXT_LINE_SPACING)
-
-
-def _wrap_text_line(
-    draw: ImageDraw.ImageDraw,
-    value: str,
-    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
-    max_width: int,
-) -> tuple[str, ...]:
-    expanded = value.expandtabs(4)
-    if not expanded:
-        return ("",)
-    lines: list[str] = []
-    remaining = expanded
-    while remaining:
-        if draw.textlength(remaining, font=font) <= max_width:
-            lines.append(remaining)
-            break
-        low, high = 1, len(remaining)
-        while low < high:
-            middle = (low + high + 1) // 2
-            if draw.textlength(remaining[:middle], font=font) <= max_width:
-                low = middle
-            else:
-                high = middle - 1
-        cut = max(1, low)
-        whitespace = max(
-            remaining.rfind(" ", 0, cut + 1), remaining.rfind("\t", 0, cut + 1)
-        )
-        if whitespace > 0:
-            cut = whitespace
-        lines.append(remaining[:cut].rstrip())
-        remaining = remaining[cut:].lstrip(" \t")
-    return tuple(lines)
+def _wrap_text_line(value, fonts):
+    """Mede cada trecho em milésimos de em, com a mesma métrica do PDF."""
+    value = value.expandtabs(4)
+    lines = []
+    start = 0
+    while start < len(value):
+        end = start
+        space = start
+        width = 0
+        while end < len(value):
+            width += fonts.width(value[end])
+            if width * 11 > 499000:
+                break
+            if value[end] == " ":
+                space = end + 1
+            end += 1
+        if end < len(value) and space > start:
+            end = space
+        lines.append(value[start:end])
+        start = end
+    return lines or [""]
 
 
 def build_libreoffice_command(
@@ -846,7 +865,15 @@ def build_libreoffice_command(
 ) -> list[str]:
     """Monta argv explícito; não usa PATH, shell, registro ou cwd implícito."""
 
-    conversion = "pdf:writer_pdf_Export"
+    suffix = input_path.suffix.lower()
+    engine = (
+        "impress"
+        if suffix in (".pptx", ".odp")
+        else "calc"
+        if suffix in (".ods", ".xlsx")
+        else "writer"
+    )
+    conversion = f"pdf:{engine}_pdf_Export"
     if first_page:
         conversion += ':{"PageRange":{"type":"string","value":"1"}}'
     bootstrap = [f"-env:UserInstallation={profile_directory.as_uri()}"]
@@ -873,7 +900,7 @@ def build_libreoffice_environment(
 ) -> dict[str, str]:
     """Cria ambiente por processo sem alterar PATH nem o ambiente global."""
 
-    # Somente a prévia pode definir um proxy, depois de reservar a porta local.
+    # O proxy da operação será definido após reservar a porta local.
     environment = {
         key: value
         for key, value in os.environ.items()
@@ -938,6 +965,9 @@ def _write_hardened_profile(
             f"""  <item oor:path="/org.openoffice.Office.Writer/Content/Update">
     <prop oor:name="Link" oor:op="fuse"><value>0</value></prop>
   </item>
+  <item oor:path="/org.openoffice.Office.Calc/Content/Update">
+    <prop oor:name="Link" oor:op="fuse"><value>1</value></prop>
+  </item>
   <item oor:path="/org.openoffice.Inet/Settings">
 {properties}
   </item>
@@ -994,6 +1024,8 @@ def _validate_staging_output(staging: Path) -> Path:
     metadata = entries[0].stat(follow_symlinks=False)
     if not stat.S_ISREG(metadata.st_mode) or stat.S_ISLNK(metadata.st_mode):
         raise _ConversionFailure("documents_invalid_engine_output")
+    if metadata.st_size > 256 * 1024**2:
+        raise _ConversionFailure("documents_invalid_engine_output")
     output = Path(entries[0].path)
     _validate_generated_pdf(output)
     return output
@@ -1016,7 +1048,7 @@ def _validate_generated_pdf(path: Path) -> None:
     try:
         with path.open("rb") as handle:
             reader = PdfReader(handle, strict=True)
-            if reader.is_encrypted or len(reader.pages) < 1:
+            if reader.is_encrypted or not 1 <= len(reader.pages) <= 5000:
                 raise _ConversionFailure("documents_invalid_pdf")
             for page in reader.pages:
                 width = float(page.mediabox.width)
@@ -1177,12 +1209,31 @@ def _invalid_input_result(
         DocumentConversionStatus.INVALID_INPUT,
         None,
         engine_version,
-        messages[input_format],
+        messages.get(
+            input_format,
+            f"Selecione um {input_format.value} local válido, sem conteúdo ativo ou vínculos externos.",
+        ),
         "documents_invalid_input",
     )
 
 
 def _error_result(engine_version: str | None, code: str) -> DocumentConversionResult:
+    if code == "documents_temp_parent_unavailable":
+        return DocumentConversionResult(
+            DocumentConversionStatus.ERROR,
+            None,
+            engine_version,
+            "Não foi possível criar a pasta temporária do conversor. Confira o espaço e o acesso à pasta de dados do Windows.",
+            code,
+        )
+    if code == "documents_requires_local_content":
+        return DocumentConversionResult(
+            DocumentConversionStatus.INVALID_INPUT,
+            None,
+            engine_version,
+            "Use um documento simples, sem macros, vínculos externos ou conteúdo ativo.",
+            code,
+        )
     return DocumentConversionResult(
         DocumentConversionStatus.COMPONENT_UNAVAILABLE
         if code in OFFICE_IMAGE_MESSAGES

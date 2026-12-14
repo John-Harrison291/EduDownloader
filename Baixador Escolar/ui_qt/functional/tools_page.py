@@ -1,4 +1,4 @@
-"""Formulários persistentes das oito ferramentas locais."""
+"""Formulários persistentes das ferramentas locais."""
 
 from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
@@ -14,20 +14,20 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QGridLayout,
     QHBoxLayout,
-    QLabel,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
     QProgressBar,
     QSizePolicy,
     QSpinBox,
+    QDoubleSpinBox,
     QVBoxLayout,
     QWidget,
 )
 
 from ..components import FileArea, Notice, announce, label
 from .tools_config import DEFAULT_QUALITY, OPTION_LABELS, OPTIONS, QUALITIES, TOOLS
-from .tools_preview import PreviewCanvas, Thumbnails, pixmap
+from .tools_preview import PreviewCanvas, Thumbnails
 from .tools_widgets import MaterialPage, ToolPanel
 from .widgets import action, confirm, direction, group, heading
 
@@ -62,7 +62,7 @@ class ToolPage(MaterialPage):
         self.document_pages = 0
         self.result = None
         self.busy = False
-        self.multi = route in ("merge", "images_pdf")
+        self.multi = route in ("merge", "images_pdf", "organize")
         self.controls = {}
         self.rows = []
         self.picker = None
@@ -164,13 +164,13 @@ class ToolPage(MaterialPage):
         self.list.setAccessibleName("Arquivos na ordem de saída")
         self.list.setTextElideMode(Qt.TextElideMode.ElideMiddle)
         self.list.currentRowChanged.connect(self.row_changed)
-        if self.multi:
+        if self.multi and self.route != "organize":
             self.list.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
             self.list.model().rowsMoved.connect(self.reordered)
         body.addWidget(self.list)
         actions = self._row(body)
         self.source_actions = []
-        if self.multi:
+        if self.multi and self.route != "organize":
             for title, offset in (("Subir", -1), ("Descer", 1)):
                 control = action(title)
                 control.clicked.connect(
@@ -178,9 +178,9 @@ class ToolPage(MaterialPage):
                 )
                 actions.addWidget(control)
                 self.source_actions.append(control)
-        else:
+        elif not self.multi:
             actions.addWidget(self.selected_name, 1)
-        remove = action("Remover")
+        remove = action("Limpar PDFs" if self.route == "organize" else "Remover")
         remove.clicked.connect(self.remove_selected)
         actions.addWidget(remove)
         if self.multi:
@@ -250,12 +250,19 @@ class ToolPage(MaterialPage):
                         lambda value, name=key: self.option_changed(name, value)
                     )
         if route == "poster":
+            from .poster_editor import PosterControls
+
             self.crop_marks = QCheckBox("Incluir marcas de corte")
             self.controls["poster_crop_marks"] = self.crop_marks
-            body.addWidget(self.crop_marks)
             self.crop_marks.toggled.connect(
                 lambda value: self.option_changed("poster_crop_marks", value)
             )
+            self.poster = PosterControls(self)
+            self.poster_stamp = None
+        if route == "organize":
+            from .organizer import Organizer
+
+            self.organizer = Organizer(self)
         if route == "audio":
             self.mode = QComboBox()
             self.mode.addItems(("Vídeo inteiro", "Apenas um trecho"))
@@ -330,14 +337,13 @@ class ToolPage(MaterialPage):
         body = self.side.body
         body.setSpacing(7)
         if route == "poster":
-            self.mosaic = QLabel()
-            self.mosaic.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            self.mosaic.setAccessibleName("Mosaico das folhas do pôster")
-            self.mosaic.setSizePolicy(
-                QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed
-            )
+            from .poster_editor import Mosaic
+
+            self.mosaic = Mosaic(self.poster)
             self.mosaic.hide()
             body.addWidget(self.mosaic)
+        if route == "organize":
+            body.addWidget(self.organizer)
         self.preview = PreviewCanvas()
         self.preview.zoomRequested.connect(self.wheel_zoom)
         self.preview.hide()
@@ -372,7 +378,13 @@ class ToolPage(MaterialPage):
         self.zoom_box = QWidget()
         zoom_row = QHBoxLayout(self.zoom_box)
         zoom_row.setContentsMargins(0, 0, 0, 0)
-        zoom_row.addWidget(label("Prévia", self.appearance, "section"))
+        zoom_row.addWidget(
+            label(
+                "Zoom da folha" if route == "poster" else "Prévia",
+                self.appearance,
+                "section",
+            )
+        )
         self.zoom = QComboBox()
         self.zoom.setAccessibleName("Ampliação da prévia")
         self.zoom.addItems(
@@ -380,13 +392,20 @@ class ToolPage(MaterialPage):
         )
         self.zoom.currentTextChanged.connect(self.zoom_changed)
         zoom_row.addWidget(self.zoom, 1)
-        reset = action("Restaurar")
+        reset = action("Ajustar folha" if route == "poster" else "Restaurar")
         reset.setAccessibleName("Restaurar página e ampliação da prévia")
         reset.clicked.connect(self.reset_preview)
         zoom_row.addWidget(reset)
         self.rows.append((zoom_row, 384))
         self.zoom_box.hide()
-        body.insertWidget(0, self.zoom_box)
+        if route == "poster":
+            self.reset_art = action("Restaurar enquadramento", quiet=True)
+            self.reset_art.clicked.connect(self.poster.reset)
+            body.insertWidget(1, self.reset_art)
+            body.insertWidget(2, self.preview_info)
+            body.insertWidget(3, self.zoom_box)
+        else:
+            body.insertWidget(0, self.zoom_box)
         self.thumbs = Thumbnails(route in ("extract", "pdf_images"))
         self.thumbs.chosen.connect(self.goto_preview)
         self.thumbs.marked.connect(self.toggle_page)
@@ -428,6 +447,14 @@ class ToolPage(MaterialPage):
             name: ctl.currentText() if isinstance(ctl, QComboBox) else ctl.isChecked()
             for name, ctl in self.controls.items()
         }
+        if self.route == "poster":
+            result.update(self.poster.options(), preview_stamp=self.poster_stamp)
+        if self.route == "organize":
+            result.update(
+                sources=self.organizer.sources,
+                sheets=self.organizer.items.sheets,
+                batch=self.organizer.batch,
+            )
         if self.route == "audio":
             result.update(
                 quality=self.quality.currentText(),
@@ -453,7 +480,13 @@ class ToolPage(MaterialPage):
                     else:
                         ctl.setChecked(value)
 
+        if self.route == "poster":
+            self.poster.sync()
+
     def option_changed(self, key, value):
+        if self.route == "poster":
+            self.poster.sync()
+            self.clear_result()
         self.workspace.remember("pdf_preferences", key, value)
         self.row_changed(self.list.currentRow() if self.multi else 0)
 
@@ -586,12 +619,17 @@ class ToolPage(MaterialPage):
             if self.route in ("extract", "pdf_images"):
                 self.document_pages = 0
                 self.expression.clear()
+        if self.route == "poster":
+            self.poster.source(paths[0])
+            self.poster_stamp = None
         self.clear_result()
         self.status.setVisible(not self.workspace.preferences_ready)
         source = self.paths[0]
         if self.spec.output_suffix and not self.name.isModified():
             suffix = {
                 "merge": "-unidos",
+                "organize": "-organizado",
+                "compress": "-comprimido",
                 "extract": "-páginas",
                 "poster": "-pôster",
             }.get(self.route, "")
@@ -602,7 +640,11 @@ class ToolPage(MaterialPage):
                     self.dialog_key("output"), str(source.parent)
                 )
             )
-        self.refresh_sources(index)
+        if self.route == "organize":
+            self.fit_sources()
+            self.organizer.import_sources()
+        else:
+            self.refresh_sources(index)
         return True
 
     def refresh_sources(self, row):
@@ -643,6 +685,10 @@ class ToolPage(MaterialPage):
         for button in self.source_actions:
             button.setVisible(selected)
         self.remove.setEnabled(selected)
+        if self.route == "organize":
+            self.list.hide()
+            self.selected_name.hide()
+            return
         self.list.setVisible(self.multi and selected)
         if self.multi and selected:
             row_height = max(
@@ -707,9 +753,16 @@ class ToolPage(MaterialPage):
             self.refresh_sources(row)
 
     def remove_selected(self):
+        if self.route == "organize":
+            self.organizer.clear_all()
+            self.fit_sources()
+            return
         row = self.list.currentRow() if self.multi else 0
         if 0 <= row < len(self.paths):
             self.paths.pop(row)
+            if self.route == "poster":
+                self.poster.source(None)
+                self.poster_stamp = None
             self.rotations.pop(row)
             if not self.paths:
                 self.document_pages = 0
@@ -721,8 +774,12 @@ class ToolPage(MaterialPage):
         self.generation += 1
         self.document_text = ""
         self.total = 0
-        self.clear_preview("Preparando prévia…" if self.paths else "")
-        self.nav_preview.hide()
+        if self.route == "poster" and self.paths and self.poster_stamp:
+            self.preview_info.setText("Atualizando o enquadramento…")
+        else:
+            self.clear_preview("Preparando prévia…" if self.paths else "")
+        if self.route != "poster" or not self.poster_stamp:
+            self.nav_preview.hide()
         self.thumbs.hide()
         self.analysis_info.clear()
         self.sync_mark()
@@ -785,7 +842,24 @@ class ToolPage(MaterialPage):
         )
 
     def display_preview(self, bundle):
+        if self.route == "organize":
+            self.organizer.receive(bundle)
+            return
         self.total = bundle.total
+        if self.route == "poster" and hasattr(bundle, "source_count"):
+            with QSignalBlocker(self.poster.pdf):
+                self.poster.pdf.setMaximum(bundle.source_count)
+                self.poster.pdf.setSuffix(f" de {bundle.source_count}")
+            if bundle.total:
+                self.poster_stamp = bundle.stamp
+                self.preview_index = bundle.index
+                if self.poster.ratio != bundle.ratio:
+                    self.poster.ratio = bundle.ratio
+                    previous = self.poster.height.value()
+                    self.poster.proportion("width")
+                    if previous != self.poster.height.value():
+                        self.request_preview()
+                        return
         if self.route in ("extract", "pdf_images"):
             self.document_pages = bundle.total
         self.nav_preview.setVisible(bundle.total > 1)
@@ -804,27 +878,16 @@ class ToolPage(MaterialPage):
             if self.route == "merge":
                 desc = f"Documento {bundle.index + 1} de {bundle.total} · {raster.count} página(s)"
             elif self.route == "poster":
-                n = int(self.controls["poster_grid"].currentText()[0])
-                desc = f"Folha {bundle.index + 1} de {bundle.total} · linha {bundle.index // n + 1}, coluna {bundle.index % n + 1}"
-                if bundle.overview:
-                    self._raster(self.mosaic, bundle.overview, 220)
-                    desc += "\n" + bundle.overview.caption
+                self.mosaic.present(bundle)
+                desc = (
+                    bundle.overview.caption
+                    + f"\nPrévia da folha {bundle.index + 1} de {bundle.total}"
+                )
             elif self.route in ("audio", "documents_pdf"):
                 desc = raster.caption or self.paths[0].name
             self.preview_info.setText(desc)
             self.preview.setAccessibleDescription(desc)
         self.sync_mark()
-
-    def _raster(self, control, raster, height):
-        control.setPixmap(
-            pixmap(raster).scaled(
-                min(340, max(100, self.side.width() - 38)),
-                height,
-                Qt.AspectRatioMode.KeepAspectRatio,
-                Qt.TransformationMode.SmoothTransformation,
-            )
-        )
-        control.show()
 
     def sync_mark(self):
         if not hasattr(self, "mark"):
@@ -923,6 +986,17 @@ class ToolPage(MaterialPage):
             )
             self.choose.setFocus()
             return
+        if self.route == "poster" and not self.total:
+            self.notify(
+                "atencao",
+                "Confira o enquadramento e aguarde a prévia antes de criar o pôster.",
+            )
+            return
+        if self.route == "organize" and (
+            self.organizer.loading or not self.organizer.items.sheets
+        ):
+            self.notify("atencao", "Aguarde a leitura ou adicione páginas para salvar.")
+            return
         folder = Path(self.folder.text().strip())
         if not folder.is_absolute():
             self.notify("erro", "Escolha uma pasta de destino local.")
@@ -969,6 +1043,8 @@ class ToolPage(MaterialPage):
         )
 
     def clear_result(self):
+        if self.result and self.route in ("organize", "poster"):
+            self.status.hide()
         self.result = None
         self.open_file.hide()
         self.open_folder.hide()
@@ -976,6 +1052,8 @@ class ToolPage(MaterialPage):
     def set_busy(self, active):
         self.busy = active
         self.form.setEnabled(not active)
+        if self.route in ("poster", "organize"):
+            self.side.setEnabled(not active)
         for control in self.output_controls:
             control.setEnabled(not active)
         self.run_button.setEnabled(not active)
@@ -1009,6 +1087,8 @@ class ToolPage(MaterialPage):
             for i, widget in enumerate(self.option_fields):
                 self.option_grid.addWidget(widget, i // cols, i % cols)
         height = max(260, min(680, self.viewport().height() - 304))
+        if self.route == "organize":
+            self.organizer.setFixedHeight(max(350, height + 36))
         if self.route == "poster":
             height = max(155, height - 180)
         if self.preview.height() != height:
@@ -1031,10 +1111,15 @@ class ToolPage(MaterialPage):
                 QLineEdit,
                 QComboBox,
                 QSpinBox,
+                QDoubleSpinBox,
                 QListWidget,
                 PreviewCanvas,
             )
-            if isinstance(widget, controls):
+            if isinstance(widget, controls) or (
+                widget is not None
+                and widget
+                in (getattr(self, "organizer", None), getattr(self, "mosaic", None))
+            ):
                 yield widget
             elif widget is not None and widget.layout():
                 yield from self.tab_controls(widget.layout())

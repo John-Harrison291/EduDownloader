@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import logging
+import zlib
+from contextlib import contextmanager, ExitStack, closing
+from pypdf.generic import NameObject, StreamObject
+from file_publication import content_stamp, publish_new_file, file_identity
 import os
 import re
 import tempfile
@@ -131,8 +135,277 @@ class PdfOperationProgress:
     total_items: int
 
 
+MAX_EDIT_PAGES = 5000
+MAX_EDIT_FILES = 64
+MAX_EDIT_BYTES = 128 * 1024**2
+
+
+@dataclass(frozen=True, slots=True)
+class PdfSource:
+    path: Path
+    stamp: tuple
+    count: int
+
+
+@dataclass(frozen=True, slots=True)
+class Sheet:
+    uid: int
+    source: PdfSource
+    index: int
+    rotation: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class CompressionResult:
+    output_path: Path | None
+    page_count: int
+    original_bytes: int
+    final_bytes: int
+
+
+class _NoSaving(Exception):
+    pass
+
+
+def _check_editable(reader, *, organizing, cancel):
+    catalog = reader.root_object
+    if len(reader.pages) > MAX_EDIT_PAGES:
+        raise InvalidPdfError("Escolha um PDF com até 5.000 páginas.")
+    if any(key in catalog for key in ("/Perms", "/AcroForm", "/DSS")):
+        raise InvalidPdfError("Use um PDF sem assinaturas digitais ou formulários.")
+    names = catalog["/Names"] if "/Names" in catalog else {}
+    action = catalog["/OpenAction"] if "/OpenAction" in catalog else None
+    if (
+        any(key in catalog for key in ("/AA", "/Collection", "/AF"))
+        or isinstance(action, dict)
+        or any(key in names for key in ("/EmbeddedFiles", "/JavaScript"))
+    ):
+        raise InvalidPdfError("Use um PDF sem ações automáticas ou anexos.")
+    if organizing and "/OCProperties" in catalog:
+        raise InvalidPdfError(
+            "Este PDF possui camadas que não podem ser reorganizadas com segurança."
+        )
+    for page in reader.pages:
+        _raise_if_cancelled(cancel)
+        validate_pdf_page_dimensions(
+            float(page.mediabox.width), float(page.mediabox.height)
+        )
+        if organizing and "/B" in page:
+            raise InvalidPdfError(
+                "Use uma cópia sem encadeamento de artigos entre páginas."
+            )
+        if page.rotation % 90 or "/AA" in page or "/AF" in page:
+            raise InvalidPdfError("O PDF contém uma rotação ou ação incompatível.")
+        if "/Annots" in page:
+            for ref in page["/Annots"]:
+                annotation = ref.get_object()
+                if (
+                    annotation.get("/Subtype")
+                    in (
+                        "/Widget",
+                        "/FileAttachment",
+                        "/RichMedia",
+                        "/Screen",
+                        "/Movie",
+                        "/Sound",
+                        "/3D",
+                    )
+                    or "/AA" in annotation
+                    or "/A" in annotation
+                    or "/Dest" in annotation
+                    or organizing
+                ):
+                    raise InvalidPdfError(
+                        "Este PDF contém anotações, links ou campos que precisam ser preservados. Use uma cópia simples."
+                    )
+
+
+@contextmanager
+def _edit_reader(source, organizing, cancel):
+    _raise_if_cancelled(cancel)
+    path = _validate_pdf_input(source)
+    try:
+        with path.open("rb") as stream:
+            stamp = content_stamp(stream)
+            if not stamp or not 0 < stamp[2] <= MAX_EDIT_BYTES:
+                raise InvalidPdfError("Use PDFs de até 128 MB.")
+            reader = _read_pdf(stream, path.name)
+            _check_editable(reader, organizing=organizing, cancel=cancel)
+            yield reader, PdfSource(path, stamp, len(reader.pages))
+            _raise_if_cancelled(cancel)
+            with _validate_pdf_input(path).open("rb") as current:
+                if content_stamp(stream) != stamp or content_stamp(current) != stamp:
+                    raise InvalidPdfError(
+                        "O PDF de origem mudou. Selecione-o novamente."
+                    )
+    except (PdfToolsError, _NoSaving):
+        raise
+    except Exception as error:
+        raise InvalidPdfError(
+            "Não foi possível processar este PDF com segurança."
+        ) from error
+
+
+def _append_selection(writer, reader, index, rotation=0):
+    if (
+        type(index) is not int
+        or not 0 <= index < len(reader.pages)
+        or rotation not in (0, 90, 180, 270)
+    ):
+        raise InvalidPdfError("Seleção de página inválida.")
+    page = writer.add_page(reader.pages[index])
+    if rotation:
+        page.rotate(rotation)
+
+
+def _optimize_streams(writer, cancel, progress):
+    """Somente recursos idênticos e Flate sem perdas, sem decodificar JPEG ou JBIG2."""
+    seen = {}
+    processed = {}
+    budget = 256 * 1024**2
+    total = len(writer.pages)
+    _report_operation_progress(progress, 0, total)
+    for index, page in enumerate(writer.pages, 1):
+        _raise_if_cancelled(cancel)
+        resources = page["/Resources"] if "/Resources" in page else {}
+        targets = []
+        if "/Contents" in page and isinstance(page["/Contents"], StreamObject):
+            targets.append((page, NameObject("/Contents")))
+        if "/XObject" in resources:
+            objects = resources["/XObject"]
+            targets.extend((objects, key) for key in objects)
+        for owner, key in targets:
+            _raise_if_cancelled(cancel)
+            stream = owner[key]
+            if (
+                not isinstance(stream, StreamObject)
+                or stream.indirect_reference is None
+            ):
+                continue
+            ref = stream.indirect_reference
+            if ref.idnum in processed:
+                owner[key] = processed[ref.idnum]
+                continue
+            processed[ref.idnum] = ref
+            data = stream._data
+            limit = min(24 * 1024**2, budget)
+            if 0 < len(data) <= limit and not any(
+                k in stream for k in ("/DecodeParms", "/F", "/FFilter", "/Length1")
+            ):
+                raw = None
+                if "/Filter" not in stream:
+                    raw = data
+                elif stream["/Filter"] == "/FlateDecode":
+                    decoder = zlib.decompressobj()
+                    raw = decoder.decompress(data, limit + 1)
+                    if not decoder.eof or decoder.unused_data:
+                        raw = None
+                        budget -= limit
+                if raw:
+                    budget -= len(raw)
+                    compressed = zlib.compress(raw, 9)
+                    if len(compressed) + 24 < len(data):
+                        stream._data = compressed
+                        stream[NameObject("/Filter")] = NameObject("/FlateDecode")
+            # O hash do stream inclui os atributos e os bytes. Nunca unir páginas,
+            # destinos ou objetos com identidade estrutural própria.
+            if (
+                "/StructParent" not in stream
+                and "/StructParents" not in stream
+                and "/Metadata" not in stream
+            ):
+                canonical = seen.setdefault(stream.hash_value(), ref)
+                if canonical != ref:
+                    original = canonical.get_object()
+                    if original._data == stream._data and dict(original) == dict(
+                        stream
+                    ):
+                        processed[ref.idnum] = canonical
+                        owner[key] = canonical
+        _report_operation_progress(progress, index, total)
+    _raise_if_cancelled(cancel)
+    writer.compress_identical_objects(remove_duplicates=False, remove_unreferenced=True)
+
+
 class PdfToolsService:
     """Executa operações PDF locais sem depender da interface gráfica."""
+
+    def inspect_material(self, path, cancel_event=None):
+        with _edit_reader(path, True, cancel_event) as (_, source):
+            return source
+
+    def organize(
+        self, sheets, output, *, overwrite=False, cancel_event=None, progress=None
+    ):
+        _validate_operation_hooks(cancel_event, progress)
+        sheets = tuple(sheets)
+        if not 0 < len(sheets) <= MAX_EDIT_PAGES or len({s.uid for s in sheets}) != len(
+            sheets
+        ):
+            raise PdfToolsError("Use de 1 a 5.000 páginas com identificadores únicos.")
+        sources = tuple(dict.fromkeys(s.source for s in sheets))
+        if (
+            len(sources) > MAX_EDIT_FILES
+            or sum(s.stamp[2] for s in sources) > MAX_EDIT_BYTES
+        ):
+            raise PdfToolsError("Use até 64 arquivos e 128 MB no total.")
+        target = _validate_output(output, [s.path for s in sources], overwrite)
+
+        def produce(path):
+            with ExitStack() as stack:
+                readers = {}
+                for source in sources:
+                    reader, current = stack.enter_context(
+                        _edit_reader(source.path, True, cancel_event)
+                    )
+                    if current != source:
+                        raise InvalidPdfError(
+                            "O PDF mudou desde a seleção. Remova e adicione o arquivo novamente."
+                        )
+                    readers[source] = reader
+                with closing(PdfWriter()) as writer:
+                    _report_operation_progress(progress, 0, len(sheets))
+                    for i, sheet in enumerate(sheets, 1):
+                        _raise_if_cancelled(cancel_event)
+                        _append_selection(
+                            writer, readers[sheet.source], sheet.index, sheet.rotation
+                        )
+                        _report_operation_progress(progress, i, len(sheets))
+                    _raise_if_cancelled(cancel_event)
+                    with path.open("wb") as dest:
+                        writer.write(dest)
+            return len(sheets)
+
+        return _write_atomically(target, overwrite, produce, cancel_event=cancel_event)
+
+    def compress(
+        self, source, output, *, overwrite=False, cancel_event=None, progress=None
+    ):
+        _validate_operation_hooks(cancel_event, progress)
+        source = _validate_pdf_input(source)
+        target = _validate_output(output, (source,), overwrite)
+        original = 0
+        count = 0
+
+        def produce(path):
+            nonlocal original, count
+            with _edit_reader(source, False, cancel_event) as (reader, document):
+                original, count = document.stamp[2], document.count
+                with closing(PdfWriter(clone_from=reader)) as writer:
+                    _optimize_streams(writer, cancel_event, progress)
+                    _raise_if_cancelled(cancel_event)
+                    with path.open("wb") as dest:
+                        writer.write(dest)
+            _raise_if_cancelled(cancel_event)
+            if original - path.stat().st_size < max(64, original * 0.01):
+                raise _NoSaving
+            return count
+
+        try:
+            _write_atomically(target, overwrite, produce, cancel_event=cancel_event)
+        except _NoSaving:
+            return CompressionResult(None, count, original, original)
+        return CompressionResult(target, count, original, target.stat().st_size)
 
     def page_count(self, source: Path | str) -> int:
         """Lê e valida um PDF, retornando sua quantidade de páginas."""
@@ -167,8 +440,9 @@ class PdfToolsService:
                     try:
                         with source_path.open("rb") as stream:
                             reader = _read_pdf(stream, source_path.name)
-                            for page in reader.pages:
-                                writer.add_page(page)
+                            for index in range(len(reader.pages)):
+                                _raise_if_cancelled(cancel_event)
+                                _append_selection(writer, reader, index)
                                 page_total += 1
                     except PdfToolsError:
                         raise
@@ -222,7 +496,7 @@ class PdfToolsService:
                     _report_operation_progress(progress, 0, len(pages))
                     for completed_pages, page_number in enumerate(pages, start=1):
                         _raise_if_cancelled(cancel_event)
-                        writer.add_page(reader.pages[page_number - 1])
+                        _append_selection(writer, reader, page_number - 1)
                         _report_operation_progress(
                             progress,
                             completed_pages,
@@ -564,6 +838,7 @@ def _write_atomically(
     cancel_event: Event | None = None,
 ) -> PdfOperationResult:
     temporary_path: Path | None = None
+    previous = file_identity(output) if output.exists() else None
     try:
         descriptor, temporary_name = tempfile.mkstemp(
             prefix=f".{output.stem}-",
@@ -583,11 +858,13 @@ def _write_atomically(
         _raise_if_cancelled(cancel_event)
         if output.exists() and not overwrite:
             raise PdfToolsError("O arquivo de saída já existe e não foi substituído.")
-        if overwrite:
+        if (file_identity(output) if output.exists() else None) != previous:
+            raise PdfToolsError("O destino mudou durante a operação.")
+        if previous is not None and overwrite:
             os.replace(temporary_path, output)
+            temporary_path = None
         else:
-            os.rename(temporary_path, output)
-        temporary_path = None
+            publish_new_file(temporary_path, output)
         return PdfOperationResult(output, expected_pages)
     except PdfToolsError:
         raise

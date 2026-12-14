@@ -38,7 +38,7 @@ def _write_pdf(path: Path) -> None:
 def _write_odt(
     path: Path,
     *,
-    content: bytes = b"<office:document-content/>",
+    content: bytes = b'<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"/>',
     extra_entries: dict[str, bytes] | None = None,
     include_content: bool = True,
     mimetype: bytes = b"application/vnd.oasis.opendocument.text",
@@ -331,6 +331,33 @@ class DocumentExtensionsTests(unittest.TestCase):
             )
         self.assertEqual(cancelled.status, DocumentConversionStatus.CANCELLED)
         self.assertEqual(output.read_bytes(), previous)
+
+    def test_office_temp_directory_unavailable_before_execution(self):
+        source = self.base / "atividade.odt"
+        _write_odt(source)
+        target = self.base / "atividade.pdf"
+        runner = _Runner()
+        service = DocumentsConversionService(
+            component_service=_ComponentService(self.component),
+            temporary_parent=self.base,
+            process_runner=runner,
+        )
+        with mock.patch(
+            "documents_tools.tempfile.mkdtemp", side_effect=PermissionError
+        ):
+            result = service.convert(
+                DocumentConversionRequest(
+                    source,
+                    target,
+                    self.component.root,
+                    input_format=DocumentInputFormat.ODT,
+                )
+            )
+        self.assertEqual(result.status, DocumentConversionStatus.ERROR)
+        self.assertEqual(result.diagnostic_code, "documents_temp_parent_unavailable")
+        self.assertIn("pasta temporária", result.public_message)
+        self.assertFalse(runner.calls)
+        self.assertFalse(target.exists())
 
     def test_valid_odt_uses_shared_hardened_runtime(self) -> None:
         source = self.base / "Plano 你好.odt"

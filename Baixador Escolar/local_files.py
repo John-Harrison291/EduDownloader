@@ -65,6 +65,11 @@ class LocalFilesError(Exception):
 
 _SUFFIX_CATEGORIES: Final = {
     ".docx": LocalFileCategory.DOCUMENT,
+    ".rtf": LocalFileCategory.DOCUMENT,
+    ".pptx": LocalFileCategory.DOCUMENT,
+    ".odp": LocalFileCategory.DOCUMENT,
+    ".xlsx": LocalFileCategory.DOCUMENT,
+    ".ods": LocalFileCategory.DOCUMENT,
     ".doc": LocalFileCategory.DOCUMENT,
     ".odt": LocalFileCategory.DOCUMENT,
     ".txt": LocalFileCategory.DOCUMENT,
