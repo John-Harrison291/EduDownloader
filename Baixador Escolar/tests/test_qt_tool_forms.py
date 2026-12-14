@@ -1,7 +1,8 @@
 """Contraprovas da auditoria dos formulários em perfil descartável."""
 
 import unittest
-from unittest.mock import Mock
+from threading import Event
+from unittest.mock import Mock, patch
 
 from tests import test_qt_tools as support
 
@@ -23,6 +24,127 @@ class QtToolFormTests(unittest.TestCase):
     wait = support.QtToolsTests.wait
     visit = support.QtToolsTests.visit
     release_temporary = staticmethod(support.QtToolsTests.release_temporary)
+
+    def test_primeira_origem_encaminhada_aguarda_pasta_e_opcoes_salvas(self):
+        from ui_qt.functional import tools
+
+        work = self.workspace
+        source = self.root / "Aula.pdf"
+        make_pdf(source)
+        saved = self.root / "Resultados"
+        saved.mkdir()
+        release = Event()
+        original = tools.load_profile
+
+        def delayed(profile):
+            release.wait()
+            prefs = original(profile)
+            prefs["dialog_folders"] = {"pdf.output": str(saved)}
+            return prefs
+
+        with patch.object(tools, "load_profile", delayed):
+            page = work.pages["pdf_images"]
+            try:
+                self.stack.setCurrentWidget(page)
+                self.assertTrue(page.accept_source(source))
+                self.assertFalse(page.choose.isEnabled())
+                self.assertFalse(page.run_button.isEnabled())
+                self.assertTrue(page.initial_focus.isEnabled())
+                self.assertEqual(page.folder.text(), "")
+                self.assertFalse(work.operations)
+            finally:
+                release.set()
+            self.wait(lambda: work.services is not None)
+        self.assertEqual(page.folder.text(), str(saved))
+        self.assertTrue(page.choose.isEnabled())
+        self.assertTrue(page.run_button.isEnabled())
+
+    def test_previa_visivel_e_descricao_seguem_o_resultado(self):
+        from types import SimpleNamespace
+
+        page = self.visit("pdf_word")
+        source = self.root / "Mapa.pdf"
+        make_pdf(source)
+        page.accept_source(source)
+        self.wait(lambda: not page.preview.picture.pixmap().isNull())
+        self.assertIn("Página", page.preview.accessibleDescription())
+        self.assertGreater(page.preview.width(), 350)
+        self.assertGreater(page.preview.height(), 300)
+        self.assertLess(
+            page.preview.mapTo(page.viewport(), QPoint()).x() + page.preview.width(),
+            page.viewport().width(),
+        )
+        self.assertGreater(
+            page.folder.mapTo(page, QPoint()).y(), page.name.mapTo(page, QPoint()).y()
+        )
+        self.assertLess(
+            page.run_button.mapTo(page, QPoint()).y() + page.run_button.height(),
+            page.height(),
+        )
+        page.display_preview(
+            SimpleNamespace(
+                total=0, index=0, thumbs=(), main=None, error="Prévia indisponível."
+            )
+        )
+        self.assertTrue(page.preview.picture.pixmap().isNull())
+        self.assertEqual(page.preview.accessibleDescription(), page.preview_info.text())
+        page.remove_selected()
+        self.assertEqual(page.preview.accessibleDescription(), "")
+
+    def test_seletor_usa_preferencias_enquanto_servicos_iniciam(self):
+        from ui_qt.functional import tools
+
+        work = self.workspace
+        release = Event()
+        original = tools._load_services
+
+        def delayed(profile):
+            release.wait()
+            return original(profile)
+
+        with patch.object(tools, "_load_services", delayed):
+            page = work.pages["pdf_word"]
+            try:
+                self.stack.setCurrentWidget(page)
+                self.wait(page.choose.isEnabled)
+                self.assertTrue(work.preferences_ready)
+                self.assertIsNone(work.services)
+                self.assertTrue(page.accept_source(self.root / "Aula.pdf"))
+                self.assertEqual(page.folder.text(), str(self.root))
+                self.assertIn(page.route, work.requests)
+            finally:
+                release.set()
+            self.wait(lambda: work.services is not None)
+
+    def test_documento_mostra_texto_antes_da_imagem_e_libera_leitor_para_pdf(self):
+        from types import SimpleNamespace
+
+        page = self.visit("documents_pdf")
+        source = self.root / "Roteiro.odt"
+        source.touch()
+        pdf = self.root / "Outra atividade.pdf"
+        make_pdf(pdf)
+        renderer = self.workspace.services.previews.renderer
+        stopped = Event()
+
+        def reading(entry, directory, cancel, *, on_text):
+            on_text(SimpleNamespace(text="Aula de ciências"))
+            cancel.wait(10)
+            if cancel.is_set():
+                stopped.set()
+            return SimpleNamespace(rgba=None, text="Entrega antiga", message="")
+
+        with patch.object(renderer.files, "create_cancellable_preview", reading):
+            page.accept_source(source)
+            self.wait(lambda: "Aula de ciências" in page.preview_info.text())
+            self.assertIn("Preparando", page.preview_info.text())
+            other = self.workspace.pages["extract"]
+            other.accept_source(pdf)
+            self.visit("extract")
+            self.wait(stopped.is_set)
+            self.wait(lambda: other.total > 0)
+        self.assertEqual(page.preview_info.text(), "Aula de ciências")
+        self.assertNotIn("documents_pdf", self.workspace.pending_previews)
 
     def test_selecao_incompleta_ordem_marcas_e_duplicatas(self):
         source = self.root / "Aula.pdf"

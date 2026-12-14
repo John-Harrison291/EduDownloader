@@ -126,6 +126,11 @@ def _require_package_target(part, value, names):
 def preview_odt(path, cancel=None):
     try:
         with zipfile.ZipFile(path) as archive:
+            if len(archive.infolist()) > MAX_MEMBERS:
+                return FilePreviewResult(
+                    PreviewStatus.TOO_LARGE,
+                    message="O documento excede os limites da prévia de texto. Use Abrir.",
+                )
             mime = b"application/vnd.oasis.opendocument.text"
             if archive.getinfo("mimetype").file_size != len(mime) or archive.read(
                 "mimetype"

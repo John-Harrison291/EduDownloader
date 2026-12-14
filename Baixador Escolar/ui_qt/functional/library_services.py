@@ -132,9 +132,10 @@ def apply_action(route, entry, directory):
 class LibraryPreviews:
     """Um único serviço, criado sob demanda pelo worker da primeira prévia."""
 
-    def __init__(self, profile):
+    def __init__(self, profile, on_text=None):
         self.profile = Path(profile)
         self.service = None
+        self.on_text = on_text
 
     def _component(self):
         from .internal_services import office_root
@@ -151,7 +152,14 @@ class LibraryPreviews:
                 document_component=self._component,
                 component_base_dir=ComponentRoots.for_profile(self.profile),
             )
-        return self.service.create_cancellable_preview(entry, directory, cancel)
+        return self.service.create_cancellable_preview(
+            entry,
+            directory,
+            cancel,
+            on_text=(lambda result: self.on_text(cancel, result))
+            if self.on_text
+            else None,
+        )
 
     def close(self):
         if self.service is not None:

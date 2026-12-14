@@ -4,12 +4,11 @@ from importlib.util import find_spec
 from pathlib import Path
 import tempfile
 from threading import Event
-import time
 import unittest
 
 HAS_QT = find_spec("PySide6") is not None
 if HAS_QT:
-    from PySide6.QtCore import QEvent, Qt
+    from PySide6.QtCore import QEvent, QEventLoop, Qt, QTimer
     from PySide6.QtTest import QSignalSpy, QTest
     from download_queue import DownloadQueue
     from tests.test_download_queue import FakeService
@@ -41,9 +40,18 @@ class CandidateTests(unittest.TestCase):
         self.window.show()
 
     def until(self, predicate):
-        end = time.monotonic() + 12
-        while not predicate() and time.monotonic() < end:
-            QTest.qWait(15)
+        if not predicate():
+            loop = QEventLoop()
+            poll = QTimer(loop, interval=15)
+            poll.timeout.connect(lambda: loop.quit() if predicate() else None)
+            deadline = QTimer(loop, interval=12000, singleShot=True)
+            deadline.timeout.connect(loop.quit)
+            deadline.start()
+            poll.start()
+            loop.exec()
+            poll.stop()
+            deadline.stop()
+            poll.timeout.disconnect()
         self.assertTrue(predicate())
 
     def dispose(self):
@@ -115,6 +123,7 @@ class CandidateTests(unittest.TestCase):
         w.navigate("downloads")
         self.assertFalse(w.download_page.add.isEnabled())
         w.navigate("poster")
+        self.until(lambda: w.tools.services is not None)
         self.assertTrue(w.tools.pages["poster"].choose.isEnabled())
 
     def test_early_close_waits_for_owned_session_without_opening_workspace(self):

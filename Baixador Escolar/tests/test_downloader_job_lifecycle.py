@@ -83,18 +83,17 @@ class RealJobLifecycleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             release = root / "release"
-            pid_file = root / "child.pid"
+            ready = root / "child.ready"
             child_code = (
                 "import pathlib,sys,time; p=pathlib.Path(sys.argv[1]); "
-                "deadline=time.monotonic()+10\n"
+                "pathlib.Path(sys.argv[2]).touch(); deadline=time.monotonic()+10\n"
                 "while not p.exists() and time.monotonic()<deadline: time.sleep(.01)"
             )
             parent_code = (
-                "import subprocess,sys,pathlib; "
-                "p=subprocess.Popen([sys.executable,'-c',sys.argv[1],sys.argv[2]],"
+                "import subprocess,sys; "
+                "subprocess.Popen([sys.executable,'-c',*sys.argv[1:]],"
                 "stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,"
-                "stderr=subprocess.DEVNULL); "
-                "pathlib.Path(sys.argv[3]).write_text(str(p.pid))"
+                "stderr=subprocess.DEVNULL)"
             )
             process = subprocess.Popen(
                 [
@@ -103,7 +102,7 @@ class RealJobLifecycleTests(unittest.TestCase):
                     parent_code,
                     child_code,
                     str(release),
-                    str(pid_file),
+                    str(ready),
                 ],
                 creationflags=subprocess.CREATE_NO_WINDOW | 0x4,
             )
@@ -111,7 +110,13 @@ class RealJobLifecycleTests(unittest.TestCase):
             timer = None
             try:
                 job.resume(process.pid)
+                deadline = time.monotonic() + 5
                 self.assertEqual(process.wait(timeout=5), 0)
+                while not ready.exists() and time.monotonic() < deadline:
+                    time.sleep(0.01)
+                self.assertTrue(
+                    ready.exists(), "O filho deve estar pronto antes da liberação"
+                )
                 self.assertGreater(job._active_processes(), 0)
                 timer = threading.Timer(0.05, release.touch)
                 timer.start()

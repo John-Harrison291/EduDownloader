@@ -1,8 +1,9 @@
 """Adaptador da candidata Qt. Operações deste módulo executam fora da thread gráfica."""
 
+from collections import deque
 from dataclasses import dataclass, replace
 from concurrent.futures import CancelledError
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from pathlib import Path
 from paths import ComponentRoots
 from PIL import Image, ImageDraw
@@ -28,7 +29,6 @@ from local_files import (
 from media_time import parse_media_segment
 from media_tools import MediaToolsService, MediaOperationCancelled, MediaToolsError
 from mp3_quality import MP3_QUALITY_OPTIONS
-from pdf_ocr_runtime import OcrRuntime
 from pdf_previews import (
     PageRenderer,
     PreviewBundle,
@@ -39,7 +39,6 @@ from pdf_previews import (
     fingerprint,
 )
 from pdf_results import result_identity
-from pdf_to_docx import PdfToDocxService
 from pdf_tools import (
     PdfOperationCancelled,
     PdfToolsError,
@@ -159,6 +158,7 @@ class ToolRenderer(PageRenderer):
     def __init__(self, profile):
         super().__init__()
         self.profile = profile
+        self.document_text = deque(maxlen=1)
         self.files = FilePreviewService(
             media_dir=ComponentRoots.for_profile(profile),
             document_component=lambda: office_root(profile),
@@ -189,7 +189,10 @@ class ToolRenderer(PageRenderer):
                 0, 0, None, error="A prévia visual está indisponível para TXT."
             )
         result = self.files.create_cancellable_preview(
-            file_entry(path), path.parent, cancel
+            file_entry(path),
+            path.parent,
+            cancel,
+            on_text=lambda value: self.document_text.append((cancel, value.text)),
         )
         checkpoint(cancel)
         if result.rgba:
@@ -301,14 +304,26 @@ class ToolServices:
         self.profile = Path(profile)
         self.pdf = PdfToolsService()
         roots = ComponentRoots.for_profile(profile)
-        self.word = PdfToDocxService(
-            OcrRuntime(base_dir=roots), component_base_dir=roots
-        )
+        self.roots = roots
         self.documents = DocumentsConversionService(component_base_dir=roots)
         self.poster = PosterService()
         self.media = MediaToolsService(roots)
         self.previews = PreviewWorker(ToolRenderer(profile))
         self.analysis = PreviewWorker(ToolPreparationReader())
+
+    @cached_property
+    def word(self):
+        from pdf_to_docx import PdfToDocxService
+
+        return PdfToDocxService(component_base_dir=self.roots)
+
+    def take_document_text(self):
+        try:
+            token, text = self.previews.renderer.document_text.popleft()
+        except IndexError:
+            return None
+        # invalidate() sinaliza o mesmo token antes de agendar outra origem.
+        return None if token.is_set() else text
 
     def preview(self, route, generation, paths, rotations, options, index, bounds):
         kind = {

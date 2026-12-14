@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 
 from .appearance import Appearance, DEFAULT_SCALE, TOKENS
 from .brand import BrandReader
-from .components import button, label
+from .components import announce, button, label
 from .functional.downloads import DownloadsPage
 from .functional.home import HomePage
 from .functional.library import LibraryPage
@@ -141,6 +141,8 @@ class MainWindow(QMainWindow):
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
         self.side = Sidebar(self.appearance)
+        self.settings.animations.toggled.connect(self.side.set_motion)
+        self.side.set_motion(self.settings.animations.isChecked())
         self.buttons = self.side.buttons
         self.side.requested.connect(self.navigate)
         self.side.toggled.connect(self._toggle_menu)
@@ -371,6 +373,7 @@ class MainWindow(QMainWindow):
             and self.settings.notifications.isChecked()
         ):
             self.statusBar().showMessage(message, 6000)
+            announce(self.statusBar(), message)
 
     def _escape_context(self):
         if self._mode == "expanded":
@@ -383,6 +386,7 @@ class MainWindow(QMainWindow):
             return
         self._closing = True
         self.navigator.close()
+        self.side.slide.stop()
         self.appearance.close()
         if self.brand_reader:
             self.brand_reader.requestInterruption()
@@ -468,10 +472,10 @@ class MainWindow(QMainWindow):
         if self._mode not in ("rail", "expanded"):
             return
         self._expanded = not self._expanded
-        self._reflow()
+        self._reflow(animate_menu=True)
         self.side.toggle.setFocus(Qt.FocusReason.ShortcutFocusReason)
 
-    def _reflow(self):
+    def _reflow(self, *, animate_menu=False):
         width, height = self.centralWidget().width(), self.centralWidget().height()
         if (
             width < max(620, self.side.expanded_width + 360)
@@ -491,7 +495,7 @@ class MainWindow(QMainWindow):
             on_side = focus is not None and self.side.isAncestorOf(focus)
             self.side.setVisible(mode != "picker")
             self.compact_nav.setVisible(mode == "picker")
-            self.side.present(mode)
+            self.side.present(mode, animate=animate_menu)
             if mode == "picker" and on_side:
                 self.compact_nav.setFocus()
             elif focus is self.compact_nav or (

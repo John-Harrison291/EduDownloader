@@ -1,7 +1,7 @@
 """Primitivas das fichas 01 e 02, com geometria em unidades lógicas."""
 
 from PySide6.QtCore import QPoint, QRect, QSize, Qt, QTimer
-from PySide6.QtGui import QIcon, QPainter, QPalette
+from PySide6.QtGui import QColor, QIcon, QPainter, QPalette
 from PySide6.QtWidgets import (
     QApplication,
     QBoxLayout,
@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..appearance import TOKENS
 from ..components import button, label
 from ..icons import ActionIcon
 from ..components import FormPage
@@ -96,13 +97,22 @@ class Panel(QWidget):
     def paintEvent(self, event):
         with QPainter(self) as painter:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            rect = self.rect().adjusted(0, 0, -1, -1)
+            radius = TOKENS.card_radius
+            if self.palette().window().color().lightness() > 128:
+                shade = QColor(self.palette().windowText().color())
+                shade.setAlpha(24)
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.setBrush(shade)
+                painter.drawRoundedRect(rect.adjusted(1, 2, -1, 0), radius, radius)
+                rect.adjust(0, 0, 0, -2)
             painter.setPen(
                 self.palette().highlight().color()
                 if self.selected
                 else self.palette().midlight().color()
             )
             painter.setBrush(self.palette().brush(self.tone))
-            painter.drawRoundedRect(self.rect().adjusted(0, 0, -1, -1), 14, 14)
+            painter.drawRoundedRect(rect, radius, radius)
 
 
 def heading(appearance, title, description="", symbol=None, *, role="section"):

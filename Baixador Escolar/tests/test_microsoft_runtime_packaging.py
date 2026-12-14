@@ -80,7 +80,9 @@ class MicrosoftRuntimePackagingTests(unittest.TestCase):
                     os.environ["PATH"] = old_path
         self.assertNotIn("libheif", result.casefold())
         self.assertNotIn("unrelated", result.casefold())
-        self.assertIn(str(root / "runtime"), result)
+        self.assertIn(
+            root / "runtime", [Path(entry) for entry in result.split(os.pathsep)]
+        )
 
     def test_analysis_rejects_libheif_ucrt_and_unrelated_dll_origins(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_dir:

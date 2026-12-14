@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QHBoxLayout, QMenu, QSizePolicy, QVBoxLayout, QWid
 from ..appearance import windows_allows_motion
 from ..components import Progress, TextLabel, label
 from .session import AUDIO, QueueState, TERMINAL, transfer_details
-from .widgets import Badge, Panel, action, direction, heading
+from .widgets import Badge, Panel, action, direction, heading, icon
 
 STATES = {
     QueueState.WAITING: "Na fila",
@@ -57,9 +57,10 @@ class QueueRow(Panel):
         self.top = QHBoxLayout()
         self.body.addLayout(self.top)
         header = QHBoxLayout()
-        header.addWidget(
-            Badge("audio" if item.request.content_type == AUDIO else "video", 34)
+        self.badge = Badge(
+            "audio" if item.request.content_type == AUDIO else "video", 34
         )
+        header.addWidget(self.badge)
         copy = QVBoxLayout()
         copy.setSpacing(0)
         self.title = MaterialName("", appearance, "strong")
@@ -122,7 +123,7 @@ class QueueRow(Panel):
             command = self.menu.addAction(text)
             command.setEnabled(key != "cancel" or not item.cancel_requested)
             command.triggered.connect(
-                lambda checked=False, k=key: self.requested.emit(self.item_id, k)
+                lambda checked=False, k=key, uid=item.id: self.requested.emit(uid, k)
             )
 
     def _primary_action(self):
@@ -157,6 +158,15 @@ class QueueRow(Panel):
 
     def refresh(self, item):
         previous = self.item
+        if self.item_id != item.id:
+            self.menu.clear()
+            self.item_id = item.id
+            if previous.request.content_type != item.request.content_type:
+                self.badge.glyph = icon(
+                    "audio" if item.request.content_type == AUDIO else "video"
+                )
+                self.badge.update()
+            previous = None
         self.item = item
         if (
             previous is None
@@ -298,20 +308,42 @@ class QueuePanel(Panel):
 
     def change_page(self, step):
         self.page += step
-        self._display_page()
+        self._display_page(turning=True)
         for index in range(self.list_layout.count()):
             button = self.list_layout.itemAt(index).widget().menu_button
             if button.isEnabled():
                 button.setFocus(Qt.FocusReason.TabFocusReason)
+                if button.hasFocus():
+                    self.select(self.list_layout.itemAt(index).widget().item_id)
                 break
 
-    def _display_page(self):
+    def _display_page(self, *, turning=False):
         total = len(self.order)
         last = max(0, (total - 1) // self.PAGE_SIZE)
         self.page = max(0, min(self.page, last))
         start = self.page * self.PAGE_SIZE
         visible = self.items[start : start + self.PAGE_SIZE]
         ids = {item.id for item in visible}
+        # Páginas disjuntas podem ocupar as mesmas linhas. Uma atualização
+        # da fila na página atual continua acompanhando os itens pelo UUID.
+        if (
+            turning
+            and len(visible) == len(self.rows)
+            and ids.isdisjoint(self.rows)
+            and not any(
+                row.menu.isVisible() or row.menu_button.isDown()
+                for row in self.rows.values()
+            )
+        ):
+            self.rows = {
+                item.id: self.list_layout.itemAt(index).widget()
+                for index, item in enumerate(visible)
+            }
+            for item in visible:
+                row = self.rows[item.id]
+                row.selected = self.selected_id == item.id
+                row.refresh(item)
+                row.update()
         reordered = False
         restore_index = None
         for key in self.rows.keys() - ids:

@@ -91,6 +91,10 @@ class QtToolsTests(unittest.TestCase):
             self.workspace.catalog if route == "tools" else self.workspace.pages[route]
         )
         self.stack.setCurrentWidget(page)
+        if route != "tools":
+            self.wait(
+                lambda: self.workspace.services is not None or self.workspace.failure
+            )
         return page
 
     def execute(self, page, filename=None):

@@ -8,7 +8,7 @@ from threading import Event, Lock
 
 from PySide6.QtCore import QObject, QSettings, QTimer
 from PySide6.QtWidgets import QApplication, QFileDialog
-from ..appearance import SCALES, THEMES
+from ..appearance import SCALES, THEMES, windows_allows_motion
 
 from .internal_pages import AboutPage, ComponentsPage, DiagnosticsPage, PreferencesPage
 from .internal_services import (
@@ -176,19 +176,20 @@ class InternalWorkspace(QObject):
 
     def _wire_preferences(self):
         p, s = self.prefs, self.settings
-        p.theme.setCurrentText(s.theme.currentText())
-        p.scale.setCurrentText(s.text_scale.currentText())
-        p.reduced.setChecked(not s.animations.isChecked())
-        p.notices.setChecked(s.notifications.isChecked())
-        p.theme.currentTextChanged.connect(s.theme.setCurrentText)
-        p.scale.currentTextChanged.connect(s.text_scale.setCurrentText)
-        p.reduced.toggled.connect(lambda value: s.animations.setChecked(not value))
-        p.notices.toggled.connect(s.notifications.setChecked)
-        s.theme.currentTextChanged.connect(p.theme.setCurrentText)
-        s.text_scale.currentTextChanged.connect(p.scale.setCurrentText)
-        s.animations.toggled.connect(lambda value: p.reduced.setChecked(not value))
+        if p is not getattr(s, "page", None):
+            p.theme.setCurrentText(s.theme.currentText())
+            p.scale.setCurrentText(s.text_scale.currentText())
+            p.reduced.setChecked(not s.animations.isChecked())
+            p.notices.setChecked(s.notifications.isChecked())
+            p.theme.currentTextChanged.connect(s.theme.setCurrentText)
+            p.scale.currentTextChanged.connect(s.text_scale.setCurrentText)
+            p.reduced.toggled.connect(lambda value: s.animations.setChecked(not value))
+            p.notices.toggled.connect(s.notifications.setChecked)
+            s.theme.currentTextChanged.connect(p.theme.setCurrentText)
+            s.text_scale.currentTextChanged.connect(p.scale.setCurrentText)
+            s.animations.toggled.connect(lambda value: p.reduced.setChecked(not value))
+            s.notifications.toggled.connect(p.notices.setChecked)
         s.animations.toggled.connect(self._motion_changed)
-        s.notifications.toggled.connect(p.notices.setChecked)
         s.theme.currentTextChanged.connect(
             lambda value: self._appearance_changed("theme", value)
         )
@@ -206,7 +207,7 @@ class InternalWorkspace(QObject):
 
     def _motion_changed(self, enabled):
         if self._activity and self._activity.progress.maximum() == 0:
-            self._activity.progress.setVisible(enabled)
+            self._activity.progress.setVisible(enabled and windows_allows_motion())
 
     def _appearance_changed(self, key, value):
         if self._applying or self._closing:
@@ -384,10 +385,7 @@ class InternalWorkspace(QObject):
 
     @property
     def busy(self):
-        return (
-            self._maintenance_job is not None
-            or self.services.installer.has_pending_installer
-        )
+        return self._maintenance_job is not None or self.services.has_pending_installer
 
     def _read(self, fn, show, page):
         if not self._closing:
@@ -485,7 +483,9 @@ class InternalWorkspace(QObject):
             control.setEnabled(False)
         self.diagnostics.run.setEnabled(False)
         page.progress.setRange(0, 0)
-        page.progress.setVisible(self.settings.animations.isChecked())
+        page.progress.setVisible(
+            self.settings.animations.isChecked() and windows_allows_motion()
+        )
         page.message("Operação em andamento…")
         c.cancel.setVisible(cancellable)
 
@@ -545,7 +545,7 @@ class InternalWorkspace(QObject):
                     page.message(
                         "Não foi possível concluir a operação. Verifique os recursos locais."
                     )
-                c.verify.setVisible(self.services.installer.has_pending_installer)
+                c.verify.setVisible(self.services.has_pending_installer)
                 target = self._activity_trigger
                 if (
                     target
@@ -614,7 +614,7 @@ class InternalWorkspace(QObject):
         for key in self._offers:
             self.components.updates[key].hide()
         self._offers.clear()
-        if self.services.installer.has_pending_installer:
+        if self.services.has_pending_installer:
             self.components.message(message)
             return
 
@@ -648,10 +648,12 @@ class InternalWorkspace(QObject):
                     f"Destino escolhido para o LibreOffice: {folder}"
                 )
 
-            self._read(
-                partial(self.services.installer.destination_parent, Path(path)),
-                show,
+            # A validação e a instalação compartilham o mesmo instalador e
+            # precisam respeitar a ordem de escolha do destino.
+            self._operation(
                 self.components,
+                lambda: self.services.installer.destination_parent(Path(path)),
+                show,
             )
 
         if not self.busy:
@@ -808,9 +810,9 @@ class InternalWorkspace(QObject):
     def _finish_pending(self):
         from time import sleep
 
-        while self.services.installer.has_pending_installer:
+        while self.services.has_pending_installer:
             result = self.services.installer.finish_pending_installation()
-            if not self.services.installer.has_pending_installer:
+            if not self.services.has_pending_installer:
                 self.services.office_result(result)
             else:
                 sleep(0.2)

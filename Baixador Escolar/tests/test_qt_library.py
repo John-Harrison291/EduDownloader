@@ -233,8 +233,10 @@ class LibraryTests(unittest.TestCase):
         def preview(entry, directory, cancel):
             reads.append(entry.name)
             if directory == self.folder:
+                p.preview_text.emit(cancel, SimpleNamespace(text="Texto inicial"))
                 started.set()
                 release.wait(8)
+                p.preview_text.emit(cancel, SimpleNamespace(text="Texto antigo"))
             return SimpleNamespace(rgba=b"", text=entry.name, message="")
 
         with patch.object(p.previews, "read", preview):
@@ -242,6 +244,9 @@ class LibraryTests(unittest.TestCase):
             self.win.show()
             try:
                 self.assertTrue(self.wait_for(started.is_set, 3000))
+                self.assertTrue(
+                    self.wait_for(lambda: "Texto inicial" in p.preview.text(), 3000)
+                )
                 p.set_directory(second)
                 self.assertTrue(self.wait_for(lambda: p.model.rowCount() == 6, 3000))
                 for i in range(6):
@@ -254,6 +259,20 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual(p.preview.text(), selected.name)
         self.assertEqual(reads, [first.name, selected.name])
         self.assertFalse(any(widget.hasFocus() for widget in p.tool_buttons.values()))
+
+    def test_ordenacao_preserva_previa_e_atualizacao_revalida(self):
+        (self.folder / "Mapa.txt").touch()
+        with patch.object(
+            self.page.previews, "read", wraps=self.page.previews.read
+        ) as read:
+            self.show()
+            self.assertEqual(read.call_count, 1)
+            self.page.order.setCurrentText("Nome")
+            self.until_idle()
+            self.assertEqual(read.call_count, 1)
+            self.page.refresh()
+            self.until_idle()
+            self.assertEqual(read.call_count, 2)
 
     @unittest.skipUnless(
         find_spec("PIL") and find_spec("pypdf") and find_spec("pypdfium2"),

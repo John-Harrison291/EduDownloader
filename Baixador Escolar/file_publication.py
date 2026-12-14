@@ -11,6 +11,24 @@ from pathlib import Path
 import stat
 
 
+def content_stamp(source):
+    """Identidade do conteúdo no handle aberto, incluindo ChangeTime no Windows."""
+    info = os.fstat(source.fileno())
+    change = info.st_ctime_ns
+    if os.name == "nt":
+        import ctypes
+        import msvcrt
+
+        basic = (ctypes.c_longlong * 5)()
+        handle = ctypes.c_void_p(msvcrt.get_osfhandle(source.fileno()))
+        if not ctypes.windll.kernel32.GetFileInformationByHandleEx(
+            handle, 0, ctypes.byref(basic), ctypes.sizeof(basic)
+        ):
+            return None
+        change = basic[3]
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, change
+
+
 def file_identity(path):
     """Identity stable across same-volume publication and removal of staging links."""
     info = path.lstat()

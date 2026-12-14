@@ -12,7 +12,7 @@ import zipfile
 from pathlib import Path
 
 from constants import APP_VERSION
-from tests.git_fixture import commit, git, new_repository
+from tests.git_fixture import clone_with_autocrlf, commit, git, new_repository
 from validate_frozen_candidate import (
     ALLOWED_PACKED_YTDLP_SMOKE_RESULTS,
     CANDIDATE_CLASSIFICATION,
@@ -283,12 +283,7 @@ class FrozenCandidateTests(unittest.TestCase):
             self._run_git(["add", "."], cwd=source)
             commit(source, root, "frozen manifest fixture")
 
-            self._run_git(
-                ["clone", "--quiet", "--no-checkout", str(source), str(checkout)],
-                cwd=root,
-            )
-            self._run_git(["config", "core.autocrlf", "true"], cwd=checkout)
-            self._run_git(["checkout", "--quiet", "--force", "HEAD"], cwd=checkout)
+            clone_with_autocrlf(source, checkout)
 
             for name in (synthetic_manifest.name,):
                 relative = f"docs/compliance/build/{name}"

@@ -9,7 +9,7 @@ O roadmap acompanha o produto único e gratuito para Windows x64. O proprietári
 | GOAL 03 — Fundação de desenvolvimento especializado com IA | Concluído. Cinco skills reconhecidas, cinco agentes personalizados invocados com sucesso e herança de modelo e raciocínio validada. |
 | GOAL 04 — Implementação do Design System Qt | Concluído. O proprietário homologou a galeria e aprovou o Design System e os refinamentos. [Galeria, decisões e resultados do recorte 06.1](Baixador%20Escolar/docs/GOAL_04_DESIGN_SYSTEM_QT.md). |
 | GOAL 05 — Implementação incremental das novas telas e substituição da interface legada | Conclusão aprovada pelo proprietário. As 17 interfaces usam Qt Widgets. DOCX, ODT, prévia Office e OCR em português passaram pela homologação com os componentes reais. [Campanha da candidata](Baixador%20Escolar/docs/GOAL_05_CANDIDATA_QT.md) · [Composição definitiva](Baixador%20Escolar/docs/GOAL_05_9_CONCLUSAO.md). |
-| GOAL 06 — Homologação visual, acessibilidade e desempenho | Planejado. Verificar a interface em Windows, com tecnologia assistiva, DPI nativo e computadores escolares modestos. |
+| GOAL 06 — Homologação visual, acessibilidade e desempenho | Concluído com aprovação do proprietário. Prévias maiores nas ferramentas, seletores liberados após carregar as preferências, paginação mais rápida e texto Office antecipado. [Resultados e validação final](META_GOAL_06_RESULTADOS.md) · [Comparação sequencial e limites](META_GOAL_06_COMPLEMENTO.md). |
 | GOAL 07 — Conversor avançado de PDF para Word | Planejado. Definir recorte e critérios a partir da cobertura efetiva do conversor existente. |
 | GOAL 08 — Investigação de novas funcionalidades | Planejado. Investigar utilidade, custo, privacidade e viabilidade. |
 | GOAL 09 — Segurança e conformidade | Planejado. Revisar as fronteiras de segurança, dependências, integridade e redistribuição. |
@@ -21,7 +21,7 @@ O roadmap acompanha o produto único e gratuito para Windows x64. O proprietári
 
 | Recorte | Estado |
 | --- | --- |
-| 05.1 — Janela principal e navegação | [Concluído após os testes práticos do proprietário](Baixador%20Escolar/docs/GOAL_05_1_JANELA_QT.md). A homologação visual definitiva permanece pendente. |
+| 05.1 — Janela principal e navegação | [Concluído após os testes práticos do proprietário](Baixador%20Escolar/docs/GOAL_05_1_JANELA_QT.md). A avaliação visual foi consolidada no GOAL 06. |
 | 05.2 — Início e Downloads | O proprietário confirmou o funcionamento dos downloads. Cabeçalho atualizado e porcentagens em pt-BR. [Registro do recorte](Baixador%20Escolar/docs/GOAL_05_2_INICIO_DOWNLOADS_QT.md). |
 | 05.3 — Meus arquivos | Implementado. Biblioteca, encaminhamento e prévias testados, com projeções de até 10.000 registros. |
 | 05.4 — Catálogo e ferramentas PDF | Implementado. PDF escaneado convertido em Word editável com Tesseract 5.5.4 do release 3.0.0. Acentos e números conferidos, modelos fast e best e orientação exercitados. Cancelamento e fechamento durante OCR real liberaram a trava e preservaram o destino. |
@@ -35,4 +35,15 @@ O primeiro ensaio de leitura foi afetado por instabilidade no executor do Window
 
 A numeração dos documentos históricos registra o ciclo em que o trabalho foi produzido. O [mapa de telas](Baixador%20Escolar/docs/GOAL_05_SCREEN_MAPPING.md) e a [especificação mestre](Baixador%20Escolar/docs/GOAL_05_MASTER_UI_IMPLEMENTATION_SPEC.md) orientam o trabalho futuro. Resultados da edição de origem continuam sendo evidência histórica.
 
-Permanecem pendentes o desempenho da verificação de integridade do LibreOffice e das prévias Office, a inicialização fria, os caminhos de depuração dos binários de laboratório, a comprovação offline dos wheels, a atualização online dos componentes, a homologação em hardware escolar, DPI nativo, leitor de tela e alto contraste, as licenças e os direitos de redistribuição dos gráficos, fontes e componentes Qt e o ciclo de instalação, atualização e desinstalação reais. A geração de PDF pesquisável e selecionável a partir de TXT é uma melhoria funcional própria. A versão da futura distribuição será definida na etapa apropriada. Subdivisões, mudanças de escopo e início de novos GOALs dependem de aprovação.
+## GOAL 06 concluído em 14 de dezembro de 2026
+
+O proprietário aprovou a identidade visual, o uso do espaço nas ferramentas e as interações. Em 1280 × 720, a área da prévia dobrou nas três ferramentas PDF prioritárias. Na comparação sequencial, a mediana até a primeira pintura Qt ao paginar a fila caiu de 62,33 para 11,86 ms frente à referência. A espera pelo seletor da primeira ferramenta passou de 17,94 s na revisão intermediária para 151 ms. O tempo até a janela utilizável ficou próximo ao da referência no computador testado.
+
+### Pendências preservadas
+
+- **PDF e Office.** A inicialização do PDFium ainda pesa na primeira renderização PDF. A verificação integral do LibreOffice gerenciado passou de 53,07 para 23,58 s na primeira série. Em prévias posteriores variou de 36,91 a 128,22 s. O motor esgotou o prazo de 18 s nas três tentativas de prévia gráfica. O texto permaneceu disponível. A autenticação integral continua obrigatória.
+- **Desempenho e homologação.** Medir a inicialização após boot frio, a apresentação efetiva pelo compositor do Windows e a resposta sob carga prolongada. Validar com professores em outros computadores escolares, com Narrador, alto contraste e DPI físico acima de 100%.
+- **Build, segurança e conformidade.** Resolver a ausência de `setuptools==84.0.0` no ambiente de build avaliado, comprovar os wheels offline e tratar caminhos de depuração dos binários de laboratório. O GOAL 09 mantém a revisão de segurança, proveniência, licenças e direitos de redistribuição de gráficos, fontes, Qt e demais componentes.
+- **Distribuição.** Os GOALs 10 a 12 mantêm a validação da atualização online, do portátil, do instalador, do ciclo de instalação, atualização e desinstalação e da homologação final antes de uma nova publicação. A release 3.0.0 permanece a versão publicada.
+
+A geração de PDF pesquisável e selecionável a partir de TXT é uma melhoria funcional própria. A versão da futura distribuição será definida na etapa apropriada. Subdivisões, mudanças de escopo e início de novos GOALs dependem de aprovação.

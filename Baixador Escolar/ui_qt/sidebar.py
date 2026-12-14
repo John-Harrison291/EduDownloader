@@ -1,6 +1,6 @@
 """Menu lateral responsivo da janela Qt. Os botões conservam a semântica nativa."""
 
-from PySide6.QtCore import QRect, QSize, Qt, Signal
+from PySide6.QtCore import QEasingCurve, QRect, QSize, Qt, Signal, QVariantAnimation
 from PySide6.QtGui import QColor, QFontMetrics, QIcon, QPainter, QPalette, QPen
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .appearance import CSS, DESIGN, TOKENS
+from .appearance import CSS, DESIGN, TOKENS, windows_allows_motion
 from .icons import ActionIcon
 
 
@@ -29,6 +29,7 @@ class RailButton(QPushButton):
         super().__init__(title)
         self.appearance = appearance
         self.expanded = True
+        self.reveal = 1.0
         self.setCheckable(key != "menu")
         self.setAccessibleName(title)
         self.setToolTip(title)
@@ -65,7 +66,7 @@ class RailButton(QPushButton):
                 painter.setPen(QPen(ink, 2))
                 painter.setBrush(Qt.BrushStyle.NoBrush)
                 painter.drawRoundedRect(box.adjusted(2, 2, -2, -2), 7, 7)
-            x = 14 if self.expanded else (self.width() - 20) // 2
+            x = round(17 - 3 * self.reveal)
             icon_rect = QRect(x, (self.height() - 20) // 2, 20, 20)
             self.icon().paint(
                 painter,
@@ -77,7 +78,7 @@ class RailButton(QPushButton):
             if self.expanded:
                 painter.setPen(ink)
                 painter.drawText(
-                    self.rect().adjusted(47, 0, -8, 0),
+                    self.rect().adjusted(47 + round(8 * (1 - self.reveal)), 0, -8, 0),
                     Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                     self.text(),
                 )
@@ -128,6 +129,11 @@ class Sidebar(QWidget):
             self.column.addWidget(control)
             self.buttons[key] = control
         self.mode = None
+        self.motion = False
+        self.slide = QVariantAnimation(self)
+        self.slide.setDuration(TOKENS.motion_ms)
+        self.slide.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self.slide.valueChanged.connect(self._reveal)
         appearance.colorsChanged.connect(self._colors)
         appearance.scaleChanged.connect(self._metrics)
         self._colors()
@@ -172,11 +178,37 @@ class Sidebar(QWidget):
                 self.logo.pixmap(QSize(45, 45), self.devicePixelRatioF())
             )
 
-    def present(self, mode):
+    def set_motion(self, enabled):
+        self.motion = enabled and windows_allows_motion()
+        if not self.motion and self.mode is not None:
+            self.slide.stop()
+            self._reveal(0.0 if self.mode == "rail" else 1.0)
+
+    def _reveal(self, fraction):
+        for control in (*self.buttons.values(), self.toggle):
+            control.reveal = fraction
+            control.update()
+
+    def present(self, mode, *, animate=False):
         full = mode != "rail"
-        self.setFixedWidth(self.expanded_width if full else 82)
+        width = self.expanded_width if full else 82
+        if self.width() != width or self.minimumWidth() != width:
+            self.setFixedWidth(width)
         if mode == self.mode:
             return
+        self.slide.stop()
+        target = 1.0 if full else 0.0
+        if (
+            animate
+            and self.motion
+            and self.isVisible()
+            and self.toggle.reveal != target
+        ):
+            self.slide.setStartValue(self.toggle.reveal)
+            self.slide.setEndValue(target)
+            self.slide.start()
+        else:
+            self._reveal(target)
         self.mode = mode
         self.brand.setVisible(full)
         self.identity.layout().setContentsMargins(7 if full else 4, 0, 0, 0)

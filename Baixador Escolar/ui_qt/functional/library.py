@@ -6,7 +6,7 @@ from functools import partial
 from pathlib import Path
 from threading import Event
 
-from PySide6.QtCore import QAbstractTableModel, QModelIndex, QSize, Qt, QTimer
+from PySide6.QtCore import QAbstractTableModel, QModelIndex, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QImage, QPalette, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
@@ -204,6 +204,8 @@ class PreviewImage(QLabel):
 
 
 class LibraryPage(FormPage):
+    preview_text = Signal(object, object)
+
     def __init__(self, appearance, profile, destination, forward):
         super().__init__()
         self.setAccessibleName("Meus arquivos")
@@ -213,10 +215,14 @@ class LibraryPage(FormPage):
         self.destination = Path(destination)
         self.directory = self.destination
         self.forward = forward
-        self.previews = service.LibraryPreviews(profile)
+        self.preview_text.connect(
+            self._show_text_preview, Qt.ConnectionType.QueuedConnection
+        )
+        self.previews = service.LibraryPreviews(profile, self.preview_text.emit)
         self.jobs = LibraryJobs(self)
         self.snapshot = ()
         self.selected = None
+        self._projecting = False
         self.folders = ()
         self.loaded = False
         self.scanning = False
@@ -499,14 +505,17 @@ class LibraryPage(FormPage):
         selected = self.selected
         scroll = self.view.verticalScrollBar()
         position = scroll.value()
-        self.model.replace(projection)
-        row = self.model.rows_by_path.get(selected.path, -1) if selected else -1
-        if self.model.entries:
-            self.view.setCurrentIndex(self.model.index(max(0, row), 0))
-            if row >= 0:
-                scroll.setValue(position)
-        else:
-            self._selection()
+        self._projecting = True
+        try:
+            self.model.replace(projection)
+            row = self.model.rows_by_path.get(selected.path, -1) if selected else -1
+            if self.model.entries:
+                self.view.setCurrentIndex(self.model.index(max(0, row), 0))
+                if row >= 0:
+                    scroll.setValue(position)
+        finally:
+            self._projecting = False
+        self._selection()
         self.status.setText(
             ""
             if self.model.entries
@@ -518,16 +527,24 @@ class LibraryPage(FormPage):
         )
 
     def _selection(self, *_args):
-        self.jobs.cancel("preview")
-        self.jobs.cancel("action")
+        if self._projecting:
+            return
         index = self.view.currentIndex()
         entry = self.model.entries[index.row()] if index.isValid() else None
-        self.selected = entry
         n = self.model.rowCount()
         self.count.setText(
             f"{n} {'arquivo' if n == 1 else 'arquivos'} · "
             + ("1 selecionado" if entry else "Nenhum selecionado")
         )
+        # Ordenar ou filtrar reutiliza a mesma entrada do snapshot. Uma nova
+        # varredura cria entradas novas e revalida a prévia, inclusive em cache.
+        if entry is not None and entry is self.selected:
+            self._actions_enabled()
+            return
+        self.jobs.cancel("preview")
+        self.jobs.cancel("action")
+        self.selected = entry
+        self.document_text = ""
         self.preview_title.setText(
             entry.name if entry else "Nenhum arquivo selecionado"
         )
@@ -549,6 +566,12 @@ class LibraryPage(FormPage):
                 "Prévia indisponível. Tente abrir o arquivo."
             ),
         )
+
+    def _show_text_preview(self, cancel, result):
+        active = self.jobs.active.get("preview")
+        if active and active[1] is cancel and not cancel.is_set():
+            self.document_text = result.text
+            self.preview.message(result.text + "\n\nPreparando a prévia visual…")
 
     def _actions_enabled(self):
         tools = service.compatible_tools(self.selected) if self.selected else ()
@@ -576,8 +599,22 @@ class LibraryPage(FormPage):
 
         def applied(path):
             if key in service.ROUTE_LABELS:
-                if self.isVisible() and self.forward(key, path) is False:
+                if not self.isVisible():
+                    return
+                if self.forward(key, path) is False:
                     self.status.setText("A ferramenta está ocupada.")
+                elif (
+                    key == "documents_pdf"
+                    and entry.suffix.casefold() in (".docx", ".odt")
+                    and (
+                        "preview" in self.jobs.active or "preview" in self.jobs.pending
+                    )
+                ):
+                    self.jobs.cancel("preview")
+                    self.preview.message(
+                        self.document_text
+                        or "Prévia interrompida ao abrir a ferramenta."
+                    )
             else:
                 self.status.setText(
                     "Material aberto."

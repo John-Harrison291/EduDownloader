@@ -9,7 +9,6 @@ from threading import Condition, Event, Thread
 import warnings
 
 from PIL import Image, ImageOps
-import pypdfium2 as pdfium
 from pypdf import PdfReader
 
 from local_files import validate_local_regular_file
@@ -231,6 +230,11 @@ class PageRenderer:
         cached = self.cache.get(key)
         if cached is not None:
             return cached
+        # A inicialização nativa só é necessária para rasterizar um PDF.
+        # Faça a importação no leitor, antes de ocupar a trava compartilhada.
+        checkpoint(cancel)
+        import pypdfium2 as pdfium
+
         # Waiting for another PDF tool never prevents changing selection/closing.
         while not PDFIUM_LOCK.acquire(timeout=0.05):
             checkpoint(cancel)

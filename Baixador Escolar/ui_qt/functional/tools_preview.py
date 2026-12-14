@@ -1,7 +1,7 @@
 """Viewport de prévia real com ampliação, arraste, miniaturas e teclado."""
 
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QIcon, QImage, QPainter, QPixmap
+from PySide6.QtGui import QIcon, QImage, QPainter, QPalette, QPixmap, QTransform
 from PySide6.QtWidgets import (
     QCheckBox,
     QGraphicsScene,
@@ -33,6 +33,7 @@ class PreviewCanvas(QGraphicsView):
         super().__init__()
         self.canvas = QGraphicsScene(self)
         self.setScene(self.canvas)
+        self.viewport().setBackgroundRole(QPalette.ColorRole.Window)
         self.picture = self.canvas.addPixmap(QPixmap())
         self.picture.setTransformationMode(Qt.TransformationMode.SmoothTransformation)
         self.zoom = 1.0
@@ -55,7 +56,6 @@ class PreviewCanvas(QGraphicsView):
         rect = self.picture.boundingRect()
         if rect.isEmpty():
             return
-        self.resetTransform()
         size = self.contentsRect().size() - QSize(18, 18)
         factor = (
             min(
@@ -64,7 +64,8 @@ class PreviewCanvas(QGraphicsView):
             )
             * self.zoom
         )
-        self.scale(factor, factor)
+        if self.transform().m11() != factor:
+            self.setTransform(QTransform.fromScale(factor, factor))
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

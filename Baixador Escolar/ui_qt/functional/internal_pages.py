@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..appearance import SCALES, THEMES
-from ..components import Notice, label
+from ..components import Notice, announce, label
 from ..components import FormPage
 from .internal_services import APP_NAME, APP_VERSION, PURPOSE, ComponentId
 from .widgets import AdaptiveGrid, Panel, action, direction, group, heading
@@ -57,8 +57,11 @@ class InternalPage(FormPage):
         self.focus_scroll.timeout.connect(self.reveal_focus)
 
     def message(self, text):
+        changed = self.feedback.text() != text
         self.feedback.setText(text)
         self.feedback.setVisible(bool(text))
+        if changed:
+            announce(self.feedback, text)
 
     def panel(self, title, description="", symbol=None):
         card = Panel()

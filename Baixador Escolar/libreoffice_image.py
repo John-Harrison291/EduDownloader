@@ -157,6 +157,7 @@ def _check_inventory_contents(candidates, files):
     from concurrent.futures import ThreadPoolExecutor
     from ctypes import wintypes
     from itertools import batched
+    from threading import local
     from component_updates import _content_stamp
 
     final_path = ctypes.WinDLL(
@@ -169,6 +170,7 @@ def _check_inventory_contents(candidates, files):
         wintypes.DWORD,
     )
     final_path.restype = wintypes.DWORD
+    buffers = local()
 
     def verify(item):
         _checkpoint(event)
@@ -199,13 +201,15 @@ def _check_inventory_contents(candidates, files):
             before = _content_stamp(stream)
             if before is None:
                 return False
-            if event is None:
-                hashed = hashlib.file_digest(stream, "sha256")
-            else:
-                hashed = hashlib.sha256()
-                while block := stream.read(1024 * 1024):
-                    _checkpoint(event)
-                    hashed.update(block)
+            # A mesma área de leitura atende os milhares de arquivos pequenos
+            # deste leitor. Cada arquivo recebe um digest novo sob o próprio handle.
+            if not hasattr(buffers, "view"):
+                buffers.view = memoryview(bytearray(256 * 1024))
+            view = buffers.view
+            hashed = hashlib.sha256()
+            while count := stream.readinto(view):
+                _checkpoint(event)
+                hashed.update(view[:count])
             return hashed.hexdigest() == digest and before == _content_stamp(stream)
 
     with ThreadPoolExecutor(

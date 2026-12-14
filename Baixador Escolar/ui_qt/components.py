@@ -1,7 +1,16 @@
 """Primitivas visuais e regiões de feedback. A aplicação conecta as intenções."""
 
 from PySide6.QtCore import QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPainterPath, QPalette
+from PySide6.QtGui import (
+    QAccessible,
+    QAccessibleAnnouncementEvent,
+    QColor,
+    QFont,
+    QIcon,
+    QPainter,
+    QPainterPath,
+    QPalette,
+)
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QFrame,
@@ -148,6 +157,11 @@ class FileArea(QPushButton):
         if paths:
             self.filesDropped.emit(paths)
             event.acceptProposedAction()
+
+
+def announce(widget, message):
+    if message and widget.isVisible() and QAccessible.isActive():
+        QAccessible.updateAccessibility(QAccessibleAnnouncementEvent(widget, message))
 
 
 class Notice(QLabel):

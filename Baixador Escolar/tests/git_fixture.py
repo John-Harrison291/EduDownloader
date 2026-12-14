@@ -82,13 +82,16 @@ def new_repository(repo):
 
 
 def clone_with_autocrlf(repo, checkout):
+    # O transporte de bundle é local ao Git. O checkout continua passando
+    # pelo índice, atributos e conversão de fim de linha do clone real.
+    bundle = checkout.with_name(checkout.name + ".bundle")
+    git(repo, "bundle", "create", str(bundle), "--all")
     git(
         repo.parent,
         "clone",
         "--quiet",
-        "--no-hardlinks",
         "--no-checkout",
-        str(repo),
+        str(bundle),
         str(checkout),
     )
     git(checkout, "config", "core.autocrlf", "true")

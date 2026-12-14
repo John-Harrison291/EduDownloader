@@ -38,6 +38,7 @@ from component_transactions import (
     recover_staging,
 )
 from constants import PRODUCT_EDITION, ProductEdition
+from file_publication import content_stamp as _content_stamp
 from paths import (
     ComponentRoots,
     get_app_dir,
@@ -174,25 +175,6 @@ def _sha(path: Path) -> str:
 
 _HASHES = {}
 _HASH_LOCK = threading.Lock()
-
-
-def _content_stamp(source):
-    info = os.fstat(source.fileno())
-    change = info.st_ctime_ns
-    if os.name == "nt":
-        # st_ctime ainda pode indicar a criação no Windows. O ChangeTime do
-        # mesmo handle também muda quando alguém restaura o mtime do arquivo.
-        import ctypes
-        import msvcrt
-
-        basic = (ctypes.c_longlong * 5)()
-        handle = ctypes.c_void_p(msvcrt.get_osfhandle(source.fileno()))
-        if not ctypes.windll.kernel32.GetFileInformationByHandleEx(
-            handle, 0, ctypes.byref(basic), ctypes.sizeof(basic)
-        ):
-            return None
-        change = basic[3]
-    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, change
 
 
 def _valid_file(path: Path, size: int, digest: str) -> bool:

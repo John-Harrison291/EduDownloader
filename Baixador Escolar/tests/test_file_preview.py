@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import struct
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import zlib
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import FrozenInstanceError, replace
@@ -109,6 +111,30 @@ class FilePreviewContractTests(unittest.TestCase):
         with self.assertRaises(FrozenInstanceError):
             result.width = 1  # type: ignore[misc]
 
+    def test_cache_detects_same_size_edit_with_restored_mtime(self):
+        path = self.root / "Cores.png"
+
+        def save(color):
+            with Image.new("RGB", (8, 8), color) as image:
+                image.save(path, compress_level=0)
+
+        save("red")
+        entry = _entry(path, LocalFileCategory.IMAGE)
+        before = path.stat()
+        first = self.service.create_preview(entry, self.root)
+        save("blue")
+        os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+        self.assertEqual(path.stat().st_size, before.st_size)
+        second = self.service.create_preview(entry, self.root)
+        self.assertEqual(first.rgba[:4], bytes((255, 0, 0, 255)))
+        self.assertEqual(second.rgba[:4], bytes((0, 0, 255, 255)))
+        self.assertNotEqual(first.source_identity, second.source_identity)
+        with patch.object(self.service, "_stamp", return_value=None):
+            self.assertEqual(
+                self.service.create_preview(entry, self.root).status,
+                PreviewStatus.UNAVAILABLE,
+            )
+
     def test_pdf_dependencies_load_only_in_pdf_branch_in_fresh_process(self):
         _write_image(self.root / "amostra.png", (10, 20))
         (self.root / "amostra.mp4").touch()
@@ -175,6 +201,9 @@ assert pdf_modules <= sys.modules.keys()
         self.assertEqual(result.kind, PreviewKind.WORD_TEXT)
         self.assertEqual(result.text, "Plano de aula")
         self.assertEqual(result.rgba, b"")
+        with patch("word_preview.MAX_MEMBERS", 1):
+            limited = FilePreviewService().create_preview(entry, self.root)
+        self.assertEqual(limited.status, PreviewStatus.TOO_LARGE)
 
         document.write_bytes(b"fixture invalida")
         result = self.service.create_preview(

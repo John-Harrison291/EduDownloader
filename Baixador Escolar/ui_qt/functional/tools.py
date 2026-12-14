@@ -14,10 +14,10 @@ from .tools_page import ToolPage
 from .tools_widgets import ToolCatalog
 
 
-def _load(profile):
+def _load_services(profile):
     from .tools_service import ToolServices
 
-    return ToolServices(profile), load_profile(profile)
+    return ToolServices(profile)
 
 
 def _office_status(profile, cancel):
@@ -70,6 +70,8 @@ class ToolsWorkspace:
         self.office = None
         self.stop_office = Event()
         self.boot = None
+        self.loading_preferences = None
+        self.preferences_ready = False
         self.services = None
         self.failure = ""
         self.pages = {
@@ -89,9 +91,10 @@ class ToolsWorkspace:
     def activate(self):
         if self.closing or self.failure:
             return
-        if self.boot is None and self.services is None:
-            self.boot = self.pool.submit(_load, self.profile)
-        self.timer.start()
+        if not self.preferences_ready and self.loading_preferences is None:
+            self.loading_preferences = self.pool.submit(load_profile, self.profile)
+        if not self.timer.isActive():
+            self.timer.start()
 
     def set_motion(self, enabled):
         self.motion = enabled and windows_allows_motion()
@@ -108,7 +111,7 @@ class ToolsWorkspace:
         self.activate()
 
     def check_office(self, page):
-        if self.closing or self.office:
+        if self.closing or self.office or self.failure:
             return
         page.capacity.setText("Verificando o conversor local…")
         self.office = self.pool.submit(_office_status, self.profile, self.stop_office)
@@ -124,11 +127,26 @@ class ToolsWorkspace:
         if self.services:
             self.services.invalidate(route)
         if page.paths:
+            if route != "documents_pdf" and page.isVisible():
+                self.interrupt_office_preview()
             if self.failure:
-                page.preview_info.setText(self.failure)
+                page.clear_preview(self.failure)
                 return
             self.requests.add(route)
             self.activate()
+
+    def interrupt_office_preview(self):
+        route = "documents_pdf"
+        if route not in self.pending_previews and route not in self.requests:
+            return
+        page = self.pages[route]
+        if not page.paths or page.paths[0].suffix.casefold() not in (".docx", ".odt"):
+            return
+        self.requests.discard(route)
+        self.pending_previews.discard(route)
+        if self.services:
+            self.services.invalidate(route)
+        page.clear_preview(page.document_text or "Prévia interrompida.")
 
     def start(self, page, job):
         if self.closing or page.busy:
@@ -153,6 +171,8 @@ class ToolsWorkspace:
         ):
             self.finish(page, "atencao", "Outra operação está usando o mesmo destino.")
             return
+        if page.route == "documents_pdf":
+            self.interrupt_office_preview()
         page.authorize.hide()
         page.progress.setVisible(self.motion)
         page.notify("primaria", "Processando o material…")
@@ -191,17 +211,26 @@ class ToolsWorkspace:
     def poll(self):
         if self.closing:
             return
-        if self.boot and self.boot.done():
+        if self.loading_preferences and self.loading_preferences.done():
             try:
-                self.services, prefs = self.boot.result()
+                prefs = self.loading_preferences.result()
                 for group, changes in self.pending_settings.items():
                     prefs.setdefault(group, {}).update(changes)
                 self.preferences = prefs
+                self.preferences_ready = True
                 for page in self.pages.values():
                     if page.built:
                         page.apply_preferences(self.preferences)
+                        page.set_preparing("")
+                self.boot = self.pool.submit(_load_services, self.profile)
             except Exception:
-                self.failure = "As dependências para preparar materiais estão indisponíveis. Verifique o ambiente da candidata."
+                self.failure = "Não foi possível preparar as ferramentas. Confira a pasta de preferências e reabra o EduDownloader."
+            self.loading_preferences = None
+        if self.boot and self.boot.done():
+            try:
+                self.services = self.boot.result()
+            except Exception:
+                self.failure = "Não foi possível iniciar os recursos de conversão. Reabra o EduDownloader."
             self.boot = None
         if self.office and self.office.done():
             try:
@@ -211,11 +240,17 @@ class ToolsWorkspace:
             self.pages["documents_pdf"].capacity.setText(status)
             self.office = None
         if self.failure:
+            if self.office:
+                self.stop_office.set()
+                self.pages["documents_pdf"].capacity.clear()
             for route in tuple(self.requests):
-                self.pages[route].preview_info.setText(self.failure)
+                self.pages[route].clear_preview(self.failure)
             self.requests.clear()
             for route in tuple(self.operations):
                 self.finish(self.pages[route], "erro", self.failure)
+            for page in self.pages.values():
+                if page.built:
+                    page.set_preparing(self.failure)
             self.timer.stop()
             return
         if not self.services:
@@ -273,6 +308,10 @@ class ToolsWorkspace:
             if route in ("images_pdf", "merge"):
                 self.pending_analysis.add(route)
         self.requests.clear()
+        if "documents_pdf" in self.pending_previews:
+            text = self.services.take_document_text()
+            if text:
+                self.pages["documents_pdf"].show_document_text(text)
         for pending, reader in (
             (self.pending_previews, self.services.previews),
             (self.pending_analysis, self.services.analysis),
@@ -397,6 +436,8 @@ class ToolsWorkspace:
                 op.future.cancel()
         if self.services:
             self.services.close()
+        if self.loading_preferences:
+            self.loading_preferences.cancel()
         if self.boot:
             self.boot.cancel()
         self.cleanup = self.pool.submit(self._close_backends)
@@ -406,7 +447,7 @@ class ToolsWorkspace:
         services = self.services
         if self.boot and not self.boot.cancelled():
             try:
-                services, _ = self.boot.result()
+                services = self.boot.result()
             except Exception:
                 pass
         if services:
@@ -424,6 +465,7 @@ class ToolsWorkspace:
         return bool(
             self.cleanup
             and self.cleanup.done()
+            and (not self.loading_preferences or self.loading_preferences.done())
             and all(
                 not op.future or op.future.done() for op in self.operations.values()
             )

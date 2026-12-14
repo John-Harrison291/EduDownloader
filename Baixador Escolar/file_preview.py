@@ -16,6 +16,7 @@ from threading import Event, Lock
 from typing import Final
 
 from PIL import Image, ImageOps, UnidentifiedImageError
+from file_publication import content_stamp
 from pdfium_access import preview_pdfium_access
 
 from local_files import (
@@ -119,9 +120,11 @@ class FilePreviewService:
     ) -> FilePreviewResult:
         return self.create_cancellable_preview(entry, directory, None)
 
-    def create_cancellable_preview(self, entry, directory, cancel_event):
+    def create_cancellable_preview(
+        self, entry, directory, cancel_event, *, on_text=None
+    ):
         try:
-            return self._create(entry, directory, cancel_event)
+            return self._create(entry, directory, cancel_event, on_text)
         except PreviewCancelled:
             return _result(PreviewStatus.UNAVAILABLE, "Prévia cancelada.")
         except (OSError, LocalFilesError):
@@ -134,7 +137,7 @@ class FilePreviewService:
                 "Não foi possível ler este arquivo para a prévia.",
             )
 
-    def _create(self, entry, directory, cancel_event):
+    def _create(self, entry, directory, cancel_event, on_text):
         preview_checkpoint(cancel_event)
         if self._closed:
             raise PreviewCancelled
@@ -142,19 +145,19 @@ class FilePreviewService:
         if not isinstance(entry, LocalFileEntry):
             return _result(
                 PreviewStatus.INVALID,
-                "O arquivo selecionado não é válido para preview.",
+                "O arquivo selecionado não é válido para prévia.",
             )
         try:
             validated = self._revalidate_file(entry, directory)
         except LocalFilesError:
             return _result(
                 PreviewStatus.UNAVAILABLE,
-                "O arquivo selecionado não está disponível para preview.",
+                "O arquivo selecionado não está disponível para prévia.",
             )
         except (OSError, TypeError, ValueError):
             return _result(
                 PreviewStatus.INVALID,
-                "O arquivo selecionado não é válido para preview.",
+                "O arquivo selecionado não é válido para prévia.",
             )
 
         if validated.category not in {
@@ -165,7 +168,7 @@ class FilePreviewService:
         }:
             return _result(
                 PreviewStatus.UNSUPPORTED,
-                "Este tipo de arquivo não possui preview local.",
+                "Este tipo de arquivo não possui prévia local.",
             )
         if (
             validated.category is LocalFileCategory.DOCUMENT
@@ -183,10 +186,15 @@ class FilePreviewService:
         if validated.size_bytes > limit:
             return _result(
                 PreviewStatus.TOO_LARGE,
-                "O arquivo excede o limite seguro para preview.",
+                "O arquivo excede o limite seguro para prévia.",
             )
 
         stamp = self._stamp(validated.path)
+        if stamp is None:
+            return _result(
+                PreviewStatus.UNAVAILABLE,
+                "Não foi possível confirmar o arquivo da prévia.",
+            )
         key = (str(validated.path), validated.category, stamp)
         with self._cache_lock:
             cached = self._cache.get(key)
@@ -202,7 +210,17 @@ class FilePreviewService:
 
             result = preview_video(validated.path, self._media_dir, cancel_event)
         else:
-            result = self._preview_document(validated, cancel_event)
+
+            def publish_text(value):
+                preview_checkpoint(cancel_event)
+                self._revalidate_file(validated, directory)
+                if self._stamp(validated.path) != stamp:
+                    raise LocalFilesError("O documento mudou durante a leitura.")
+                on_text(replace(value, source_identity=stamp))
+
+            result = self._preview_document(
+                validated, cancel_event, publish_text if on_text else None
+            )
         preview_checkpoint(cancel_event)
         self._revalidate_file(validated, directory)
         if self._stamp(validated.path) != stamp:
@@ -243,17 +261,23 @@ class FilePreviewService:
                         )
         return result
 
-    def _preview_document(self, entry, cancel_event):
+    def _preview_document(self, entry, cancel_event, on_text=None):
         from word_preview import preview_odt, preview_word
 
         suffix = entry.suffix.casefold()
         fallback = preview_odt if suffix == ".odt" else preview_word
+        text_result = None
         if entry.size_bytes > _OFFICE_PREVIEW_MAX_BYTES:
             return _result(
                 PreviewStatus.TOO_LARGE,
                 "O documento excede o limite seguro para prévia.",
             )
         if self._document_component is not None and os.name == "nt":
+            if on_text is not None:
+                text_result = fallback(entry.path, cancel_event)
+                if text_result.status is PreviewStatus.SUCCESS and text_result.text:
+                    on_text(text_result)
+                preview_checkpoint(cancel_event)
             from concurrent.futures import CancelledError
             from ctypes import WinDLL
             from documents_tools import (
@@ -309,12 +333,16 @@ class FilePreviewService:
             ):
                 pass
         preview_checkpoint(cancel_event)
-        return fallback(entry.path, cancel_event)
+        return (
+            text_result
+            if text_result is not None
+            else fallback(entry.path, cancel_event)
+        )
 
     @staticmethod
     def _stamp(path):
-        info = path.stat()
-        return info.st_size, info.st_mtime_ns, info.st_ctime_ns, info.st_ino
+        with path.open("rb") as source:
+            return content_stamp(source)
 
     def source_identity(self, entry, directory):
         return self._stamp(self._revalidate_file(entry, directory).path)
@@ -333,7 +361,7 @@ def _preview_image(path: Path) -> FilePreviewResult:
                 if not _valid_source_dimensions(*source.size):
                     return _result(
                         PreviewStatus.TOO_LARGE,
-                        "A imagem excede o limite seguro para preview.",
+                        "A imagem é grande demais para exibir uma prévia.",
                     )
                 source.load()
                 oriented = ImageOps.exif_transpose(source)
@@ -345,7 +373,7 @@ def _preview_image(path: Path) -> FilePreviewResult:
     except (FileNotFoundError, PermissionError):
         return _result(
             PreviewStatus.UNAVAILABLE,
-            "A imagem não está disponível para preview.",
+            "A imagem não está disponível para prévia.",
         )
     except (
         Image.DecompressionBombError,
@@ -362,7 +390,7 @@ def _preview_image(path: Path) -> FilePreviewResult:
     except Exception:
         return _result(
             PreviewStatus.ERROR,
-            "Não foi possível gerar o preview da imagem.",
+            "Não foi possível gerar a prévia da imagem.",
         )
 
 
@@ -378,7 +406,7 @@ def _preview_pdf(path: Path, cancel_event: Event | None) -> FilePreviewResult:
         if len(source) > PREVIEW_MAX_FILE_BYTES:
             return _result(
                 PreviewStatus.TOO_LARGE,
-                "O arquivo excede o limite seguro para preview.",
+                "O arquivo é grande demais para exibir uma prévia.",
             )
         with BytesIO(source) as stream:
             reader = PdfReader(stream, strict=True)
@@ -391,7 +419,7 @@ def _preview_pdf(path: Path, cancel_event: Event | None) -> FilePreviewResult:
         if page_count < 1:
             return _result(
                 PreviewStatus.UNAVAILABLE,
-                "O PDF não contém páginas disponíveis para preview.",
+                "O PDF não contém páginas disponíveis para prévia.",
             )
         with preview_pdfium_access(lambda: preview_checkpoint(cancel_event)):
             return _render_pdf(source)
@@ -399,14 +427,14 @@ def _preview_pdf(path: Path, cancel_event: Event | None) -> FilePreviewResult:
         raise
     except (FileNotFoundError, PermissionError):
         return _result(
-            PreviewStatus.UNAVAILABLE, "O PDF não está disponível para preview."
+            PreviewStatus.UNAVAILABLE, "O PDF não está disponível para prévia."
         )
     except (PdfReadError, OSError, TypeError, ValueError):
         return _result(
             PreviewStatus.INVALID, "O arquivo não é um PDF válido ou legível."
         )
     except Exception:
-        return _result(PreviewStatus.ERROR, "Não foi possível gerar o preview do PDF.")
+        return _result(PreviewStatus.ERROR, "Não foi possível gerar a prévia do PDF.")
 
 
 def _render_pdf(source):
@@ -421,7 +449,7 @@ def _render_pdf(source):
         if not _valid_pdf_dimensions(source_width, source_height):
             return _result(
                 PreviewStatus.TOO_LARGE,
-                "A página do PDF excede o limite seguro para preview.",
+                "A página do PDF é grande demais para exibir uma prévia.",
             )
         scale = min(
             1.0,
@@ -464,7 +492,7 @@ def _rgba_preview(image: Image.Image, kind: PreviewKind) -> FilePreviewResult:
         if len(payload) != width * height * _RGBA_CHANNELS:
             return _result(
                 PreviewStatus.ERROR,
-                "Não foi possível validar os pixels do preview.",
+                "Não foi possível confirmar a imagem da prévia.",
             )
         return FilePreviewResult(
             status=PreviewStatus.SUCCESS,

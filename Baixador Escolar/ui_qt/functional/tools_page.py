@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..components import FileArea, Notice, label
+from ..components import FileArea, Notice, announce, label
 from .tools_config import DEFAULT_QUALITY, OPTION_LABELS, OPTIONS, QUALITIES, TOOLS
 from .tools_preview import PreviewCanvas, Thumbnails, pixmap
 from .tools_widgets import MaterialPage, ToolPanel
@@ -52,16 +52,9 @@ class ToolPage(MaterialPage):
         self.initial_focus = action("Voltar", "back", quiet=True)
         self.initial_focus.setAccessibleDescription("Voltar à página de origem")
         self.initial_focus.clicked.connect(back)
-        self.column.addWidget(self.initial_focus, 0, Qt.AlignmentFlag.AlignLeft)
-        self.column.addWidget(
-            heading(
-                appearance,
-                self.spec.title,
-                self.spec.description,
-                self.spec.symbol,
-                role="hero",
-            )
-        )
+        self.header = QHBoxLayout()
+        self.header.addWidget(self.initial_focus, 0, Qt.AlignmentFlag.AlignLeft)
+        self.column.addLayout(self.header)
         self.built = False
         self.paths = []
         self.rotations = []
@@ -79,24 +72,38 @@ class ToolPage(MaterialPage):
         if self.built:
             return
         self.built = True
+        self.column.setSpacing(12)
+        self.header.addWidget(
+            heading(
+                self.appearance,
+                self.spec.title,
+                self.spec.description,
+                self.spec.symbol,
+                role="hero",
+            ),
+            1,
+        )
         self.split = QHBoxLayout()
         self.split.setSpacing(16)
         self.form = ToolPanel(padding=14)
         side = ToolPanel(tone=self.palette().ColorRole.AlternateBase)
         self.side = side
-        right = QWidget()
-        right.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        right_column = QVBoxLayout(right)
-        right_column.setContentsMargins(0, 0, 0, 0)
+        editor = QWidget()
+        editor.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        fields = QVBoxLayout(editor)
+        fields.setContentsMargins(0, 0, 0, 0)
+        fields.setSpacing(12)
         self.actions_panel = ToolPanel(padding=12)
-        right_column.addWidget(self.actions_panel)
-        right_column.addWidget(side)
+        self.form.body.setSpacing(7)
+        self.actions_panel.body.setSpacing(8)
+        fields.addWidget(self.form)
+        fields.addWidget(self.actions_panel)
         self.form.setSizePolicy(
             QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred
         )
         side.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        self.split.addWidget(self.form, 5, Qt.AlignmentFlag.AlignTop)
-        self.split.addWidget(right, 3, Qt.AlignmentFlag.AlignTop)
+        self.split.addWidget(editor, 11, Qt.AlignmentFlag.AlignTop)
+        self.split.addWidget(side, 10, Qt.AlignmentFlag.AlignTop)
         self.column.addLayout(self.split)
         self._build_inputs()
         self._build_options()
@@ -107,12 +114,31 @@ class ToolPage(MaterialPage):
         self.sync_mark()
         self.fit_sources()
         self.reflow()
+        if not self.workspace.preferences_ready or self.workspace.failure:
+            self.set_preparing(
+                self.workspace.failure or "Carregando as preferências da ferramenta…"
+            )
 
-    def _row(self, layout):
+    def set_preparing(self, message):
+        ready = not message
+        self.form.setEnabled(ready)
+        for control in self.output_controls:
+            control.setEnabled(ready)
+        self.run_button.setEnabled(ready)
+        if message:
+            self.status.set_message(
+                "erro" if self.workspace.failure else "primaria", message
+            )
+            self.status.show()
+        else:
+            self.status.hide()
+            self.sync_mark()
+
+    def _row(self, layout, *, stack_below=384):
         box = QHBoxLayout()
         box.setSpacing(7)
         layout.addLayout(box)
-        self.rows.append(box)
+        self.rows.append((box, stack_below))
         return box
 
     def _build_inputs(self):
@@ -132,7 +158,8 @@ class ToolPage(MaterialPage):
         self.selected_name = label(
             "Nenhum arquivo selecionado.", self.appearance, muted=True
         )
-        body.addWidget(self.selected_name)
+        if self.multi:
+            body.addWidget(self.selected_name)
         self.list = QListWidget()
         self.list.setAccessibleName("Arquivos na ordem de saída")
         self.list.setTextElideMode(Qt.TextElideMode.ElideMiddle)
@@ -151,10 +178,13 @@ class ToolPage(MaterialPage):
                 )
                 actions.addWidget(control)
                 self.source_actions.append(control)
+        else:
+            actions.addWidget(self.selected_name, 1)
         remove = action("Remover")
         remove.clicked.connect(self.remove_selected)
         actions.addWidget(remove)
-        actions.addStretch()
+        if self.multi:
+            actions.addStretch()
         self.remove = remove
         self.source_actions.append(remove)
         remove.setEnabled(False)
@@ -233,7 +263,7 @@ class ToolPage(MaterialPage):
             self.segment_box = QWidget()
             times = QHBoxLayout(self.segment_box)
             times.setContentsMargins(0, 0, 0, 0)
-            self.rows.append(times)
+            self.rows.append((times, 384))
             self.start_time, self.end_time = QLineEdit("00:00"), QLineEdit()
             self.end_time.setPlaceholderText("MM:SS")
             for title, field in (("Início", self.start_time), ("Fim", self.end_time)):
@@ -251,13 +281,15 @@ class ToolPage(MaterialPage):
 
     def _build_output(self):
         body = self.actions_panel.body
+        compact = self.route in ("poster", "images_pdf", "audio")
+        self.destination = self._row(body, stack_below=450 if compact else 660)
         self.output_controls = []
         if self.spec.output_suffix:
             self.name = QLineEdit()
             self.output_controls.append(self.name)
             self.name.setMaxLength(255)
-            body.addWidget(
-                group(self.appearance, "Nome do arquivo de saída", self.name)
+            self.destination.addWidget(
+                group(self.appearance, "Nome do arquivo de saída", self.name), 2
             )
         self.folder = QLineEdit()
         self.folder.setPlaceholderText("Escolha a pasta para salvar")
@@ -270,13 +302,15 @@ class ToolPage(MaterialPage):
         row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(self.folder, 1)
         row.addWidget(pick)
-        self.rows.append(row)
-        body.addWidget(group(self.appearance, "Pasta de destino", entry, self.folder))
+        self.rows.append((row, 384))
+        self.destination.addWidget(
+            group(self.appearance, "Pasta de destino", entry, self.folder), 3
+        )
         self.run_button = action(self.spec.command, primary=True)
         self.run_button.clicked.connect(self.submit)
         self.actions_panel.body.addWidget(self.run_button)
 
-    def _build_preview(self):
+    def _build_help(self):
         route = self.route
         body = self.side.body
         body.addWidget(heading(self.appearance, self.spec.help_title, symbol="tips"))
@@ -290,6 +324,11 @@ class ToolPage(MaterialPage):
         if route == "documents_pdf":
             self.capacity = label("", self.appearance, "small")
             body.addWidget(self.capacity)
+
+    def _build_preview(self):
+        route = self.route
+        body = self.side.body
+        body.setSpacing(7)
         if route == "poster":
             self.mosaic = QLabel()
             self.mosaic.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -301,11 +340,10 @@ class ToolPage(MaterialPage):
             body.addWidget(self.mosaic)
         self.preview = PreviewCanvas()
         self.preview.zoomRequested.connect(self.wheel_zoom)
-        if route == "poster":
-            self.preview.setFixedHeight(155)
         self.preview.hide()
         body.addWidget(self.preview)
         self.preview_info = label("", self.appearance, "small")
+        self.preview_info.setTextFormat(Qt.TextFormat.PlainText)
         body.addWidget(self.preview_info)
         self.analysis_info = label("", self.appearance, "small", muted=True)
         self.analysis_info.setVisible(route == "images_pdf")
@@ -334,6 +372,7 @@ class ToolPage(MaterialPage):
         self.zoom_box = QWidget()
         zoom_row = QHBoxLayout(self.zoom_box)
         zoom_row.setContentsMargins(0, 0, 0, 0)
+        zoom_row.addWidget(label("Prévia", self.appearance, "section"))
         self.zoom = QComboBox()
         self.zoom.setAccessibleName("Ampliação da prévia")
         self.zoom.addItems(
@@ -345,9 +384,9 @@ class ToolPage(MaterialPage):
         reset.setAccessibleName("Restaurar página e ampliação da prévia")
         reset.clicked.connect(self.reset_preview)
         zoom_row.addWidget(reset)
-        self.rows.append(zoom_row)
+        self.rows.append((zoom_row, 384))
         self.zoom_box.hide()
-        body.addWidget(self.zoom_box)
+        body.insertWidget(0, self.zoom_box)
         self.thumbs = Thumbnails(route in ("extract", "pdf_images"))
         self.thumbs.chosen.connect(self.goto_preview)
         self.thumbs.marked.connect(self.toggle_page)
@@ -358,6 +397,7 @@ class ToolPage(MaterialPage):
             self.mark.clicked.connect(self.toggle_mark)
             self.mark.setEnabled(False)
             body.addWidget(self.mark)
+        self._build_help()
 
     def _build_status(self):
         body = self.actions_panel.body
@@ -370,7 +410,7 @@ class ToolPage(MaterialPage):
         self.progress.setAccessibleName("Progresso da operação")
         self.progress.hide()
         body.addWidget(self.progress)
-        self.commands = commands = self._row(body)
+        commands = self._row(body, stack_below=420)
         self.authorize = action("Confirmar e continuar", primary=True)
         self.authorize.clicked.connect(lambda: self.workspace.proceed(self))
         self.cancel = action("Cancelar")
@@ -398,6 +438,12 @@ class ToolPage(MaterialPage):
         return result
 
     def apply_preferences(self, prefs):
+        if self.paths and not self.folder.text():
+            self.folder.setText(
+                prefs.get("dialog_folders", {}).get(
+                    self.dialog_key("output"), str(self.paths[0].parent)
+                )
+            )
         for key, ctl in self.controls.items():
             if key in prefs.get("pdf_preferences", {}):
                 value = prefs["pdf_preferences"][key]
@@ -487,6 +533,8 @@ class ToolPage(MaterialPage):
     def accept_source(self, path):
         self.build()
         if Path(path) in self.paths:
+            if not self.multi and not self.busy:
+                self.request_preview()
             return True
         if (
             not self.multi
@@ -539,7 +587,7 @@ class ToolPage(MaterialPage):
                 self.document_pages = 0
                 self.expression.clear()
         self.clear_result()
-        self.status.hide()
+        self.status.setVisible(not self.workspace.preferences_ready)
         source = self.paths[0]
         if self.spec.output_suffix and not self.name.isModified():
             suffix = {
@@ -548,7 +596,7 @@ class ToolPage(MaterialPage):
                 "poster": "-pôster",
             }.get(self.route, "")
             self.name.setText(source.stem + suffix + self.spec.output_suffix)
-        if not self.folder.text():
+        if self.workspace.preferences_ready and not self.folder.text():
             self.folder.setText(
                 self.workspace.preferences.get("dialog_folders", {}).get(
                     self.dialog_key("output"), str(source.parent)
@@ -573,7 +621,11 @@ class ToolPage(MaterialPage):
                 self.list.setCurrentRow(row)
         self.selected_name.setText(
             (
-                f"{len(self.paths)} arquivo(s) na lista."
+                (
+                    "1 arquivo na lista."
+                    if len(self.paths) == 1
+                    else f"{len(self.paths)} arquivos na lista."
+                )
                 if self.multi
                 else self.paths[0].name
             )
@@ -667,18 +719,28 @@ class ToolPage(MaterialPage):
 
     def request_preview(self):
         self.generation += 1
+        self.document_text = ""
         self.total = 0
-        self.preview.hide()
-        self.preview.clear()
-        if self.route == "poster":
-            self.mosaic.hide()
+        self.clear_preview("Preparando prévia…" if self.paths else "")
         self.nav_preview.hide()
         self.thumbs.hide()
-        self.zoom_box.hide()
         self.analysis_info.clear()
-        self.preview_info.setText("Preparando prévia…" if self.paths else "")
         self.sync_mark()
         self.workspace.preview(self)
+
+    def show_document_text(self, text):
+        self.document_text = text
+        self.clear_preview("Preparando a prévia visual…\n\n" + text)
+
+    def clear_preview(self, message):
+        self.preview.clear()
+        self.preview.hide()
+        self.zoom_box.hide()
+        if self.route == "poster":
+            self.mosaic.clear()
+            self.mosaic.hide()
+        self.preview_info.setText(message)
+        self.preview.setAccessibleDescription(message)
 
     def change_preview(self, step):
         self.goto_preview(self.preview_index + step)
@@ -706,7 +768,7 @@ class ToolPage(MaterialPage):
     def zoom_changed(self, text):
         self.preview.zoom = 1 if text == "Ajustar" else int(text[:-1]) / 100
         self.preview.present()
-        if self.paths:
+        if self.paths and self.route not in ("documents_pdf", "audio"):
             self.generation += 1
             self.workspace.preview(self)
 
@@ -733,7 +795,7 @@ class ToolPage(MaterialPage):
         self.thumbs.present(bundle.thumbs, bundle.index, ())
         raster = bundle.main
         if raster is None:
-            self.preview_info.setText(bundle.error or "Prévia indisponível.")
+            self.clear_preview(bundle.error or "Prévia indisponível.")
         else:
             self.preview.display(raster)
             self.preview.show()
@@ -799,7 +861,12 @@ class ToolPage(MaterialPage):
         )
         self.expression.setProperty("invalid", bool(error))
         self.expression.update()
-        self.run_button.setEnabled(not self.busy and valid)
+        self.run_button.setEnabled(
+            self.workspace.preferences_ready
+            and not self.workspace.failure
+            and not self.busy
+            and valid
+        )
         can_mark = self.total > 0 and not self.busy and not error and not all_pages
         self.mark.setEnabled(can_mark)
         with QSignalBlocker(self.mark):
@@ -845,7 +912,7 @@ class ToolPage(MaterialPage):
             self.sync_mark()
 
     def submit(self):
-        if self.busy:
+        if self.busy or not self.workspace.preferences_ready:
             return
         if not self.paths or (self.route == "merge" and len(self.paths) < 2):
             self.notify(
@@ -920,21 +987,32 @@ class ToolPage(MaterialPage):
         self.sync_mark()
 
     def notify(self, level, message):
+        previous = self.status.text() if self.status.isVisible() else ""
         self.status.set_message(level, message)
         self.status.show()
+        if self.status.text() != previous:
+            announce(self.status, self.status.text())
         if self.isVisible():
             self.ensureWidgetVisible(self.status, 4, 8)
 
     def arrange(self, width):
         if not self.built or not hasattr(self, "thumbs"):
             return
-        direction(self.split, width < 710)
-        for row in self.rows:
-            direction(row, width < 475)
-        direction(self.commands, width >= 710 or width < 475)
-        cols = 2 if width >= 520 else 1
-        for i, widget in enumerate(self.option_fields):
-            self.option_grid.addWidget(widget, i // cols, i % cols)
+        direction(self.header, width < 600)
+        direction(self.split, width < 800)
+        column_width = width if width < 800 else (width - 16) * 11 / 21
+        for row, threshold in self.rows:
+            direction(row, column_width < threshold)
+        cols = 2 if column_width >= 384 else 1
+        if getattr(self, "_option_columns", None) != cols:
+            self._option_columns = cols
+            for i, widget in enumerate(self.option_fields):
+                self.option_grid.addWidget(widget, i // cols, i % cols)
+        height = max(260, min(680, self.viewport().height() - 304))
+        if self.route == "poster":
+            height = max(155, height - 180)
+        if self.preview.height() != height:
+            self.preview.setFixedHeight(height)
         self.fit_sources()
         if not getattr(self, "_tab_order_set", False):
             self._tab_order_set = True
@@ -969,3 +1047,9 @@ class ToolPage(MaterialPage):
         self.workspace.activate()
         if self.route == "documents_pdf":
             self.workspace.check_office(self)
+        elif (
+            self.route in self.workspace.requests
+            or self.route in self.workspace.pending_previews
+        ):
+            # Meus arquivos encaminha a origem antes de exibir a ferramenta.
+            self.workspace.interrupt_office_preview()

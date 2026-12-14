@@ -306,6 +306,23 @@ class DesignStyle(QProxyStyle):
         super().drawPrimitive(element, option, painter, widget)
 
     def drawComplexControl(self, control, option, painter, widget=None):
+        if control == self.ComplexControl.CC_ScrollBar:
+            # Preserve as setas, trilho, áreas de arraste e repetição do estilo.
+            super().drawComplexControl(control, option, painter, widget)
+            handle = self.subControlRect(
+                control, option, self.SubControl.SC_ScrollBarSlider, widget
+            )
+            if not handle.isEmpty():
+                palette = option.palette
+                active = bool(
+                    option.activeSubControls & self.SubControl.SC_ScrollBarSlider
+                )
+                painter.fillRect(handle, palette.window())
+                fill = palette.highlight() if active else palette.mid()
+                rect = handle.adjusted(2, 2, -2, -2)
+                radius = max(0, min(rect.width(), rect.height()) / 2)
+                self._box(painter, rect, fill, fill.color(), 1, radius)
+            return
         if control == self.ComplexControl.CC_ComboBox and not option.editable:
             p, flag = option.palette, self.StateFlag
             focus = bool(option.state & flag.State_HasFocus)

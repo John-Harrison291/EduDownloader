@@ -396,6 +396,7 @@ class FunctionalTests(unittest.TestCase):
         self.assertEqual(panel.count.text(), "100 itens")
         self.assertEqual(panel.order, tuple(keys))
         self.assertEqual(tuple(panel.rows), tuple(keys[: panel.PAGE_SIZE]))
+        first_page_rows = tuple(panel.rows.values())
         key = keys[panel.PAGE_SIZE]
         self.queue.cancel(key)
         self.page.refresh()
@@ -404,6 +405,8 @@ class FunctionalTests(unittest.TestCase):
         self.until(panel.next.hasFocus)
         QTest.keyClick(panel.next, Qt.Key.Key_Space)
         row = panel.rows[key]
+        self.assertEqual(tuple(panel.rows.values()), first_page_rows)
+        self.assertEqual(row.item_id, key)
         self.assertEqual(row.item.state, QueueState.CANCELLED)
         self.assertTrue(row.menu_button.hasFocus())
         self.assertEqual(panel.selected_id, key)
@@ -419,6 +422,8 @@ class FunctionalTests(unittest.TestCase):
         self.assertTrue(panel.rows[visible[1]].menu_button.hasFocus())
         panel.previous.click()
         self.assertEqual(tuple(panel.rows), tuple(keys[: panel.PAGE_SIZE]))
+        self.assertEqual(panel.rows[keys[0]].menu_button.text(), "Cancelar")
+        self.assertIsNone(panel.rows[keys[0]].menu_button.menu())
         self.w.resize(420, 320)
         self.w.settings.text_scale.setCurrentText("150%")
         QTest.qWait(20)

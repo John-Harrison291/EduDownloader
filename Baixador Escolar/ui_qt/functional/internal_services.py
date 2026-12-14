@@ -1,6 +1,7 @@
 """Contratos de manutenção e diagnóstico da candidata, restritos ao seu perfil."""
 
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 import os
 import re
@@ -12,8 +13,6 @@ from component_manager import (
     ComponentOrigin,
     ComponentState,
 )
-from component_release_policy import ComponentReleaseObserver
-from component_updates import ComponentUpdateService
 from constants import APP_NAME as APP_NAME, APP_VERSION as APP_VERSION
 from documents_component import (
     DocumentsComponentService,
@@ -21,13 +20,6 @@ from documents_component import (
     OFFICE_IMAGE_MESSAGES,
 )
 from libreoffice_image import cancellable_office_verification
-from libreoffice_managed import (
-    detected_component_check,
-    documents_data_root,
-    AcquisitionStatus,
-    LibreOfficeAcquisitionService,
-    configured_component_path,
-)
 from paths import ComponentRoots, get_app_dir, get_downloads_dir, probe_directory
 from yt_dlp_update import (
     UpdateCheckStatus,
@@ -81,6 +73,12 @@ def office_check(profile, cancel_event=None, *, identify_only=False):
 
 
 def _check_profile_office(profile, *, identify_only):
+    from libreoffice_managed import (
+        configured_component_path,
+        detected_component_check,
+        documents_data_root,
+    )
+
     settings = load_profile(profile)
     roots = ComponentRoots.for_profile(profile)
     service = DocumentsComponentService(component_base_dir=roots)
@@ -142,11 +140,31 @@ class Maintenance:
                 == "MANAGED"
             ),
         )
-        self.managed = ComponentUpdateService(
+
+    @cached_property
+    def managed(self):
+        from component_updates import ComponentUpdateService
+
+        return ComponentUpdateService(
             self.roots, office_data_root=self.roots.office_data_override
         )
-        self.observer = ComponentReleaseObserver()
-        self.installer = LibreOfficeAcquisitionService(
+
+    @cached_property
+    def observer(self):
+        from component_release_policy import ComponentReleaseObserver
+
+        return ComponentReleaseObserver()
+
+    @property
+    def has_pending_installer(self):
+        installer = self.__dict__.get("installer")
+        return installer is not None and installer.has_pending_installer
+
+    @cached_property
+    def installer(self):
+        from libreoffice_managed import LibreOfficeAcquisitionService
+
+        return LibreOfficeAcquisitionService(
             self.roots,
             component_service=self.documents,
             user_data=True,
@@ -311,6 +329,8 @@ class Maintenance:
         )
 
     def office_result(self, result):
+        from libreoffice_managed import AcquisitionStatus
+
         if result is None:
             return "Não há instalação pendente."
         if result.status is AcquisitionStatus.INSTALLED:

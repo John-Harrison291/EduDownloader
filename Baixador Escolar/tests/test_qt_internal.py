@@ -146,6 +146,38 @@ class InternalPagesTests(unittest.TestCase):
                 ws.about.viewer.toPlainText().strip(), license_text(title).strip()
             )
 
+    def test_install_waits_for_destination_validation(self):
+        ws = self.make()
+        folder = self.profile / "Destino"
+        entered, release = Event(), Event()
+
+        def validate(path):
+            entered.set()
+            release.wait()
+            return path
+
+        with (
+            patch.object(
+                ws, "_directory", side_effect=lambda p, t, chosen: chosen(folder)
+            ),
+            patch.object(
+                ws.services.installer, "destination_parent", side_effect=validate
+            ),
+            patch("ui_qt.functional.internal.confirm", return_value=False) as confirm,
+        ):
+            try:
+                ws._choose_install_folder()
+                self.until(entered.is_set)
+                self.assertTrue(ws.busy)
+                self.assertFalse(ws.components.install.isEnabled())
+                ws._install()
+                confirm.assert_not_called()
+            finally:
+                release.set()
+            self.until(lambda: not ws.busy)
+        self.assertEqual(ws._install_folder, folder)
+        self.assertTrue(ws.components.install.isEnabled())
+
     def test_guided_installer_waits_for_open_or_cancel_and_uses_profile(self):
         ws = self.make()
         entered = Event()
