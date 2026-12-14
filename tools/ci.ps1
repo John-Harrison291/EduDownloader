@@ -15,6 +15,13 @@ $wheels = Join-Path $inputs 'build-compliance-wheels/wheelhouse'
 $venv = Join-Path $base 'bootstrap'
 $py = Join-Path $venv 'Scripts/python.exe'
 $env:EDUDOWNLOADER_WHEELHOUSE = $wheels
+# O TEMP padrão pode usar alias 8.3. Os testes exigem a identidade do caminho físico.
+$isolatedTemp = Join-Path $base 'temp'
+if ($Stage -eq 'prepare') {
+    New-Item -ItemType Directory -Path $base | Out-Null
+    New-Item -ItemType Directory -Path $isolatedTemp | Out-Null
+}
+$env:TEMP = $env:TMP = $env:TMPDIR = $isolatedTemp
 
 function Get-VerifiedFile([string]$Uri, [string]$File, [string]$Sha) {
     Invoke-WebRequest -Uri $Uri -OutFile $File
@@ -22,7 +29,6 @@ function Get-VerifiedFile([string]$Uri, [string]$File, [string]$Sha) {
 }
 
 if ($Stage -eq 'prepare') {
-    New-Item -ItemType Directory -Path $base | Out-Null
     $archive = Join-Path $base 'v3.zip'
     Get-VerifiedFile 'https://github.com/John-Harrison291/EduDownloader/releases/download/v3.0.0/EduDownloader-3.0.0-Community.zip' $archive 'f912e4d067d3e4c0beb0385b67c8ff03177eff44c377fa3dfce8e292085b6a81'
     $runtime = Join-Path $base 'python.zip'
@@ -46,12 +52,15 @@ if ($Stage -eq 'prepare') {
     & $py validate_frozen_candidate.py validate-externals --root $inputs
     foreach ($name in 'yt-dlp.exe','ffmpeg.exe','ffprobe.exe','deno.exe') {
         if (Test-Path $name) { throw 'Executável inesperado no checkout' }
-        Copy-Item -LiteralPath (Join-Path $inputs $name) -Destination $name
     }
-    & $py validate_frozen_candidate.py validate-externals --root .
+    # Os perfis Qt sem componentes precisam de um checkout sem executáveis.
+    # Execute os testes de mídia com os mesmos módulos junto dos quatro PE verificados.
+    $nativeTests = New-Item -ItemType Directory -Path (Join-Path $inputs 'tests')
+    Copy-Item -LiteralPath 'tests/test_file_content_previews.py','tests/test_goal15_regressions.py' -Destination $nativeTests.FullName
+    & $py -m unittest discover -s $nativeTests.FullName -k NativeVideoTests -k NativeDirectVideoTests -v
     $media = New-Item -ItemType Directory -Path '../.qt-lab/goal05-componentes'
     Set-Content -LiteralPath (Join-Path $media.FullName '.gitignore') -Value '*'
-    Copy-Item -LiteralPath 'ffmpeg.exe','ffprobe.exe' -Destination $media.FullName
+    Copy-Item -LiteralPath "$inputs/ffmpeg.exe","$inputs/ffprobe.exe" -Destination $media.FullName
     exit 0
 }
 
@@ -81,7 +90,23 @@ $iscc = Join-Path $target 'ISCC.exe'
 if ((Get-FileHash $iscc).Hash -ne 'E0F9F1DC32032650C6629F6DEE41EB6D20BA140E4E3C07C25D8A24F9BA781644') { throw 'Compilador divergente' }
 $commit = git rev-parse HEAD
 if ($commit -ne $env:GITHUB_SHA) { throw 'SHA inesperado' }
-& $py build_editions.py community --expected-version 3.0.0 --inputs $inputs --output-root "$base/build"
+try {
+    & $py build_editions.py community --expected-version 3.0.0 --inputs $inputs --output-root "$base/build"
+} catch {
+    $failed = @(Get-ChildItem "$base/build" -Filter steps.json -Recurse -File)
+    if ($failed.Count -eq 1) {
+        $last = Get-Content -LiteralPath $failed[0].FullName -Raw | ConvertFrom-Json | Select-Object -Last 1
+        if ($last.exit_code -ne 0 -and $last.step -match '^[a-z0-9-]+$') {
+            $log = Join-Path $failed[0].DirectoryName ($last.step + '.log')
+            if ($last.step -eq 'full-suite') {
+                Select-String -LiteralPath $log -Pattern '^(FAIL|ERROR|AssertionError|FRESH_PROCESS_TOTAL|FAILED)' | ForEach-Object { Write-Output $_.Line }
+            } else {
+                Get-Content -LiteralPath $log -Tail 12
+            }
+        }
+    }
+    throw
+}
 $roots = @(Get-ChildItem "$base/build" -Directory)
 if ($roots.Count -ne 1) { throw 'Build ambíguo' }
 $run = $roots[0].FullName

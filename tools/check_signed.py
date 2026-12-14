@@ -157,6 +157,25 @@ def sha256_indirect_data(value):
     )
 
 
+def validate_product(name, info):
+    product = info.get("product")
+    version = info.get("product_version")
+    if isinstance(product, str) and isinstance(version, str):
+        # O recurso VERSIONINFO do Inno reserva campos com espaços finais.
+        if name == f"{APP_NAME}-{APP_VERSION}-Setup-Windows-x64.exe":
+            if (
+                product.rstrip(" ") == APP_NAME
+                and version.rstrip(" ") == APP_VERSION + ".0"
+            ):
+                return
+        elif name == f"{APP_NAME}.exe" and (product, version) == (
+            APP_NAME,
+            APP_VERSION,
+        ):
+            return
+    raise signing.SigningError("Product metadata mismatch")
+
+
 def verify(unsigned, signed, expected_hash, publisher, thumbprint, signtool):
     unsigned = signing._regular_file(unsigned)
     signed = signing._regular_file(signed)
@@ -179,11 +198,7 @@ def verify(unsigned, signed, expected_hash, publisher, thumbprint, signtool):
         require_timestamp=True,
     )
     for info in (source, sig):
-        if info.get("product") != APP_NAME or info.get("product_version") not in (
-            APP_VERSION,
-            APP_VERSION + ".0",
-        ):
-            raise signing.SigningError("Product metadata mismatch")
+        validate_product(unsigned.name, info)
     cms = signing._powershell_json(
         CMS, {"EDU_FILE": str(signed), "EDU_OFFSET": str(offset), "EDU_SIZE": str(size)}
     )
