@@ -30,7 +30,11 @@ from paths import (
     probe_managed_root as probe_managed_root,
 )
 from pdf_ocr_runtime import OcrRuntime, bundled_ocr_directory
-from yt_dlp_update import recover_pending_activation, resolve_active_yt_dlp
+from yt_dlp_update import (
+    VERSION_ARGUMENTS,
+    recover_pending_activation,
+    resolve_active_yt_dlp,
+)
 
 LOGGER = logging.getLogger(__name__)
 _VERSION_PATTERN = re.compile(r"[0-9]+(?:\.[0-9]+){1,3}")
@@ -332,7 +336,7 @@ class ComponentManager:
                 "Falha de integridade do componente",
             )
         arguments = {
-            ComponentId.YT_DLP: ("--version",),
+            ComponentId.YT_DLP: VERSION_ARGUMENTS,
             ComponentId.DENO: ("--version",),
             ComponentId.FFMPEG: ("-version",),
             ComponentId.FFPROBE: ("-version",),

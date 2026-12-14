@@ -1,6 +1,7 @@
 """Política de apresentação compartilhada pelos executores Qt de fontes."""
 
 import ctypes
+import hashlib
 from dataclasses import dataclass
 import json
 import logging
@@ -28,6 +29,7 @@ THEMES = dict(
 SCALES = tuple(APPROVED["escalas_texto_percentual"])
 DEFAULT_SCALE = APPROVED["escala_texto_padrao_percentual"]
 FONT_PATH = Path(__file__).with_name("fonts") / "NunitoSans[YTLC,opsz,wdth,wght].ttf"
+FONT_SHA256 = "f934d7142fb4784bf828da485b7dcbd90c0c80d514e9d49a5da0ed3a1ae2491d"
 FONT_ROLES = {
     "hero": ("title", "heading"),
     "eyebrow": ("body-sm", "heading"),
@@ -77,7 +79,19 @@ def create_application(arguments):
 
 
 def load_family(path, fallback):
-    font_id = QFontDatabase.addApplicationFont(str(path))
+    # Entregue ao parser do Qt somente os mesmos bytes conferidos.
+    font_id = -1
+    path = Path(path)
+    try:
+        if path.is_file() and not any(
+            item.is_symlink() or item.is_junction() for item in (path, *path.parents)
+        ):
+            with path.open("rb") as stream:
+                data = stream.read(1024 * 1024 + 1)
+            if hashlib.sha256(data).hexdigest() == FONT_SHA256:
+                font_id = QFontDatabase.addApplicationFontFromData(data)
+    except OSError:
+        pass
     if font_id >= 0 and APPROVED["familia"] in QFontDatabase.applicationFontFamilies(
         font_id
     ):

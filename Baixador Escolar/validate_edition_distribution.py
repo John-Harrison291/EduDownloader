@@ -140,15 +140,15 @@ def payload_issues(name: str, data: bytes) -> list[str]:
         name in UPSTREAM_PATH_BINARIES
         and hashlib.sha256(data).hexdigest() == UPSTREAM_PATH_BINARIES[name]
     )
+    if upstream_bytes:
+        return result
     plain = data
     without_nulls = data.replace(b"\x00", b"")
     vendor_hash = QT_VENDOR_PATH_HASHES.get(name)
     if vendor_hash and hashlib.sha256(data).hexdigest() == vendor_hash:
         plain = plain.replace(QT_VENDOR_CI_PREFIX, b"")
         without_nulls = without_nulls.replace(QT_VENDOR_CI_PREFIX, b"")
-    if not upstream_bytes and (
-        PERSONAL_PATH.search(plain) or PERSONAL_PATH.search(without_nulls)
-    ):
+    if PERSONAL_PATH.search(plain) or PERSONAL_PATH.search(without_nulls):
         result.append(f"personal-absolute-path:{name}")
     return result
 

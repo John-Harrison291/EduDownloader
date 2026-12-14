@@ -1,0 +1,1401 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "altgraph",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/altgraph/0.17.5/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f3a22400bce1b0c701683820ac4f3b159cd301acab067c51c653e06961600597"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "altgraph",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "build"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "altgraph-0.17.5-py2.py3-none-any.whl"
+        }
+      ],
+      "purl": "pkg:pypi/altgraph@0.17.5",
+      "type": "library",
+      "version": "0.17.5"
+    },
+    {
+      "bom-ref": "cffi",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/cffi/2.1.1/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3222ba5d678f80a030e6afbcc33dc1ae5cb45facabb61cee2c7016b8432fde48"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT-0"
+          }
+        }
+      ],
+      "name": "cffi",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "runtime dependency"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "cffi-2.1.1-cp314-cp314-win_amd64.whl"
+        }
+      ],
+      "purl": "pkg:pypi/cffi@2.1.1",
+      "type": "library",
+      "version": "2.1.1"
+    },
+    {
+      "bom-ref": "cryptography",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/cryptography/49.0.0/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e5dfc1e64de5677cec922ffa8da89c546d0415bf6efdf081842e5d44c84e1f0e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "cryptography",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "runtime dependency"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "cryptography-49.0.0-cp311-abi3-win_amd64.whl"
+        }
+      ],
+      "purl": "pkg:pypi/cryptography@49.0.0",
+      "type": "library",
+      "version": "49.0.0"
+    },
+    {
+      "bom-ref": "packaging",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/packaging/26.3/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR BSD-2-Clause"
+          }
+        }
+      ],
+      "name": "packaging",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "build"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "packaging-26.3-py3-none-any.whl"
+        }
+      ],
+      "purl": "pkg:pypi/packaging@26.3",
+      "type": "library",
+      "version": "26.3"
+    },
+    {
+      "bom-ref": "pefile",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/pefile/2024.8.26/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "76f8b485dcd3b1bb8166f1128d395fa3d87af26360c2358fb75b80019b957c6f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "pefile",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "build"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "pefile-2024.8.26-py3-none-any.whl"
+        }
+      ],
+      "purl": "pkg:pypi/pefile@2024.8.26",
+      "type": "library",
+      "version": "2024.8.26"
+    },
+    {
+      "bom-ref": "pillow",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/pillow/13.0.0/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f7cbb7a64e7ec664775195e4f81923bc8a93d9451b963f844e59118f63147a7a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT-CMU"
+          }
+        }
+      ],
+      "name": "pillow",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "runtime dependency"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "pillow-13.0.0-cp314-cp314-win_amd64.whl"
+        }
+      ],
+      "purl": "pkg:pypi/pillow@13.0.0",
+      "type": "library",
+      "version": "13.0.0"
+    },
+    {
+      "bom-ref": "pip",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/pip/26.1.2/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "382ff9f685ee3bc25864f820aa50505825f10f5458ffff07e30a6d96e5715cab"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "pip",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "build"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "pip-26.1.2-py3-none-any.whl"
+        }
+      ],
+      "purl": "pkg:pypi/pip@26.1.2",
+      "type": "library",
+      "version": "26.1.2"
+    },
+    {
+      "bom-ref": "pycparser",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/pycparser/3.0/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b727414169a36b7d524c1c3e31839a521725078d7b2ff038656844266160a992"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "pycparser",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "runtime dependency"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "pycparser-3.0-py3-none-any.whl"
+        }
+      ],
+      "purl": "pkg:pypi/pycparser@3.0",
+      "type": "library",
+      "version": "3.0"
+    },
+    {
+      "bom-ref": "pyinstaller",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/pyinstaller/6.21.0/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7fae06c494ce0ebfe6bd3055c0e409def884f63af2e3705d06bd431ad9237fc7"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-2.0-or-later with PyInstaller exception"
+          }
+        }
+      ],
+      "name": "pyinstaller",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "build"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "pyinstaller-6.21.0-py3-none-win_amd64.whl"
+        }
+      ],
+      "purl": "pkg:pypi/pyinstaller@6.21.0",
+      "type": "library",
+      "version": "6.21.0"
+    },
+    {
+      "bom-ref": "pyinstaller-hooks-contrib",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/pyinstaller-hooks-contrib/2026.6/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fd13b8ac126b35361175edacd41a0d97080b75dd5f4b594ecefefff969509dd3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "See Licencas/pyinstaller-hooks-contrib/LICENSE"
+          }
+        }
+      ],
+      "name": "pyinstaller-hooks-contrib",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "build"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "pyinstaller_hooks_contrib-2026.6-py3-none-any.whl"
+        }
+      ],
+      "purl": "pkg:pypi/pyinstaller-hooks-contrib@2026.6",
+      "type": "library",
+      "version": "2026.6"
+    },
+    {
+      "bom-ref": "pypdf",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/pypdf/7.1.1/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "04c5680d4b4cfa04ab505b09393fc949860c34a4dad6565284d11a2f5c3ce8b1"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "pypdf",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "runtime dependency"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "pypdf-7.1.1-py3-none-any.whl"
+        }
+      ],
+      "purl": "pkg:pypi/pypdf@7.1.1",
+      "type": "library",
+      "version": "7.1.1"
+    },
+    {
+      "bom-ref": "pypdfium2",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/pypdfium2/5.12.1/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9609be73a6701a68f29dffe0335f7a2e4b3ba581542ed65d35d49f761a4600ca"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause, Apache-2.0, dependency licenses"
+          }
+        }
+      ],
+      "name": "pypdfium2",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "runtime dependency"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "pypdfium2-5.12.1-py3-none-win_amd64.whl"
+        }
+      ],
+      "purl": "pkg:pypi/pypdfium2@5.12.1",
+      "type": "library",
+      "version": "5.12.1"
+    },
+    {
+      "bom-ref": "pyside6-essentials",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/pyside6-essentials/6.12.0/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c9a95102aa23c1f86516a30d5a9be37552d324eee7e567eb7508973f1218cb42"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only"
+          }
+        }
+      ],
+      "name": "pyside6-essentials",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "runtime dependency"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "pyside6_essentials-6.12.0-cp310-abi3-win_amd64.whl"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials@6.12.0",
+      "type": "library",
+      "version": "6.12.0"
+    },
+    {
+      "bom-ref": "pywin32-ctypes",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/pywin32-ctypes/0.2.3/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8a1513379d709975552d202d942d9837758905c8d01eb82b8bcc30918929e7b8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "pywin32-ctypes",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "build"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "pywin32_ctypes-0.2.3-py3-none-any.whl"
+        }
+      ],
+      "purl": "pkg:pypi/pywin32-ctypes@0.2.3",
+      "type": "library",
+      "version": "0.2.3"
+    },
+    {
+      "bom-ref": "ruff",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/ruff/0.15.21/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d4b8d9a2f0f12b816b50447f6eccb9f4bb01a6b82c86b50fb3b5354b458dc6d3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "ruff",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "development"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "ruff-0.15.21-py3-none-win_amd64.whl"
+        }
+      ],
+      "purl": "pkg:pypi/ruff@0.15.21",
+      "type": "library",
+      "version": "0.15.21"
+    },
+    {
+      "bom-ref": "setuptools",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/setuptools/84.0.0/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "51a52592b3b99e102b609654876bd65f19f999935166d1352678931132b0c670"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "setuptools",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "build"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "setuptools-84.0.0-py3-none-any.whl"
+        }
+      ],
+      "purl": "pkg:pypi/setuptools@84.0.0",
+      "type": "library",
+      "version": "84.0.0"
+    },
+    {
+      "bom-ref": "shiboken6",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/shiboken6/6.12.0/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a1906cb8116869178c64b6bab52623bbc8b4ceed7b30bfc3c9aa0f6e67f6438e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only"
+          }
+        }
+      ],
+      "name": "shiboken6",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "runtime dependency"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "shiboken6-6.12.0-cp310-abi3-win_amd64.whl"
+        }
+      ],
+      "purl": "pkg:pypi/shiboken6@6.12.0",
+      "type": "library",
+      "version": "6.12.0"
+    },
+    {
+      "bom-ref": "CPython",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://www.python.org/ftp/python/3.14.6/python-3.14.6-amd64.zip"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "75afa83f93b284d19040e24bc440ab741c09582c0d5310504d607a4e08c3dbaf"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "PSF-2.0 and third-party notices"
+          }
+        }
+      ],
+      "name": "CPython",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "runtime"
+        }
+      ],
+      "type": "library",
+      "version": "3.14.6"
+    },
+    {
+      "bom-ref": "Qt",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://download.qt.io/archive/qt/6.12/6.12.0/submodules/"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "runtime"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.0"
+    },
+    {
+      "bom-ref": "PDFium",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/pypdfium2/5.12.1/"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD and PDFium third-party notices"
+          }
+        }
+      ],
+      "name": "PDFium",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "runtime"
+        }
+      ],
+      "type": "library",
+      "version": "152.0.7947.0"
+    },
+    {
+      "bom-ref": "Inno Setup",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/jrsoftware/issrc/releases/tag/is-7_1_1"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Inno Setup License"
+          }
+        }
+      ],
+      "name": "Inno Setup",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "installer tool"
+        }
+      ],
+      "type": "application",
+      "version": "7.1.1"
+    },
+    {
+      "bom-ref": "Nunito Sans",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/google/fonts/tree/main/ofl/nunitosans"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f934d7142fb4784bf828da485b7dcbd90c0c80d514e9d49a5da0ed3a1ae2491d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "OFL-1.1"
+          }
+        }
+      ],
+      "name": "Nunito Sans",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "font"
+        }
+      ],
+      "type": "file",
+      "version": "variable"
+    },
+    {
+      "bom-ref": "deno.exe",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/releases/tag/v3.0.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "98f8c2a2d470e4ccb04c935c86ff8050817d877762aec5eaeeb9e409ccb3b9fd"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT and third-party notices"
+          }
+        }
+      ],
+      "name": "deno.exe",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "application",
+      "version": "2.9.5 x86_64-pc-windows-msvc"
+    },
+    {
+      "bom-ref": "ffmpeg.exe",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/releases/tag/v3.0.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "88f0453c46dbf83d3da583a3ececcba6f2b82169c89a9b4254c481267e7135f8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-or-later and codec notices"
+          }
+        }
+      ],
+      "name": "ffmpeg.exe",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "application",
+      "version": "n8.1.2-44-g7c533d0f86-20260825 win64-lgpl-8.1"
+    },
+    {
+      "bom-ref": "ffprobe.exe",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/releases/tag/v3.0.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "07a26215e0c482407412eeba88fd169caa97c8cbcd0c567cf9c6cfba6f2843c7"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-or-later and codec notices"
+          }
+        }
+      ],
+      "name": "ffprobe.exe",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "application",
+      "version": "n8.1.2-44-g7c533d0f86-20260825 win64-lgpl-8.1"
+    },
+    {
+      "bom-ref": "yt-dlp.exe",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/releases/tag/v3.0.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "66674953fe251b89f4d08c5f0e35e0728679bd67ab3d7d05c0562af101dd3e7a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-3.0-or-later (combined binary)"
+          }
+        }
+      ],
+      "name": "yt-dlp.exe",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "application",
+      "version": "2026.08.19"
+    },
+    {
+      "bom-ref": "Leptonica",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://codeload.github.com/DanBloomberg/leptonica/zip/13275a278eb55b5746e33f95fbf5a2c8f604b3ab"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0febcd4fc5cdc9c52d59509b45483d107f9f40922899e3f134ea615094ecbc77"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-2-Clause"
+          }
+        }
+      ],
+      "name": "Leptonica",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "OCR source"
+        }
+      ],
+      "type": "library",
+      "version": "1.87.0"
+    },
+    {
+      "bom-ref": "Tesseract",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://codeload.github.com/tesseract-ocr/tesseract/zip/7e548e6eff172f38f97664afe7f7ce40db36c8d6"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ef082fa5b1ddf469e8e5174298242afdc7605b278470693badf2dbf50e17721b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "Tesseract",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "OCR source"
+        }
+      ],
+      "type": "library",
+      "version": "5.5.4"
+    },
+    {
+      "bom-ref": "tessdata_fast/por.traineddata",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/por.traineddata"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c4932b937207a9514b7514d518b931a99938c02a28a5a5a553f8599ed58b7deb"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "tessdata_fast/por.traineddata",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "OCR data"
+        }
+      ],
+      "type": "file",
+      "version": "87416418657359cb625c412a48b6e1d6d41c29bd"
+    },
+    {
+      "bom-ref": "tessdata_best/por.traineddata",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/e12c65a915945e4c28e237a9b52bc4a8f39a0cec/por.traineddata"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "711de9dbb8052067bd42f16b9119967f30bada80d57e2ef24f65d09f531adb04"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "tessdata_best/por.traineddata",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "OCR data"
+        }
+      ],
+      "type": "file",
+      "version": "e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+    },
+    {
+      "bom-ref": "tessdata_fast/osd.traineddata",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/osd.traineddata"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9cf5d576fcc47564f11265841e5ca839001e7e6f38ff7f7aacf46d15a96b00ff"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "tessdata_fast/osd.traineddata",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "OCR data"
+        }
+      ],
+      "type": "file",
+      "version": "87416418657359cb625c412a48b6e1d6d41c29bd"
+    },
+    {
+      "bom-ref": "catalog/yt-dlp",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/yt-dlp/yt-dlp/releases/tag/2026.11.23"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "name": "catalog/yt-dlp",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "optional"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "622ed48023cac1daa52a3bf3a6ac38f03514de214b5f0fa069389fd0f6d17e5c"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "40cbeef6bd7c0377479fe87e41add10488a511a1001519b7d4ba2ff67fba618c"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "510233b06ab5222b087d3384ac82ee3f369fde9991fb71e08175d88b72383584"
+        }
+      ],
+      "scope": "optional",
+      "type": "application",
+      "version": "2026.11.23"
+    },
+    {
+      "bom-ref": "catalog/deno",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/denoland/deno/releases/tag/v2.9.8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT and third-party notices"
+          }
+        }
+      ],
+      "name": "catalog/deno",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "optional"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "cba84b26e0df5ae7f74fc66b86a95b866872a86292ebd84fa1e959927edd93bf"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "f62497fffecc0852960c8d3e6934b9db86d16396e9b604072e923892cae3a588"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "5dce768cb069d3cf0a73f4f2dc3308fe6b0786fd2a4dff602aca6e36e5532347"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "b5f6a1e4841b26a4e3a92a094e6e52f0bc40dfee18d946343b81b8172b69450f"
+        }
+      ],
+      "scope": "optional",
+      "type": "application",
+      "version": "2.9.8"
+    },
+    {
+      "bom-ref": "catalog/ffmpeg-ffprobe",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/BtbN/FFmpeg-Builds/releases/tag/autobuild-2026-08-25-13-06"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-or-later"
+          }
+        }
+      ],
+      "name": "catalog/ffmpeg-ffprobe",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "optional"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "88f0453c46dbf83d3da583a3ececcba6f2b82169c89a9b4254c481267e7135f8"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "07a26215e0c482407412eeba88fd169caa97c8cbcd0c567cf9c6cfba6f2843c7"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "b2610f994f7cade5a3e70a9639b424f9f48c030806cadae3e2d684c37035fb56"
+        }
+      ],
+      "scope": "optional",
+      "type": "application",
+      "version": "8.1.2"
+    },
+    {
+      "bom-ref": "catalog/ocr",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/tesseract-ocr/tesseract/releases/tag/5.5.4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 and third-party notices"
+          }
+        }
+      ],
+      "name": "catalog/ocr",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "optional"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "89efd4aac9fd26a1d0433518b3f610cd89c4d56fcfebdec25d0039071c80c0bb"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "1db8da07b436c68833c0673ffee3d9fcb2526047f3820b81661865dfedc79a1f"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "f38e6194bd3bfa1b654f118e5acefe0aead437bbe669eee43957ccc65a7127f1"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "63263614cdd29f2f93cba85e992f041b31f9fc7b4033692f31269489a8a1b177"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "87829abb5bbb00b55a107365da89e9a33f86c4250169e5a1e5588505be7d5806"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "8d85c1057d742e597985c7d4e6320b015a9139385cff4cbae06ffc0ebe89afee"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "711de9dbb8052067bd42f16b9119967f30bada80d57e2ef24f65d09f531adb04"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "9cf5d576fcc47564f11265841e5ca839001e7e6f38ff7f7aacf46d15a96b00ff"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "c4932b937207a9514b7514d518b931a99938c02a28a5a5a553f8599ed58b7deb"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "95b889b9e5000d6f362348508b961a9be282c7f2facaf280b6ff8c9826188572"
+        }
+      ],
+      "scope": "optional",
+      "type": "application",
+      "version": "5.5.4"
+    },
+    {
+      "bom-ref": "catalog/libreoffice",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://download.documentfoundation.org/libreoffice/stable/26.8.3/"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MPL-2.0 and third-party notices"
+          }
+        }
+      ],
+      "name": "catalog/libreoffice",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "optional"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "0e6918c273eabbdbbd800ee0dacbbf130a14c13c2e4cec861b06dd59e015bf94"
+        }
+      ],
+      "scope": "optional",
+      "type": "application",
+      "version": "26.8.3.1"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "EduDownloader"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [
+        "altgraph",
+        "cffi",
+        "cryptography",
+        "packaging",
+        "pefile",
+        "pillow",
+        "pip",
+        "pycparser",
+        "pyinstaller",
+        "pyinstaller-hooks-contrib",
+        "pypdf",
+        "pypdfium2",
+        "pyside6-essentials",
+        "pywin32-ctypes",
+        "ruff",
+        "setuptools",
+        "shiboken6",
+        "CPython",
+        "Qt",
+        "PDFium",
+        "Inno Setup",
+        "Nunito Sans",
+        "deno.exe",
+        "ffmpeg.exe",
+        "ffprobe.exe",
+        "yt-dlp.exe",
+        "Leptonica",
+        "Tesseract",
+        "tessdata_fast/por.traineddata",
+        "tessdata_best/por.traineddata",
+        "tessdata_fast/osd.traineddata",
+        "catalog/yt-dlp",
+        "catalog/deno",
+        "catalog/ffmpeg-ffprobe",
+        "catalog/ocr",
+        "catalog/libreoffice"
+      ],
+      "ref": "EduDownloader"
+    },
+    {
+      "dependsOn": [
+        "altgraph",
+        "packaging",
+        "pefile",
+        "pyinstaller-hooks-contrib",
+        "pywin32-ctypes",
+        "setuptools"
+      ],
+      "ref": "pyinstaller"
+    },
+    {
+      "dependsOn": [
+        "cffi"
+      ],
+      "ref": "cryptography"
+    },
+    {
+      "dependsOn": [
+        "pycparser"
+      ],
+      "ref": "cffi"
+    },
+    {
+      "dependsOn": [
+        "PDFium"
+      ],
+      "ref": "pypdfium2"
+    },
+    {
+      "dependsOn": [
+        "shiboken6",
+        "Qt"
+      ],
+      "ref": "pyside6-essentials"
+    },
+    {
+      "dependsOn": [
+        "Leptonica"
+      ],
+      "ref": "Tesseract"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "EduDownloader",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT (own code)"
+          }
+        }
+      ],
+      "name": "EduDownloader",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "Source and build inputs. Includes optional approvals. Partial embedded dependency graph."
+        }
+      ],
+      "type": "application",
+      "version": "3.0.0"
+    },
+    "properties": [
+      {
+        "name": "edu:coverage",
+        "value": "Source and build inputs. Includes optional approvals. Partial embedded dependency graph."
+      }
+    ]
+  },
+  "specVersion": "1.6",
+  "version": 1
+}

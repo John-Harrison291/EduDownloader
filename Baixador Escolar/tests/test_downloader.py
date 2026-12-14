@@ -1181,12 +1181,19 @@ class ProgressAndErrorTests(unittest.TestCase):
 
         with (
             patch("downloader.os.name", "nt"),
+            patch(
+                "downloader.windows_system_directory",
+                return_value=Path("C:/Windows/System32"),
+            ),
             patch("downloader.subprocess.run") as run,
         ):
             DownloadService._terminate_process_tree(fake_process)
 
         command = run.call_args.args[0]
-        self.assertEqual(command, ["taskkill", "/PID", "4321", "/T", "/F"])
+        self.assertEqual(
+            command,
+            [str(Path("C:/Windows/System32/taskkill.exe")), "/PID", "4321", "/T", "/F"],
+        )
         fake_process.kill.assert_called_once()
 
     def test_taskkill_failure_falls_back_to_owned_parent(self) -> None:
@@ -1195,12 +1202,17 @@ class ProgressAndErrorTests(unittest.TestCase):
         fake_process.poll.side_effect = [None, None]
         with (
             patch("downloader.os.name", "nt"),
+            patch(
+                "downloader.windows_system_directory",
+                return_value=Path("C:/Windows/System32"),
+            ),
             patch("downloader.subprocess.run", side_effect=OSError("falha")) as run,
         ):
             DownloadService._terminate_process_tree(fake_process)
 
         self.assertEqual(
-            run.call_args.args[0], ["taskkill", "/PID", "4321", "/T", "/F"]
+            run.call_args.args[0],
+            [str(Path("C:/Windows/System32/taskkill.exe")), "/PID", "4321", "/T", "/F"],
         )
         fake_process.kill.assert_called_once()
 

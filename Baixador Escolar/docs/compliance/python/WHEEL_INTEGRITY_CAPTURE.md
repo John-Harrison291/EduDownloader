@@ -4,4 +4,8 @@
 
 O lock atual exige 17 wheels Windows x64 para Python 3.14.6. Quinze identidades permanecem iguais à captura anterior. Os dois novos artefatos são PySide6-Essentials e Shiboken6 6.12.0. Tamanho, SHA-256 do wheel e SHA-256 de METADATA foram conferidos nos registros públicos de [PySide6-Essentials](https://pypi.org/pypi/pyside6-essentials/6.12.0/json) e [Shiboken6](https://pypi.org/pypi/shiboken6/6.12.0/json). A árvore instalada forneceu o RECORD e a lista de módulos nativos.
 
-A captura atual está registrada como `B_PARTIAL` em `PYTHON_WHEEL_PROVENANCE.json`. A compilação local de homologação usou os arquivos instalados. Para preparar o próximo pacote distribuível, complete a captura com os 17 wheels originais, valide o ambiente offline e registre os resultados no manifesto de proveniência. O validador de classe A recusa o manifesto enquanto a prova estiver pendente.
+A captura inicial foi registrada como `B_PARTIAL` em `PYTHON_WHEEL_PROVENANCE.json`. A compilação local de homologação usou os arquivos instalados.
+
+## Recaptura de 14 de dezembro de 2026
+
+Classe A pelo validador do projeto. O PyPI forneceu os 17 wheels exatos, inclusive setuptools 84.0.0. O download usou `--no-deps --only-binary=:all: --require-hashes`. A instalação em venv novo usou o lock com `--no-index --no-cache-dir --find-links` e hashes obrigatórios. Passaram pip check, validate_build_environment.py, imports isolados dos 16 módulos de IMPORT_SMOKE_MODULES e Ruff 0.15.21. Em outro venv novo com apenas 16 wheels, a instalação recusou a ausência de setuptools. Só então foi feita a recaptura, com lock idêntico e validação do inventário contra os arquivos. Esse registro atesta identidade e instalação offline, sem certificar ausência de vulnerabilidades.

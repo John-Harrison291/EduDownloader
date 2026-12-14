@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -38,6 +39,27 @@ def _unsafe(path: Path) -> bool:
 
 def ordinary_component_path(path: Path) -> bool:
     return not any(_unsafe(part) for part in (path, *path.parents))
+
+
+# Mesmas autoridades usadas pelo validador do pacote e pelo código congelado.
+BUILTIN_HASHES = {
+    "libreoffice-execution-26.8.3.1-complete.json": "EAC5D918EAFEA8F01894C04E866F3975B2B44DB85A1CBE28C2E006BACBABA425",
+    "libreoffice-execution-26.8.3.1-managed.json": "7BCD93559858433124C8508EC1C19BA2900AC435B54EB7BC793BF0D7F0E352CE",
+    "community-components-v1.json": "DEC752FB55790F6705CB6256A4C60C45398DF68A7535DCF1578197CB30800E22",
+}
+
+
+def verified_builtin(path: Path, limit: int) -> bytes:
+    """Autentica exatamente os bytes que serão interpretados pelo consumidor."""
+    if not ordinary_component_path(path) or not path.is_file():
+        raise FileNotFoundError("Recurso interno indisponível")
+    with path.open("rb") as stream:
+        raw = stream.read(limit + 1)
+    if len(raw) > limit or hashlib.sha256(
+        raw
+    ).hexdigest().upper() != BUILTIN_HASHES.get(path.name):
+        raise ValueError("Recurso interno não corresponde à composição aprovada")
+    return raw
 
 
 def _windows_lock(handle, *, shared: bool) -> bool:

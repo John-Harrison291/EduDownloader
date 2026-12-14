@@ -171,6 +171,20 @@ class OfficeExecutionTests(unittest.TestCase):
             encoding="utf-8",
         )
 
+        self.enterContext(
+            patch.dict(
+                "component_transactions.BUILTIN_HASHES",
+                {
+                    self.inventory.name.replace("complete", variant): hashlib.sha256(
+                        self.inventory.read_bytes()
+                    )
+                    .hexdigest()
+                    .upper()
+                    for variant in ("complete", "managed")
+                },
+            )
+        )
+
     def test_independent_inventory_allows_exact_tree_and_rejects_unknown_files(self):
         from libreoffice_image import office_process_environment
 

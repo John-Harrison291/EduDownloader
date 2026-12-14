@@ -27,6 +27,7 @@ from typing import TextIO
 from urllib.parse import parse_qsl, unquote, urlsplit
 
 from constants import (
+    LOG_BACKUP_COUNT,
     CONTENT_TYPE_AUDIO,
     CONTENT_TYPE_VIDEO,
     DENO_FILENAME,
@@ -37,6 +38,7 @@ from constants import (
     ProductEdition,
 )
 from paths import (
+    windows_system_directory,
     ensure_downloads_dir,
     get_app_dir,
     get_log_path,
@@ -55,7 +57,6 @@ VIDEO_OUTPUT_TEMPLATE = "%(title)s [%(id)s] [%(height)sp].%(ext)s"
 AUDIO_OUTPUT_TEMPLATE = "%(title)s [%(id)s] [audio].%(ext)s"
 TASK_TEMP_ROOT_NAME = ".edudownloader-temporarios"
 LOG_MAX_BYTES = 1024 * 1024
-LOG_BACKUP_COUNT = 2
 PROGRESS_TEMPLATE = (
     PROGRESS_PREFIX
     + "%(progress._percent_str)s|%(progress.downloaded_bytes)s|"
@@ -1858,7 +1859,13 @@ class DownloadService:
         if os.name == "nt":
             try:
                 subprocess.run(
-                    ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                    [
+                        str(windows_system_directory() / "taskkill.exe"),
+                        "/PID",
+                        str(process.pid),
+                        "/T",
+                        "/F",
+                    ],
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                     check=False,

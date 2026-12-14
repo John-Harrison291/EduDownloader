@@ -9,6 +9,45 @@ from windows_prerequisites import MINIMUM_VC_VERSION
 
 
 class CommunityInstallerTests(unittest.TestCase):
+    def test_component_updates_require_explicit_consent(self):
+        script = (SOURCE / "community.iss").read_text("utf-8-sig")
+        self.assertRegex(
+            script, 'Name: "componentupdates"; .*Flags: unchecked checkedonce'
+        )
+        check = script.split("procedure CheckForComponentUpdates;", 1)[1].split(
+            "ExecAsOriginalUser", 1
+        )[0]
+        self.assertIn(
+            "if OfflineInstall or not WizardIsTaskSelected('componentupdates') then",
+            check,
+        )
+
+    def test_installer_rejects_divergent_auxiliary_and_receipt(self):
+        from unittest.mock import patch
+        import build_community_installer as installer
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            with (
+                patch.object(installer, "find_edition_issues", return_value=[]),
+                patch.object(installer, "_json", return_value={"distribution": {}}),
+                patch.object(installer, "inventory", return_value={}),
+                patch.object(installer, "payload_identity", return_value=("a", 1)),
+            ):
+                with self.assertRaisesRegex(
+                    ValueError, "external-binary-hash-mismatch"
+                ):
+                    (root / "deno.exe").write_bytes(b"divergente")
+                    installer.verify_payload(root)
+                with (
+                    patch.object(
+                        installer, "inspect_external_binaries", return_value=([], [])
+                    ),
+                    patch.object(installer, "inventory", return_value={"files": [1]}),
+                ):
+                    with self.assertRaisesRegex(ValueError, "composição"):
+                        installer.verify_payload(root)
+
     def test_prerequisite_pins_use_existing_baselines_and_official_hosts(self):
         pins = prerequisites()
         self.assertEqual(pins["VCMinimum"], ".".join(map(str, MINIMUM_VC_VERSION)))

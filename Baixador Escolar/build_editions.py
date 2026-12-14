@@ -299,13 +299,14 @@ def run_build(
     if inputs != source_inventory(ROOT):
         raise RuntimeError("Source inputs changed during build; output is not approved")
     from validate_edition_distribution import edition_classification, inventory
+    from validate_distribution import sha256_file
 
     manifest = {
         "classification": edition_classification(profile),
         "profile": profile.as_contract(),
         "source_inputs": inputs,
         "distribution": inventory(output),
-        "zip_sha256": hashlib.sha256(archive_path.read_bytes()).hexdigest().upper(),
+        "zip_sha256": sha256_file(archive_path).upper(),
         "zip_size": archive_path.stat().st_size,
         "steps": steps,
         "frozen_smoke": "PENDING",

@@ -1,0 +1,79 @@
+name: Compilação Windows
+on:
+  push:
+    branches: [codex/goal09-validacao]
+  workflow_dispatch:
+    inputs:
+      request_signature:
+        description: Solicitar assinatura do executável principal após aprovação da Fundação
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  approve:
+    if: >-
+      github.repository == 'John-Harrison291/EduDownloader' && github.event.repository.private == false &&
+      github.event_name == 'workflow_dispatch' && inputs.request_signature &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      vars.EDU_PUBLIC_EXE_SHA == github.sha && vars.EDU_FREE_ARTIFACTS == 'confirmed' && vars.EDU_SIGNPATH == 'approved'
+    runs-on: windows-2025
+    environment: approve-public-build
+    permissions: {}
+    steps:
+      - run: Write-Output "Autorizado para o SHA $env:GITHUB_SHA"
+        shell: pwsh
+  build:
+    needs: approve
+    if: >-
+      !cancelled() && github.repository == 'John-Harrison291/EduDownloader' && github.event.repository.private == false &&
+      ((!inputs.request_signature && needs.approve.result == 'skipped') || needs.approve.result == 'success')
+    timeout-minutes: 150
+    outputs:
+      artifact: ${{ steps.unsigned.outputs.artifact-id }}
+      hash: ${{ steps.compile.outputs.hash }}
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Baixador Escolar
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Preparar ambiente com os hashes do lock
+        run: ../tools/ci.ps1 -Stage prepare
+      - name: Exigir também testes nativos e de assinatura antes de enviar
+        if: github.event_name == 'workflow_dispatch' && inputs.request_signature
+        run: ../tools/ci.ps1 -Stage test
+      - id: compile
+        name: Compilar portátil e instalador de QA sem assinar
+        run: ../tools/ci.ps1 -Stage build
+      - name: Conservar apenas relatórios com franquia de armazenamento confirmada
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.EDU_FREE_ARTIFACTS == 'confirmed'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: reports-${{ github.sha }}
+          path: ${{ runner.temp }}/edu/report
+          if-no-files-found: error
+          retention-days: 1
+      - id: unsigned
+        if: >-
+          github.event_name == 'workflow_dispatch' && inputs.request_signature &&
+          github.ref == 'refs/heads/main' && github.ref_protected &&
+          vars.EDU_PUBLIC_EXE_SHA == github.sha && vars.EDU_FREE_ARTIFACTS == 'confirmed' && vars.EDU_SIGNPATH == 'approved'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: own-executable-${{ github.sha }}
+          path: ${{ steps.compile.outputs.exe }}
+          if-no-files-found: error
+          retention-days: 1
+  sign:
+    needs: build
+    if: needs.build.outputs.artifact != '' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/sign-windows.yml
+    with:
+      artifact: ${{ needs.build.outputs.artifact }}
+      hash: ${{ needs.build.outputs.hash }}

@@ -10,7 +10,7 @@ from pathlib import Path, PurePosixPath
 
 from component_transactions import component_lock, recover_staging
 from component_release_policy import YTDLP_NOTICE_NAMES
-from constants import LOG_FILENAME
+from constants import LOG_BACKUP_COUNT, LOG_FILENAME
 from libreoffice_image import OWNERSHIP_FILE, file_hash, is_redirected
 from libreoffice_managed import AcquisitionError, documents_data_root
 from paths import get_app_dir, get_community_install_root, get_runtime_state_dir
@@ -192,6 +192,10 @@ def cleanup_user_installation(
             runtime / "settings.json",
             runtime / "JanelaQt.ini",
             runtime / "Logs" / LOG_FILENAME,
+            *(
+                runtime / "Logs" / f"{LOG_FILENAME}.{n}"
+                for n in range(1, LOG_BACKUP_COUNT + 1)
+            ),
         ):
             if _ordinary(file) and file.is_file():
                 file.unlink()

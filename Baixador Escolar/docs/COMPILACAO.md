@@ -2,6 +2,35 @@
 
 Use CPython 3.14.6 x64 e os wheels Qt fixados no lock da composição. Execute os comandos de Python a partir de `Baixador Escolar`. O [guia do pip](https://pip.pypa.io/en/stable/topics/secure-installs/) explica a validação de hashes das dependências. O PyInstaller deve ser executado no Windows para gerar o pacote Windows.
 
+## Compilação verificável do GOAL 09
+
+Use o [ZIP oficial da PSF](https://www.python.org/ftp/python/3.14.6/python-3.14.6-amd64.zip) com SHA-256 `75afa83f93b284d19040e24bc440ab741c09582c0d5310504d607a4e08c3dbaf` conferido no [índice da PSF](https://www.python.org/ftp/python/index-windows-recent.json). Confira a assinatura da Python Software Foundation antes de executar. O runtime de laboratório de mesma versão tem caminhos de depuração reprovados. Mantenha o validador ativo. Nenhum arquivo de terceiros deve ser editado para passar nele.
+
+Para repetir a recuperação sem instalar globalmente, defina `$python` com o caminho do interpretador oficial em ambiente com o lock instalado. Defina `$trabalho` como pasta nova de homologação. A pasta filha `inputs` deve estar ausente. Use o portátil **original** da [release 3.0.0](https://github.com/John-Harrison291/EduDownloader/releases/tag/v3.0.0) em `$arquivo`. O script valida o tamanho, o SHA-256 completo, os quatro executáveis, o OCR, os modelos e os avisos. Extrai apenas os itens autorizados, sem executar o aplicativo antigo.
+
+```powershell
+$insumos = Join-Path $trabalho 'inputs'
+& $python prepare_release_inputs.py $arquivo $insumos
+if ($LASTEXITCODE) { throw 'Insumos recusados' }
+$wheels = Join-Path $insumos 'build-compliance-wheels/wheelhouse'
+New-Item -ItemType Directory -Path $wheels
+& $python -m pip --isolated download --no-deps --no-cache-dir --index-url https://pypi.org/simple --only-binary=:all: --require-hashes -r requirements-build-hashes.lock -d $wheels
+& $python validate_python_wheels.py --wheelhouse $wheels
+& $python build_editions.py community --expected-version 3.0.0 --inputs $insumos --output-root (Join-Path $trabalho 'build')
+```
+
+Pare na primeira falha. A criação do ambiente interno usa os arquivos locais e hashes do lock. Preserve o diretório retornado em `$portatil`, a pasta irmã `evidence` do diretório `dist` e o ZIP. Não reordene nem modifique os bytes. Use o Inno Setup 7.1.1 portátil com licença aceita e assinatura do fornecedor válida. O script de [CI](../../tools/ci.ps1) fixa os hashes do instalador e do compilador. Defina `$saida` como caminho novo e rode a partir desta mesma pasta.
+
+```powershell
+& $python build_community_installer.py --iscc $iscc --portable $portatil --output $saida
+if ($LASTEXITCODE) { throw 'Setup recusado' }
+$setup = Join-Path $saida 'EduDownloader-3.0.0-Setup-Windows-x64.exe'
+& $python ../tools/trust_inventory.py (Join-Path $trabalho 'relatorio') --portable $portatil --installer $setup
+& $python -m unittest discover -s ../tools -v
+```
+
+O verificador confronta fontes, arquivos, ZIP, recibo do instalador e composição. A declaração local inclui o SHA Git e o indicador de árvore modificada. A identidade dos resultados depende de guardar as evidências dessa execução com segurança. Não foi demonstrada reprodução byte a byte. Os [workflows](../../.github/workflows/) separam testes, build e pedido opcional de assinatura. O build de QA não publica release. O setup solicita consentimento separado para atualizações após instalar e respeita `/OFFLINE`. A instalação de pré-requisitos e opcionais tem condições próprias. Ver [política de assinatura](../../CODE_SIGNING.md).
+
 ## Insumos separados
 
 A composição local do GOAL 05.9 usa PySide6 Essentials e Shiboken6 6.12.0. A especificação inclui os inventários de execução do LibreOffice, o índice linguístico da prévia e os avisos da interface. O portátil de homologação foi exercitado no Windows com a identidade Community e os quatro executáveis auxiliares verificados. A publicação exige o ambiente CPython de distribuição, as evidências de proveniência dos wheels e a aprovação dos validadores de privacidade e redistribuição. O ambiente de laboratório contém caminhos de depuração do fornecedor em binários do runtime. A reprodução e os artefatos históricos da versão pública 3.0.0 correspondem à composição anterior.
@@ -17,7 +46,7 @@ py -3.14 -m pip download --require-hashes --only-binary=:all: -r requirements-bu
 
 Coloque os quatro executáveis abaixo diretamente em `$insumos`. Preserve as versões exatas dos pares compatíveis. O par histórico FFmpeg/FFprobe exige uma cópia arquivada até haver uma fonte pública verificável ou a homologação de outro par. As receitas e revisões registradas no manifesto permitem investigar a reconstrução. A equivalência byte a byte de uma reconstrução ainda não foi demonstrada.
 
-A reprodução integral da compilação por terceiros permanece temporariamente pendente porque o ZIP original não está mais disponível no canal do fornecedor. O instalador e a versão portátil do EduDownloader 3.0.0 já publicados incluem o par homologado e funcionam sem esse download. As fontes correspondentes dos executáveis redistribuídos seguem as licenças e os avisos dos respectivos componentes.
+A recuperação direta do ZIP original do fornecedor permanece indisponível. A alternativa acima preserva os bytes pela release do projeto. O instalador e a versão portátil do EduDownloader 3.0.0 já publicados incluem o par homologado e funcionam sem esse download. As fontes correspondentes dos executáveis redistribuídos seguem as licenças e os avisos dos respectivos componentes.
 
 | Arquivo | Origem |
 | --- | --- |

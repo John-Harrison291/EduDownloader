@@ -18,6 +18,7 @@ import threading
 import zipfile
 
 from component_catalog import (
+    CATALOGUE_LIMIT,
     Approval,
     Catalogue,
     CatalogueCache,
@@ -35,12 +36,14 @@ from component_transactions import (
     component_lock,
     create_stage,
     ordinary_component_path,
+    verified_builtin,
     recover_staging,
 )
 from constants import PRODUCT_EDITION, ProductEdition
 from file_publication import content_stamp as _content_stamp
 from paths import (
     ComponentRoots,
+    windows_system_directory,
     get_app_dir,
     get_bundled_components_dir,
     get_community_install_root,
@@ -108,7 +111,9 @@ def builtin_catalogue() -> Catalogue:
     base = (
         Path(sys._MEIPASS) if getattr(sys, "frozen", False) else Path(__file__).parent
     )
-    return load_local_catalogue((base / "installer" / _LOCAL_CATALOGUE).read_bytes())
+    return load_local_catalogue(
+        verified_builtin(base / "installer" / _LOCAL_CATALOGUE, CATALOGUE_LIMIT)
+    )
 
 
 def _packaged_file(base_dir: Path, relative: str) -> Path:
@@ -441,9 +446,7 @@ def _unpack(
 def _check_signer(path: Path, thumbprint: str) -> None:
     import subprocess
 
-    executable = (
-        Path(os.environ["WINDIR"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
-    )
+    executable = windows_system_directory() / "WindowsPowerShell/v1.0/powershell.exe"
     safe_argument = str(path).replace("'", "''")
     result = subprocess.run(
         [

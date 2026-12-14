@@ -22,6 +22,24 @@ class LocalDataPathUnavailable(RuntimeError):
     """O perfil local do Windows não está disponível."""
 
 
+def windows_system_directory() -> Path:
+    """Obtém o diretório nativo sem consultar PATH, SystemRoot ou o diretório atual."""
+    import ctypes
+
+    if os.name != "nt":
+        raise OSError("Windows necessário.")
+    query = ctypes.WinDLL("kernel32", use_last_error=True).GetSystemDirectoryW
+    query.argtypes = (ctypes.c_wchar_p, ctypes.c_uint)
+    query.restype = ctypes.c_uint
+    buffer = ctypes.create_unicode_buffer(32768)
+    if (
+        not 0 < query(buffer, len(buffer)) < len(buffer)
+        or not Path(buffer.value).is_absolute()
+    ):
+        raise OSError("Diretório do Windows indisponível.")
+    return Path(buffer.value)
+
+
 def get_app_dir() -> Path:
     """Retorna a pasta do projeto ou, futuramente, do executável empacotado."""
     if getattr(sys, "frozen", False):

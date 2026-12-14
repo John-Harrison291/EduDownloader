@@ -1,7 +1,7 @@
 AVISOS E LICENÇAS DE COMPONENTES DE TERCEIROS
 
-Este arquivo é o índice humano do conjunto preparado para o próximo candidato
-Community. Ele não declara revisão jurídica concluída, produção pronta ou
+Este arquivo é o índice humano do conjunto preparado para o candidato do
+EduDownloader. Ele não declara revisão jurídica concluída, produção pronta ou
 publicação autorizada.
 
 Microsoft Visual C++ Runtime x64 (pré-requisito externo)
@@ -43,8 +43,8 @@ yt-dlp 2026.08.19
 
 FFmpeg/FFprobe BtbN n8.1.2-44-g7c533d0f86-20260825
   FFMPEG_BTBN_NOTICE.txt, FFMPEG_BTBN_LICENSE.txt e
-  THIRD_PARTY_SOURCE_INFORMATION.txt. A fonte completa está preservada
-  localmente; a publicação do asset está reservada à futura release.
+  THIRD_PARTY_SOURCE_INFORMATION.txt. Confira a fonte correspondente
+  na página da release e compare o SHA-256 antes do uso.
 
 Outros módulos runtime
   PACKAGING_LICENSES.txt e PYPDF_LICENSE.txt.

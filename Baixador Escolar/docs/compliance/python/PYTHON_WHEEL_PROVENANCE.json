@@ -1,5 +1,5 @@
 {
-  "capture_classification": "B_PARTIAL",
+  "capture_classification": "A",
   "capture_policy": {
     "artifact_identity_per_package": 1,
     "index_url": "https://pypi.org/simple",
@@ -11,22 +11,6 @@
     "path": "requirements-build-hashes.lock",
     "sha256": "0B864194F3A42949600D8422A3009A4A5121471F5C222A083CA8D5091B4CBE92"
   },
-  "identity_evidence": {
-    "baseline_manifest_sha256": "2423ed1a3cc6f20cd7c70b93a9774de61f59f9933d2d6e7cd1e7b04065447834",
-    "offline_proof_scope": "A separate complete wheelhouse and proof are required to prepare a release build.",
-    "qt_artifacts": {
-      "pyside6-essentials": {
-        "core_metadata_sha256": "c5eacdfdda84b8d0e026020a630e6a732bd403c00fc17e3efb9e2e92df0b98a7",
-        "pypi_json": "https://pypi.org/pypi/pyside6-essentials/6.12.0/json"
-      },
-      "shiboken6": {
-        "core_metadata_sha256": "2e443fc68a670b00b5ee6f2d67fa3005613de00a8294a8f257c6c1263032009a",
-        "pypi_json": "https://pypi.org/pypi/shiboken6/6.12.0/json"
-      }
-    },
-    "qt_file_inventory_source": "Installed wheel RECORD and METADATA, cross-checked against release metadata. Original compressed archives were unavailable in the isolated workspace.",
-    "unchanged_artifact_identities": 15
-  },
   "lock": {
     "all_versions_exact": true,
     "package_count": 17,
@@ -34,12 +18,12 @@
     "sha256": "39A1BDC8FA15A2CEB227A2730566303F1B2D9E35C159CA21C580906D2F038221"
   },
   "offline_proof": {
-    "environment_exactness": "PENDING",
-    "import_smoke": "PENDING",
-    "missing_wheel_fail_closed": "PENDING",
-    "no_index": false,
-    "pip_check": "PENDING",
-    "require_hashes": false
+    "environment_exactness": "PASS",
+    "import_smoke": "PASS",
+    "missing_wheel_fail_closed": "PASS",
+    "no_index": true,
+    "pip_check": "PASS",
+    "require_hashes": true
   },
   "packages": [
     {
@@ -907,7 +891,7 @@
       ]
     }
   ],
-  "recorded_on": "2026-12-11",
+  "recorded_on": "2026-12-14",
   "schema_version": 1,
   "target": {
     "architecture": "x86_64",

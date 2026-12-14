@@ -325,7 +325,8 @@ class YtDlpTransactionTests(unittest.TestCase):
     def test_crash_after_active_write_recovers_previous_pointer(self) -> None:
         self.assertIs(self._update().status, UpdateStatus.UPDATED)
         pointer = self.base / "Componentes" / "yt-dlp" / "active.json"
-        previous = pointer.read_bytes()
+        previous = pointer.read_bytes().ljust(16 * 1024)
+        pointer.write_bytes(previous)
         next_transport = FakeTransport("2026.09.02", b"third-yt-dlp")
         self.service.transport = next_transport
         with (
@@ -372,6 +373,41 @@ class YtDlpTransactionTests(unittest.TestCase):
         self.assertIs(self.service.repair_invalid().status, UpdateStatus.REPAIRED)
         self.assertFalse(journal.exists())
         self.assertEqual(locate_tools(self.base).yt_dlp, self.base / "yt-dlp.exe")
+
+    def test_policy_change_under_lock_aborts_before_network(self):
+        self.service._approval = Mock(side_effect=[True, False])
+        self.assertIs(self._update().status, UpdateStatus.FAILED)
+        self.assertEqual(self.transport.calls, [])
+        self._assert_baseline()
+
+    def test_no_probe_while_another_instance_is_installing(self):
+        with (
+            component_lock(self.base / "Componentes", "yt-dlp"),
+            patch("yt_dlp_update._probe_version") as probe,
+        ):
+            result = self.service.update(
+                self.transport.release, cancel=threading.Event()
+            )
+            self.assertIs(result.status, UpdateStatus.BUSY)
+            probe.assert_not_called()
+
+    def test_version_probe_is_local_and_ignores_plugins(self):
+        from yt_dlp_update import _probe_version
+
+        with patch(
+            "yt_dlp_update.subprocess.run",
+            return_value=Mock(stdout="2026.08.19", returncode=0),
+        ) as run:
+            _probe_version(self.base / "yt-dlp.exe")
+        self.assertEqual(
+            run.call_args.args[0][1:],
+            [
+                "--ignore-config",
+                "--no-plugin-dirs",
+                "--no-remote-components",
+                "--version",
+            ],
+        )
 
     def test_other_instance_lock_blocks_update_and_repair(self) -> None:
         root = self.base / "Componentes"

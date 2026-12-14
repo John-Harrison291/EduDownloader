@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from component_transactions import BUILTIN_HASHES
+
 import hashlib
 import json
 import re
@@ -206,15 +208,9 @@ _PINNED_COMPONENT_ARTIFACT_SHA256 = {
         "3EF5363278F3012C3C5588F76EDD2A5E95E1FFBD5F75EC4250068B98C42F10E8"
     ),
     "_internal/ui_qt/fonts/OFL.txt": NOTICE_DELIVERY_SHA256["Qt/Nunito-Sans-OFL.txt"],
-    "_internal/installer/libreoffice-execution-26.8.3.1-complete.json": (
-        "EAC5D918EAFEA8F01894C04E866F3975B2B44DB85A1CBE28C2E006BACBABA425"
-    ),
-    "_internal/installer/libreoffice-execution-26.8.3.1-managed.json": (
-        "7BCD93559858433124C8508EC1C19BA2900AC435B54EB7BC793BF0D7F0E352CE"
-    ),
-    "_internal/installer/community-components-v1.json": (
-        "DEC752FB55790F6705CB6256A4C60C45398DF68A7535DCF1578197CB30800E22"
-    ),
+    **{
+        f"_internal/installer/{name}": digest for name, digest in BUILTIN_HASHES.items()
+    },
     "_internal/installer/component-assets/DENO-2.9.8-DEPENDENCIAS.txt": (
         "B5F6A1E4841B26A4E3A92A094E6E52F0BC40DFEE18D946343B81B8172B69450F"
     ),

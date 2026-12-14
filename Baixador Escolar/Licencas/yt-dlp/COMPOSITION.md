@@ -5,8 +5,8 @@
 Este registro descreve o executável oficial `win_exe` da release estável
 2026.08.19 que o EduDownloader redistribui sem modificação. O SHA-256 auditado
 é `66674953FE251B89F4D08C5F0E35E0728679BD67AB3D7D05C0562AF101DD3E7A`.
-O EduDownloader não compilou esse executável e permanece uma aplicação
-proprietária separada.
+O EduDownloader não compilou esse executável e permanece um aplicativo
+separado, com código próprio sob a licença MIT.
 
 O código-base do yt-dlp está sob The Unlicense. O upstream registra que os
 executáveis empacotados com PyInstaller incluem código GPLv3+ e, por isso, a

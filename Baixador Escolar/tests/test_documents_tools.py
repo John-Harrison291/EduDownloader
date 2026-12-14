@@ -337,6 +337,69 @@ class DocumentsToolsTests(unittest.TestCase):
         self.assertFalse(runner.calls)
         self.assertEqual(before, self.source.read_bytes())
 
+    def test_utf16_validation_before_office_preserves_valid_surrogate_pairs(self):
+        from word_preview import require_offline_document
+
+        for encoding, bom in (("utf-16-le", b"\xff\xfe"), ("utf-16-be", b"\xfe\xff")):
+            for prefix in (bom, b""):
+                with self.subTest(encoding=encoding, bom=bool(prefix)):
+                    for text in ("Aula \U0001f4d6", "\ud800x"):
+                        raw = prefix + f"<note>{text}</note>".encode(
+                            encoding, "surrogatepass"
+                        )
+                        _write_docx(self.source, extra_entries={"word/extra.xml": raw})
+                        if text.startswith("Aula"):
+                            require_offline_document(self.source, None)
+                        else:
+                            before = self.source.read_bytes()
+                            with self.assertRaises(UnicodeDecodeError):
+                                require_offline_document(self.source, None)
+                            result, runner = self._convert(preview=False)
+                            self.assertIn(
+                                "requires_local_content", result.diagnostic_code
+                            )
+                            self.assertFalse(runner.calls)
+                            self.assertEqual(self.source.read_bytes(), before)
+
+    def test_unknown_xml_encoding_never_reaches_office_or_leaves_a_copy(self):
+        _write_docx(
+            self.source,
+            extra_entries={
+                "word/extra.xml": b'<?xml version="1.0" encoding="encoding-desconhecido"?><metadata/>'
+            },
+        )
+        original = self.source.read_bytes()
+        for preview in (False, True):
+            with self.subTest(preview=preview):
+                result, runner = self._convert(preview=preview)
+                self.assertIn("requires_local_content", result.diagnostic_code)
+                self.assertFalse(runner.calls)
+                self.assertEqual(self.source.read_bytes(), original)
+
+    def test_office_refuses_unsupported_compression_before_reading(self):
+        from file_preview import PreviewStatus
+        from word_preview import preview_odt, require_offline_document
+
+        for method in (zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA):
+            with self.subTest(method=method):
+                document = self.base / "classe.docx"
+                with zipfile.ZipFile(document, "w", method) as archive:
+                    archive.writestr("[Content_Types].xml", b"<Types/>")
+                    archive.writestr("word/document.xml", b"<document/>")
+                    archive.writestr(
+                        "mimetype", b"application/vnd.oasis.opendocument.text"
+                    )
+                with mock.patch.object(
+                    zipfile.ZipFile, "open", side_effect=AssertionError
+                ):
+                    with self.assertRaises(ValueError):
+                        validate_docx_input(document)
+                    with self.assertRaises(ValueError):
+                        require_offline_document(document, None)
+                    self.assertEqual(
+                        preview_odt(document).status, PreviewStatus.INVALID
+                    )
+
     def test_plain_text_renamed_docx_is_rejected(self) -> None:
         path = self.base / "renamed.docx"
         path.write_text("not zip", encoding="utf-8")

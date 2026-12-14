@@ -18,7 +18,12 @@ import subprocess
 import tempfile
 from urllib.parse import urlsplit
 
+from constants import APP_NAME, APP_VERSION
 from file_publication import publish_new_file
+
+OWN_EXECUTABLES = frozenset(
+    {f"{APP_NAME}.exe", f"{APP_NAME}-{APP_VERSION}-Setup-Windows-x64.exe"}
+)
 
 
 class SigningError(RuntimeError):
@@ -286,19 +291,22 @@ def sign_copy(
     thumbprint,
     expected_publisher,
     timestamp_url,
+    expected_sha256=None,
     machine_store=False,
 ):
     """Sign and verify a new output; failed operations never publish a result."""
     source, destination = _regular_file(source), Path(destination)
     if (
-        source.suffix.casefold() not in (".exe", ".dll", ".pyd")
+        source.name not in OWN_EXECUTABLES
         or destination.suffix.casefold() != source.suffix.casefold()
         or not destination.is_absolute()
         or destination.exists()
         or destination.is_symlink()
         or destination.is_junction()
     ):
-        raise SigningError("A new PE output with matching extension is required")
+        raise SigningError(
+            "Only a new copy of an approved EduDownloader executable may be signed"
+        )
     if not destination.parent.is_dir() or any(
         p.is_symlink() or p.is_junction()
         for p in (destination.parent, *destination.parent.parents)
@@ -320,6 +328,10 @@ def sign_copy(
         or any(ord(c) < 33 for c in timestamp_url)
     ):
         raise SigningError("An explicit RFC 3161 timestamp URL is required")
+    if not isinstance(expected_sha256, str) or not re.fullmatch(
+        "[a-fA-F0-9]{64}", expected_sha256
+    ):
+        raise SigningError("An independently approved build SHA-256 is required")
     thumbprint, expected_publisher = (
         _thumbprint(thumbprint),
         _publisher(expected_publisher),
@@ -340,6 +352,19 @@ def sign_copy(
             shutil.copyfileobj(input_file, output, 1024 * 1024)
             output.flush()
             os.fsync(output.fileno())
+        with staged.open("rb") as stream:
+            if (
+                hashlib.file_digest(stream, "sha256").hexdigest()
+                != expected_sha256.lower()
+            ):
+                raise SigningError("The staged bytes differ from the approved build")
+        metadata = inspect_signature(staged)
+        if (
+            metadata.get("status") != "NotSigned"
+            or metadata.get("product") != APP_NAME
+            or metadata.get("product_version") not in (APP_VERSION, APP_VERSION + ".0")
+        ):
+            raise SigningError("Unexpected product, version or signature")
         arguments = [
             "sign",
             "/fd",
@@ -385,6 +410,7 @@ def main():
     parser.add_argument("--thumbprint")
     parser.add_argument("--publisher")
     parser.add_argument("--timestamp-url")
+    parser.add_argument("--expected-sha256")
     parser.add_argument("--machine-store", action="store_true")
     args = parser.parse_args()
     try:
@@ -404,6 +430,7 @@ def main():
                 thumbprint=args.thumbprint,
                 expected_publisher=args.publisher,
                 timestamp_url=args.timestamp_url,
+                expected_sha256=args.expected_sha256,
                 machine_store=args.machine_store,
             )
         print(json.dumps(result, ensure_ascii=True, indent=2))

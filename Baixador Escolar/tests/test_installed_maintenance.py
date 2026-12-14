@@ -68,6 +68,10 @@ class InstalledMaintenanceTests(unittest.TestCase):
             (yt / "metadata.json").write_text(json.dumps(metadata), encoding="utf-8")
             pointer = yt.parent / "active.json"
             pointer.write_text(json.dumps(metadata), encoding="utf-8")
+            logs = runtime / "Logs"
+            logs.mkdir()
+            for suffix in ("", ".1", ".2", ".outro"):
+                (logs / ("edudownloader.log" + suffix)).write_bytes(b"local")
             prefs = runtime / "settings.json"
             prefs.write_bytes(b'{"tema":"dark"}')
             appearance = runtime / "JanelaQt.ini"
@@ -83,6 +87,7 @@ class InstalledMaintenanceTests(unittest.TestCase):
             self.assertFalse(binary.exists())
             self.assertFalse(pointer.exists())
             self.assertTrue(prefs.is_file())
+            self.assertEqual(len(list(logs.iterdir())), 4)
             self.assertTrue(appearance.is_file())
             self.assertEqual(personal.read_bytes(), b"personal")
             self.assertEqual((other / "independente.exe").read_bytes(), b"independent")
@@ -90,5 +95,6 @@ class InstalledMaintenanceTests(unittest.TestCase):
                 install, runtime, documents, remove_preferences=True
             )
             self.assertFalse(prefs.exists())
+            self.assertEqual(list(logs.iterdir()), [logs / "edudownloader.log.outro"])
             self.assertFalse(appearance.exists())
             self.assertEqual(private_pdf.read_bytes(), b"result")

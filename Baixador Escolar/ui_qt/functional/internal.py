@@ -568,7 +568,11 @@ class InternalWorkspace(QObject):
             self._draw_items((item,))
             if offer:
                 self._offers[key] = offer
-                self.components.updates[key].setText(f"Aplicar versão {offer.version}")
+                update = self.components.updates[key]
+                update.setText(f"Aplicar versão {offer.version}")
+                update.setAccessibleName(
+                    f"Aplicar versão {offer.version} de {key.value}"
+                )
                 self.components.updates[key].show()
             self.components.message(f"{item.display_name} · {detail}")
 
@@ -582,7 +586,7 @@ class InternalWorkspace(QObject):
         if confirm(
             self.components,
             "Aplicar atualização?",
-            f"Aplicar a versão homologada {offer.version} de {key.value} no perfil desta candidata?",
+            f"Baixar e aplicar a versão homologada {offer.version} de {key.value} no seu perfil do EduDownloader?",
             "Aplicar atualização",
             "Manter versão",
         ):
@@ -678,7 +682,7 @@ class InternalWorkspace(QObject):
         if self.busy or not confirm(
             self.components,
             "Preparar LibreOffice?",
-            "Baixar o instalador oficial verificado do LibreOffice para esta candidata? "
+            "Baixar o instalador oficial verificado do LibreOffice para o EduDownloader? "
             "A abertura do instalador será solicitada após o download.",
             "Preparar instalador",
             "Voltar",

@@ -1,0 +1,25 @@
+name: Testes Windows
+on:
+  push:
+    branches: [codex/goal09-validacao]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.repository == 'John-Harrison291/EduDownloader' && github.event.repository.private == false
+    timeout-minutes: 90
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Baixador Escolar
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Preparar ambiente com os hashes do lock
+        run: ../tools/ci.ps1 -Stage prepare
+      - name: Testar serviços, Qt, composição e verificação
+        run: ../tools/ci.ps1 -Stage test

@@ -925,16 +925,14 @@ O bundle foi preservado localmente; nenhum asset público foi criado nesta etapa
 """
     _write(license_root / "FFMPEG_BTBN_NOTICE.txt", ffmpeg.encode("utf-8"))
 
-    source_information = """INFORMAÇÃO DE FONTE DE TERCEIROS — COMMUNITY 1.4.0
+    source_information = """INFORMAÇÃO DE FONTE DE TERCEIROS — EDUDOWNLOADER
 
-Os três bundles abaixo foram verificados e preservados fora do aplicativo.
-Na futura distribuição pública, cada asset de fonte deve acompanhar o pacote
-binário da mesma release. Procure pelo nome exato na página dessa release e
-confira seu SHA-256 antes de usar. Se algum asset não estiver acessível, a
-entrega pública não está completa. Nenhum asset público existe por esta nota.
-
-PACOTE BINÁRIO PREVISTO
-EduDownloader-1.4.0-Community.zip
+O código próprio é MIT. Os três pacotes de fontes abaixo correspondem
+aos executáveis de terceiros identificados por versão e SHA-256.
+Localize os arquivos separados pelos nomes exatos nos ativos oficiais em
+https://github.com/John-Harrison291/EduDownloader/releases/tag/v3.0.0
+Confira os hashes. A entrega deve preservar acesso às fontes correspondentes
+a cada versão efetivamente distribuída, inclusive em canais futuros.
 
 YT-DLP
 Versão: 2026.08.19, win_exe
@@ -979,10 +977,8 @@ Tamanho do bundle: 646861654 bytes
 SHA-256 do bundle: DD7DBBE3BACA3B164D73CC6C09C2200967C77E7FA25FCBAA88A1E67EAF58870E
 SHA-256 do inventário interno: 7BD8141C14BBF777F97C3B6E219BA438045B7F8988DCCE0306316634B9C99D1E
 
-O bundle de fonte correspondente está preservado e verificado localmente, fora
-do aplicativo. A futura publicação deve entregar esse asset junto ao binário,
-com o mesmo nome/hash e instrução de download na página da release. Esta nota
-não afirma que o asset já foi publicado nem fornece URL fictícia.
+Este aviso não afirma que o asset já foi publicado para outra versão.
+A composição Qt de homologação ainda não constitui uma nova release.
 """
     _write(
         license_root / "THIRD_PARTY_SOURCE_INFORMATION.txt",
@@ -991,8 +987,8 @@ não afirma que o asset já foi publicado nem fornece URL fictícia.
 
     index = """AVISOS E LICENÇAS DE COMPONENTES DE TERCEIROS
 
-Este arquivo é o índice humano do conjunto preparado para o próximo candidato
-Community. Ele não declara revisão jurídica concluída, produção pronta ou
+Este arquivo é o índice humano do conjunto preparado para o candidato do
+EduDownloader. Ele não declara revisão jurídica concluída, produção pronta ou
 publicação autorizada.
 
 Microsoft Visual C++ Runtime x64 (pré-requisito externo)
@@ -1034,8 +1030,8 @@ yt-dlp 2026.08.19
 
 FFmpeg/FFprobe BtbN n8.1.2-44-g7c533d0f86-20260825
   FFMPEG_BTBN_NOTICE.txt, FFMPEG_BTBN_LICENSE.txt e
-  THIRD_PARTY_SOURCE_INFORMATION.txt. A fonte completa está preservada
-  localmente; a publicação do asset está reservada à futura release.
+  THIRD_PARTY_SOURCE_INFORMATION.txt. Confira a fonte correspondente
+  na página da release e compare o SHA-256 antes do uso.
 
 Outros módulos runtime
   PACKAGING_LICENSES.txt e PYPDF_LICENSE.txt.

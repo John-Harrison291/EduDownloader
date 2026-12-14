@@ -17,12 +17,12 @@ from PIL import Image, ImageDraw
 from constants import APP_NAME, APP_VERSION
 from documents_component import ENGINE_VERSION
 from libreoffice_image import read_removal_catalog
-from ocr_component_delivery import approved_ocr_tree
-from validate_distribution import find_distribution_issues, sha256_file
-from validate_edition_distribution import (
-    archive_contents,
-    executable_version_issues,
-    module_issues,
+from edition_profiles import select_build_profile
+from validate_distribution import sha256_file
+from validate_edition_distribution import find_edition_issues, inventory
+from validate_frozen_candidate import (
+    inspect_external_binaries,
+    V1_4_RC2_EXTERNAL_BINARY_BASELINE,
 )
 from windows_prerequisites import MINIMUM_VC_VERSION
 from windows_signing import SigningError, inspect_signature
@@ -147,11 +147,15 @@ def _safe_path(path: Path) -> Path:
 
 def verify_payload(payload: Path) -> tuple[str, int]:
     identity = payload_identity(payload)
-    issues = find_distribution_issues(payload)
-    if not approved_ocr_tree(payload / "Componentes"):
-        issues.append("OCR empacotado difere do manifesto aprovado")
-    modules, _ = archive_contents(payload / "EduDownloader.exe")
-    issues += module_issues(set(modules))
+    issues = find_edition_issues(payload, select_build_profile("community"))
+    _, external_issues = inspect_external_binaries(
+        payload, V1_4_RC2_EXTERNAL_BINARY_BASELINE
+    )
+    issues.extend(external_issues)
+    # Gerado pelo build isolado. O chamador deve preservar a origem do recibo.
+    receipt = payload.parent.parent / "evidence" / "composition.json"
+    if _json(receipt).get("distribution") != inventory(payload):
+        issues.append("A composição difere do portátil validado")
     if issues:
         raise ValueError(
             f"Falha nos validadores do onedir do {APP_NAME}: {', '.join(issues)}"
@@ -208,8 +212,6 @@ def run(iscc: Path, payload: Path, output: Path) -> Path:
     if version != COMPILER_VERSION:
         raise ValueError(f"Use a versão Inno Setup {COMPILER_VERSION}")
     identity, size = verify_payload(payload)
-    if executable_version_issues(payload / "EduDownloader.exe"):
-        raise ValueError("Os metadados do executável divergem da versão do instalador")
     definitions = prerequisites()
     output.mkdir(parents=True)
     with tempfile.TemporaryDirectory(prefix="inno-entrada-", dir=output) as temporary:

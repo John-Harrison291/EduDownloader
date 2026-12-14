@@ -1,0 +1,102 @@
+# Local no runner Windows. Não inclui nem publica o portátil em ações de QA.
+param([Parameter(Mandatory)][ValidateSet('prepare','test','build')] [string]$Stage)
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+$ProgressPreference = 'SilentlyContinue'
+if (!$env:GITHUB_ACTIONS -or (git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Checkout divergente' }
+if ((git status --porcelain --untracked-files=no)) { throw 'Árvore alterada' }
+$env:PIP_DISABLE_PIP_VERSION_CHECK = '1'
+$env:PYTHONUTF8 = '1'
+$env:PYTHONDONTWRITEBYTECODE = '1'
+$env:QT_QPA_PLATFORM = 'offscreen'
+$base = Join-Path $env:RUNNER_TEMP 'edu'
+$inputs = Join-Path $base 'inputs'
+$wheels = Join-Path $inputs 'build-compliance-wheels/wheelhouse'
+$venv = Join-Path $base 'bootstrap'
+$py = Join-Path $venv 'Scripts/python.exe'
+$env:EDUDOWNLOADER_WHEELHOUSE = $wheels
+
+function Get-VerifiedFile([string]$Uri, [string]$File, [string]$Sha) {
+    Invoke-WebRequest -Uri $Uri -OutFile $File
+    if ((Get-FileHash -LiteralPath $File).Hash -ne $Sha) { throw 'Download não corresponde à fonte aprovada' }
+}
+
+if ($Stage -eq 'prepare') {
+    New-Item -ItemType Directory -Path $base | Out-Null
+    $archive = Join-Path $base 'v3.zip'
+    Get-VerifiedFile 'https://github.com/John-Harrison291/EduDownloader/releases/download/v3.0.0/EduDownloader-3.0.0-Community.zip' $archive 'f912e4d067d3e4c0beb0385b67c8ff03177eff44c377fa3dfce8e292085b6a81'
+    $runtime = Join-Path $base 'python.zip'
+    Get-VerifiedFile 'https://www.python.org/ftp/python/3.14.6/python-3.14.6-amd64.zip' $runtime '75afa83f93b284d19040e24bc440ab741c09582c0d5310504d607a4e08c3dbaf'
+    $psf = Join-Path $base 'psf'
+    [System.IO.Compression.ZipFile]::ExtractToDirectory($runtime, $psf)
+    foreach ($name in 'python.exe','python314.dll') {
+        $signature = Get-AuthenticodeSignature -LiteralPath (Join-Path $psf $name)
+        if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.GetNameInfo('SimpleName',$false) -ne 'Python Software Foundation') { throw 'Assinatura inválida do CPython' }
+    }
+    & (Join-Path $psf 'python.exe') -m venv $venv
+    $download = Join-Path $base 'wheels'
+    & $py -m pip --isolated download --no-cache-dir --no-deps --only-binary=:all: --index-url https://pypi.org/simple --require-hashes -r requirements-build-hashes.lock -d $download
+    & $py -m pip --isolated install --no-index --no-cache-dir --require-hashes --find-links $download -r requirements-build-hashes.lock
+    & $py -m pip check
+    & $py validate_build_environment.py --lock requirements-build.lock
+    & $py validate_python_wheels.py --wheelhouse $download
+    & $py prepare_release_inputs.py $archive $inputs
+    New-Item -ItemType Directory -Path (Split-Path $wheels) | Out-Null
+    Copy-Item -LiteralPath $download -Destination $wheels -Recurse
+    & $py validate_frozen_candidate.py validate-externals --root $inputs
+    foreach ($name in 'yt-dlp.exe','ffmpeg.exe','ffprobe.exe','deno.exe') {
+        if (Test-Path $name) { throw 'Executável inesperado no checkout' }
+        Copy-Item -LiteralPath (Join-Path $inputs $name) -Destination $name
+    }
+    & $py validate_frozen_candidate.py validate-externals --root .
+    $media = New-Item -ItemType Directory -Path '../.qt-lab/goal05-componentes'
+    Set-Content -LiteralPath (Join-Path $media.FullName '.gitignore') -Value '*'
+    Copy-Item -LiteralPath 'ffmpeg.exe','ffprobe.exe' -Destination $media.FullName
+    exit 0
+}
+
+$env:PATH = "$inputs;$env:PATH"
+if ($Stage -eq 'test') {
+    & $py -m ruff check . ../tools
+    & $py -m ruff format --check . ../tools
+    & $py -m unittest discover -s ../tools -v
+    & $py ../tools/trust_inventory.py "$base/sbom"
+    git diff --no-index --ignore-space-at-eol ../evidence/goal09/sources.cdx.json "$base/sbom/sources.cdx.json"
+    & $py run_test_suite.py
+    $env:QT_QPA_PLATFORM = 'windows'
+    Get-ChildItem tests/test_qt*.py | Sort-Object Name | ForEach-Object {
+        & $py -m unittest "tests.$($_.BaseName)" -v
+    }
+    exit 0
+}
+
+$compiler = Join-Path $base 'is.exe'
+Get-VerifiedFile 'https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe' $compiler '8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0'
+$sig = Get-AuthenticodeSignature -LiteralPath $compiler
+if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.GetNameInfo('SimpleName',$false) -ne 'Pyrsys B.V.') { throw 'Assinatura do fornecedor inválida' }
+$target = Join-Path $base 'inno'
+$process = Start-Process -FilePath $compiler -ArgumentList '/PORTABLE=1','/CURRENTUSER','/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',('/DIR="'+$target+'"') -Wait -WindowStyle Hidden -PassThru
+if ($process.ExitCode) { throw 'Inno Setup indisponível' }
+$iscc = Join-Path $target 'ISCC.exe'
+if ((Get-FileHash $iscc).Hash -ne 'E0F9F1DC32032650C6629F6DEE41EB6D20BA140E4E3C07C25D8A24F9BA781644') { throw 'Compilador divergente' }
+$commit = git rev-parse HEAD
+if ($commit -ne $env:GITHUB_SHA) { throw 'SHA inesperado' }
+& $py build_editions.py community --expected-version 3.0.0 --inputs $inputs --output-root "$base/build"
+$roots = @(Get-ChildItem "$base/build" -Directory)
+if ($roots.Count -ne 1) { throw 'Build ambíguo' }
+$run = $roots[0].FullName
+$portable = Join-Path $run 'dist/EduDownloader-3.0.0-Portable-Windows-x64'
+& $py build_community_installer.py --iscc $iscc --portable $portable --output "$base/setup"
+$report = Join-Path $base 'report'
+& $py ../tools/trust_inventory.py $report --portable $portable --installer "$base/setup/EduDownloader-3.0.0-Setup-Windows-x64.exe"
+@{sha=$commit; run=$env:GITHUB_RUN_ID; attempt=$env:GITHUB_RUN_ATTEMPT; workflow=$env:GITHUB_WORKFLOW_REF; image=$env:ImageVersion} | ConvertTo-Json | Set-Content "$report/origin.json"
+Copy-Item -LiteralPath "$base/setup/instalador-qa.json","$run/evidence/full-suite.log","$run/evidence/composition.json" -Destination $report
+if (git status --porcelain) { throw 'Arquivos inesperados no checkout' }
+$exe = Join-Path $portable 'EduDownloader.exe'
+$sha = (Get-FileHash $exe).Hash
+"exe=$exe" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+"hash=$sha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+Write-Output "SHA Git $env:GITHUB_SHA | EduDownloader.exe $sha"
+Get-ChildItem $report -File | Get-FileHash | ForEach-Object { Write-Output "$($_.Hash)  $(Split-Path $_.Path -Leaf)" }
+Get-Content "$report/instalador-qa.json"
+Get-Content "$report/full-suite.log" -Tail 1

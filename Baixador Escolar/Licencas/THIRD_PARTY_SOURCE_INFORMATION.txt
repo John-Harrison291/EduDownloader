@@ -1,15 +1,11 @@
-INFORMAÇÃO DE FONTE DE TERCEIROS — EDUDOWNLOADER 2.0.0
+INFORMAÇÃO DE FONTE DE TERCEIROS — EDUDOWNLOADER
 
-Os três bundles abaixo correspondem aos componentes distribuídos na versão
-2.0.0 e devem acompanhar o pacote binário, como arquivos separados.
-Na Community, procure os nomes exatos nos assets da mesma Release.
-Na Commercial, os mesmos materiais devem acompanhar a entrega privada.
-Confira os SHA-256 antes de usar. Se algum bundle não estiver acessível,
-a entrega de fontes está incompleta. Esta nota não autoriza publicação.
-
-PACOTES BINÁRIOS CORRESPONDENTES
-EduDownloader-2.0.0-Community.zip
-EduDownloader-2.0.0-Commercial.zip
+O código próprio é MIT. Os três pacotes de fontes abaixo correspondem
+aos executáveis de terceiros identificados por versão e SHA-256.
+Localize os arquivos separados pelos nomes exatos nos ativos oficiais em
+https://github.com/John-Harrison291/EduDownloader/releases/tag/v3.0.0
+Confira os hashes. A entrega deve preservar acesso às fontes correspondentes
+a cada versão efetivamente distribuída, inclusive em canais futuros.
 
 YT-DLP
 Versão: 2026.08.19, win_exe
@@ -54,7 +50,5 @@ Tamanho do bundle: 646861654 bytes
 SHA-256 do bundle: DD7DBBE3BACA3B164D73CC6C09C2200967C77E7FA25FCBAA88A1E67EAF58870E
 SHA-256 do inventário interno: 7BD8141C14BBF777F97C3B6E219BA438045B7F8988DCCE0306316634B9C99D1E
 
-O bundle de fonte correspondente está preservado e verificado localmente, fora
-do aplicativo. Deve acompanhar o binário com o mesmo nome/hash indicado acima,
-como asset da Release Community ou material da entrega privada Commercial.
-Esta nota não afirma que o asset já foi publicado nem fornece URL fictícia.
+Este aviso não afirma que o asset já foi publicado para outra versão.
+A composição Qt de homologação ainda não constitui uma nova release.

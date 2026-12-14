@@ -60,7 +60,7 @@ class DownloadsPage(LinkPage):
             heading(
                 appearance,
                 "Adicionar novo download",
-                "Escolha o formato e onde deseja salvar o material.",
+                "A fila começa automaticamente. Baixe apenas materiais autorizados.",
                 "downloads",
             )
         )

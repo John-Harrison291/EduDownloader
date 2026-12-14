@@ -68,7 +68,8 @@ ptbr.CheckComponents=Verificando os componentes disponíveis.
 ptbr.CoreFiles=Instalando os arquivos e as ferramentas do EduDownloader.
 ptbr.OfficeFiles=Copiando os componentes do LibreOffice.
 ptbr.CheckInstalled=Verificando os componentes instalados.
-ptbr.CheckUpdates=Consultando versões homologadas dos componentes.
+ptbr.CheckUpdates=Consultando, baixando e aplicando atualizações homologadas dos componentes.
+ptbr.UpdateOptIn=Consultar, baixar e aplicar atualizações homologadas pela internet após instalar
 ptbr.Finalizing=Finalizando a instalação.
 ptbr.Finished=Instalação concluída.
 ptbr.ProgressSteps=Etapas concluídas: %1 de %2.
@@ -106,6 +107,7 @@ Name: "core"; Description: "{cm:InstallCore}"; Types: complete core custom; Flag
 Name: "libreoffice"; Description: "{cm:InstallOffice}"; Types: complete
 
 [Tasks]
+Name: "componentupdates"; Description: "{cm:UpdateOptIn}"; Flags: unchecked checkedonce
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
@@ -862,9 +864,9 @@ var
   ApplicationPath: String;
   Code: Integer;
 begin
-  if OfflineInstall then
+  if OfflineInstall or not WizardIsTaskSelected('componentupdates') then
   begin
-    Log('Consulta online desativada pela opção /OFFLINE.');
+    Log('Atualizações online não solicitadas ou modo /OFFLINE.');
     Exit;
   end;
   ApplicationPath := ExpandConstant('{app}\{#VariantDir}\EduDownloader.exe');

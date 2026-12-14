@@ -69,6 +69,22 @@ class _Transport:
         return hashlib.sha256(self.payload).hexdigest()
 
 
+class BuiltinTrustTests(unittest.TestCase):
+    def test_rejects_modified_authorities_before_parsing(self):
+        from component_transactions import BUILTIN_HASHES, verified_builtin
+
+        with tempfile.TemporaryDirectory() as temporary:
+            for name in BUILTIN_HASHES:
+                source = Path(__file__).resolve().parents[1] / "installer" / name
+                raw = verified_builtin(source, source.stat().st_size)
+                copy = Path(temporary) / name
+                copy.write_bytes(raw + b" ")
+                with self.assertRaises(ValueError):
+                    verified_builtin(copy, len(raw) + 1)
+                with self.assertRaises(ValueError):
+                    verified_builtin(source, len(raw) - 1)
+
+
 class ManagedUpdatesTests(unittest.TestCase):
     def test_updates_lock_and_activate_and_cleanup_only_owned_files(self):
         with tempfile.TemporaryDirectory() as temporary:

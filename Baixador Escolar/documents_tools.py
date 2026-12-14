@@ -395,10 +395,10 @@ class DocumentsConversionService:
             terminal = _error_result(
                 component.engine_version, "documents_conversion_internal_error"
             )
-
-        cleanup_ok = True
-        if operation_root is not None:
-            cleanup_ok = _remove_operation_root(operation_root)
+        finally:
+            cleanup_ok = operation_root is None or _remove_operation_root(
+                operation_root
+            )
         if not cleanup_ok:
             _remove_file(pending_output)
             return _error_result(
@@ -753,7 +753,12 @@ def _validate_zip_document(
             names: set[str] = set()
             expanded = 0
             for entry in entries:
-                if not _safe_zip_entry(entry.filename) or entry.flag_bits & 0x1:
+                if (
+                    not _safe_zip_entry(entry.filename)
+                    or entry.flag_bits & 0x1
+                    or entry.compress_type
+                    not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+                ):
                     raise _InvalidDocument
                 unix_type = (entry.external_attr >> 16) & 0o170000
                 if unix_type == stat.S_IFLNK:
