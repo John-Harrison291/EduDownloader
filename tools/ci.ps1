@@ -1,10 +1,31 @@
 # Local no runner Windows. Não inclui nem publica o portátil em ações de QA.
-param([Parameter(Mandatory)][ValidateSet('prepare','test','build')] [string]$Stage)
+param([Parameter(Mandatory)][ValidateSet('prepare','test','build','sdk')] [string]$Stage)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $ProgressPreference = 'SilentlyContinue'
 if (!$env:GITHUB_ACTIONS -or (git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Checkout divergente' }
 if ((git status --porcelain --untracked-files=no)) { throw 'Árvore alterada' }
+# O diretório compartilhado do SDK inclui outras ferramentas e bibliotecas.
+# Validar o original sem executá-lo e preparar uma pasta só para o verificador.
+if ($Stage -in 'sdk','build') {
+    $source = "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.0.26100.0\x64\signtool.exe"
+    $hashSdk = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
+    $ms = Get-AuthenticodeSignature -LiteralPath $source
+    if ($ms.Status -ne 'Valid' -or $ms.SignerCertificate.GetNameInfo('SimpleName',$false) -ne 'Microsoft Corporation') {
+        throw 'Assinatura do SignTool inválida'
+    }
+    $dir = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP ('sdk-' + [guid]::NewGuid().ToString('N')))
+    $signTool = Join-Path $dir.FullName 'signtool.exe'
+    Copy-Item -LiteralPath $source -Destination $signTool
+    if ((Get-FileHash -LiteralPath $signTool).Hash -ne $hashSdk -or
+        @(Get-ChildItem -LiteralPath $dir.FullName -Force).Count -ne 1) { throw 'Pasta do verificador divergente' }
+    # windows_signing valida de novo o publicador, a descrição e as DLLs antes de usar a cópia.
+    if ($Stage -eq 'sdk') {
+        Write-Output $signTool
+        return
+    }
+    Write-Output "$hashSdk  signtool.exe"
+}
 $env:PIP_DISABLE_PIP_VERSION_CHECK = '1'
 $env:PYTHONUTF8 = '1'
 $env:PYTHONDONTWRITEBYTECODE = '1'
@@ -85,7 +106,6 @@ $sig = Get-AuthenticodeSignature -LiteralPath $compiler
 if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.GetNameInfo('SimpleName',$false) -ne 'Pyrsys B.V.') { throw 'Assinatura do fornecedor inválida' }
 # Exercitar apenas a verificação do SDK com a assinatura existente do fornecedor.
 # O arquivo do Inno está vinculado ao SHA acima. Nenhuma chave é aberta.
-$signTool = "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.0.26100.0\x64\signtool.exe"
 @'
 from pathlib import Path
 import sys

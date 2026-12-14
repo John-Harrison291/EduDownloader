@@ -79,6 +79,12 @@ class ShellTests(unittest.TestCase):
         self.w.deleteLater()
         QCoreApplication.sendPostedEvents(self.w, QEvent.Type.DeferredDelete)
 
+    def assert_page_title(self, title):
+        w = self.w
+        if w._mode == "rail" and w.side.logo.isNull():
+            title = f"EduDownloader · {title}"
+        self.assertEqual(w.header.text(), title)
+
     def test_routes_and_keyboard_keep_instances_and_history(self):
         w = self.w
         self.assertIs(create_application([]), self.app)
@@ -100,7 +106,7 @@ class ShellTests(unittest.TestCase):
             self.assertTrue(w.navigate(key))
             self.assertIs(w.stack.currentWidget(), registered[key][0])
             self.assertTrue(w.buttons[key].isChecked())
-            self.assertEqual(w.header.text(), DESTINATIONS[key])
+            self.assert_page_title(DESTINATIONS[key])
         self.assertEqual(registered, w.navigator.pages)
         self.assertEqual(len(w.navigator._history), 64)
         for _ in range(5):
@@ -131,7 +137,7 @@ class ShellTests(unittest.TestCase):
         w.library.view.setFocus()
         w.navigate("tools.fixture")
         self.assertTrue(w.buttons["tools"].isChecked())
-        self.assertEqual(w.header.text(), "Ferramenta de ensaio")
+        self.assert_page_title("Ferramenta de ensaio")
         w.theme_button.click()
         QTest.keyClick(w, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
         self.assertIs(self.app.focusWidget(), w.library.view)

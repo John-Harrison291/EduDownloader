@@ -48,7 +48,7 @@ jobs:
           if ($files.Count -ne 1 -or $files[0].Name -cne 'EduDownloader.exe' -or $files[0].PSIsContainer) { throw 'Arquivo inesperado' }
           $exe = $files[0].FullName
           if ((Get-FileHash $exe).Hash -ne $env:EXPECTED_SHA) { throw 'Digest divergente' }
-          $tool = "${env:ProgramFiles(x86)}/Windows Kits/10/bin/10.0.26100.0/x64/signtool.exe"
+          $tool = ../tools/ci.ps1 -Stage sdk
           python -c "import os,sys,windows_signing as w; from pathlib import Path; w._publisher(os.environ['PUBLISHER']); w._thumbprint(os.environ['THUMBPRINT']); w.validate_signtool(Path(sys.argv[1])); s=w.inspect_signature(Path(sys.argv[2])); sys.exit(0 if (s['status'],s['product'],s['product_version'])==('NotSigned','EduDownloader','3.0.0') else 1)" $tool $exe
       - name: Solicitar aprovação na SignPath
         uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
@@ -69,7 +69,7 @@ jobs:
           PUBLISHER: ${{ vars.EDU_PUBLISHER_DN }}
           THUMBPRINT: ${{ vars.EDU_PUBLISHER_THUMBPRINT }}
         run: |
-          $tool = "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.0.26100.0\x64\signtool.exe"
+          $tool = ../tools/ci.ps1 -Stage sdk
           $signed = "$env:RUNNER_TEMP/signed/EduDownloader.exe"
           $inputExe = "$env:RUNNER_TEMP/unsigned/EduDownloader.exe"
           python ../tools/check_signed.py --unsigned $inputExe --signed $signed --expected-hash $env:EXPECTED_SHA --signtool $tool --publisher $env:PUBLISHER --thumbprint $env:THUMBPRINT
