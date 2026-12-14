@@ -83,6 +83,21 @@ $compiler = Join-Path $base 'is.exe'
 Get-VerifiedFile 'https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe' $compiler '8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0'
 $sig = Get-AuthenticodeSignature -LiteralPath $compiler
 if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.GetNameInfo('SimpleName',$false) -ne 'Pyrsys B.V.') { throw 'Assinatura do fornecedor inválida' }
+# Exercitar apenas a verificação do SDK com a assinatura existente do fornecedor.
+# O arquivo do Inno está vinculado ao SHA acima. Nenhuma chave é aberta.
+$signTool = "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.0.26100.0\x64\signtool.exe"
+@'
+from pathlib import Path
+import sys
+import windows_signing as w
+w.verify_signature(
+    Path(sys.argv[1]),
+    expected_publisher="CN=Pyrsys B.V., O=Pyrsys B.V., S=Noord-Holland, C=NL",
+    expected_thumbprint="E0AB19C8D38CBF9C44709925122A7A02F8C70CB7",
+    signtool=Path(sys.argv[2]),
+)
+print("SignTool verify /pa /all /tw OK - Inno Setup 7.1.1 (Pyrsys B.V.)")
+'@ | & $py -B - $compiler $signTool
 $target = Join-Path $base 'inno'
 $process = Start-Process -FilePath $compiler -ArgumentList '/PORTABLE=1','/CURRENTUSER','/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',('/DIR="'+$target+'"') -Wait -WindowStyle Hidden -PassThru
 if ($process.ExitCode) { throw 'Inno Setup indisponível' }
