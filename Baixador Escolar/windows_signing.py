@@ -283,6 +283,25 @@ def verify_signature(
     return data
 
 
+def validate_product(name, info):
+    product = info.get("product")
+    version = info.get("product_version")
+    if isinstance(product, str) and isinstance(version, str):
+        # O recurso VERSIONINFO do Inno reserva campos com espaços finais.
+        if name == f"{APP_NAME}-{APP_VERSION}-Setup-Windows-x64.exe":
+            if (
+                product.rstrip(" ") == APP_NAME
+                and version.rstrip(" ") == APP_VERSION + ".0"
+            ):
+                return
+        elif name == f"{APP_NAME}.exe" and (product, version) == (
+            APP_NAME,
+            APP_VERSION,
+        ):
+            return
+    raise SigningError("Product metadata mismatch")
+
+
 def sign_copy(
     source,
     destination,
@@ -359,12 +378,9 @@ def sign_copy(
             ):
                 raise SigningError("The staged bytes differ from the approved build")
         metadata = inspect_signature(staged)
-        if (
-            metadata.get("status") != "NotSigned"
-            or metadata.get("product") != APP_NAME
-            or metadata.get("product_version") not in (APP_VERSION, APP_VERSION + ".0")
-        ):
-            raise SigningError("Unexpected product, version or signature")
+        if metadata.get("status") != "NotSigned":
+            raise SigningError("Unexpected signature")
+        validate_product(source.name, metadata)
         arguments = [
             "sign",
             "/fd",

@@ -1,4 +1,5 @@
 import hashlib
+import os
 from pathlib import Path
 import struct
 import tempfile
@@ -85,7 +86,42 @@ class BuiltinTrustTests(unittest.TestCase):
                     verified_builtin(source, len(raw) - 1)
 
 
+class ManagedPrivilegeTests(unittest.TestCase):
+    def test_elevated_update_is_refused_before_transport(self):
+        if os.name != "nt":
+            return
+        import ctypes
+        from component_updates import _managed_allowed
+
+        self.assertEqual(
+            _managed_allowed(), not bool(ctypes.windll.shell32.IsUserAnAdmin())
+        )
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.object(ctypes.windll.shell32, "IsUserAnAdmin", return_value=1),
+        ):
+            backend = _Transport(b"fixture")
+            service = ComponentUpdateService(Path(temporary), transport=backend)
+            approved = parse_catalogue(
+                catalogue(assets=[_manifest(b"fixture", _exe())])
+            )
+            self.assertEqual(
+                service.update(approved.available("deno"), cancel=threading.Event()),
+                (UpdateStatus.FAILED, "managed_root_unavailable"),
+            )
+            self.assertEqual(backend.attempts, 0)
+
+
 class ManagedUpdatesTests(unittest.TestCase):
+    def setUp(self):
+        if os.name == "nt":
+            import ctypes
+
+            # Simula apenas a consulta de privilégio do usuário comum na fixture.
+            self.enterContext(
+                patch.object(ctypes.windll.shell32, "IsUserAnAdmin", return_value=0)
+            )
+
     def test_updates_lock_and_activate_and_cleanup_only_owned_files(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

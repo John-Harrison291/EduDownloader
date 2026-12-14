@@ -716,6 +716,8 @@ class WindowsJobObjectTests(unittest.TestCase):
         self.base = Path(self.temporary.name)
 
     def tearDown(self) -> None:
+        # Mesma limpeza limitada do produto para o desbloqueio assíncrono dos logs.
+        self.assertTrue(documents_tools._remove_operation_root(self.base))
         self.temporary.cleanup()
 
     def _start(self, command: list[str], stem: str) -> _WindowsJobProcess:
@@ -785,7 +787,10 @@ class WindowsJobObjectTests(unittest.TestCase):
 
 def _process_handle_running(handle: int) -> bool:
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    documents_tools._configure_kernel32(kernel32)
     result = kernel32.WaitForSingleObject(handle, 0)
+    if result not in (documents_tools.WAIT_OBJECT_0, documents_tools.WAIT_TIMEOUT):
+        raise ctypes.WinError(ctypes.get_last_error())
     return result == documents_tools.WAIT_TIMEOUT
 
 
@@ -793,9 +798,12 @@ def _pid_running(pid: int) -> bool:
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel32.OpenProcess.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32]
     kernel32.OpenProcess.restype = ctypes.c_void_p
-    handle = kernel32.OpenProcess(0x1000, False, pid)
+    documents_tools._configure_kernel32(kernel32)
+    handle = kernel32.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
     if not handle:
-        return False
+        if ctypes.get_last_error() == 87:  # ERROR_INVALID_PARAMETER, PID inexistente
+            return False
+        raise ctypes.WinError(ctypes.get_last_error())
     try:
         return _process_handle_running(handle)
     finally:

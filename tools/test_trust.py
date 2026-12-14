@@ -66,7 +66,7 @@ class TrustTests(unittest.TestCase):
         cert = "A" * 40
         source = {
             "product": "EduDownloader",
-            "product_version": check.APP_VERSION,
+            "product_version": check.signing.APP_VERSION,
             "status": "NotSigned",
         }
         cms = {
@@ -116,20 +116,20 @@ class TrustTests(unittest.TestCase):
                     check.verify(*args)
 
     def test_inno_padding_is_accepted_only_on_exact_setup_metadata(self):
-        name = f"EduDownloader-{check.APP_VERSION}-Setup-Windows-x64.exe"
+        name = f"EduDownloader-{check.signing.APP_VERSION}-Setup-Windows-x64.exe"
         info = {
             "product": "EduDownloader  ",
-            "product_version": check.APP_VERSION + ".0   ",
+            "product_version": check.signing.APP_VERSION + ".0   ",
         }
-        check.validate_product(name, info)
+        check.signing.validate_product(name, info)
         for other, change in (
             ("EduDownloader.exe", {}),
             (name, {"product": "EduDownloader X"}),
-            (name, {"product_version": check.APP_VERSION + ".0\t"}),
+            (name, {"product_version": check.signing.APP_VERSION + ".0\t"}),
             (name, {"product_version": "0.0.0.0"}),
         ):
             with self.assertRaises(check.signing.SigningError):
-                check.validate_product(other, {**info, **change})
+                check.signing.validate_product(other, {**info, **change})
 
     def test_wrong_release_zip_never_creates_a_destination(self):
         dest = self.source.parent / "inputs"
