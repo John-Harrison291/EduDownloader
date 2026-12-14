@@ -24,14 +24,14 @@ IMAGE = (".jpg", ".jpeg", ".png")
 TOOLS = {
     "pdf_word": Tool(
         "PDF para Word",
-        "Transforme PDFs em documentos editáveis.",
+        "Converta um PDF em arquivo do Word.",
         "document",
         "Selecionar PDF",
         PDF,
         ".docx",
         "Converter para Word",
         "Antes de converter",
-        "O texto digital é extraído diretamente. Páginas digitalizadas podem precisar do OCR local. Revise o texto e a diagramação no Word.",
+        "O texto é extraído ou reconhecido neste computador. Algumas partes podem ficar como imagem para preservar os detalhes. Revise o resultado no Word.",
     ),
     "merge": Tool(
         "Juntar PDFs",

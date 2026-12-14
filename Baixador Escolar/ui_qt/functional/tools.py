@@ -42,6 +42,7 @@ class Operation:
     cancel: Event = field(default_factory=Event)
     plan: object = None
     progress: object = None
+    announced_phase: str = ""
     lock: Lock = field(default_factory=Lock)
 
     def update_progress(self, value):
@@ -413,13 +414,25 @@ class ToolsWorkspace:
             done, total = item.completed_items, item.total_items
         else:
             done, total = item.completed_pages, item.total_pages
-        if total:
+        phase = getattr(item, "phase", None)
+        if page.route == "pdf_word" and phase and done == total:
+            page.progress.setRange(0, 0)
+            page.progress.setVisible(page.workspace.motion)
+        elif page.route == "pdf_word" and total:
+            page.progress.setRange(0, total)
+            page.progress.setValue(done)
+            page.progress.show()
+        elif total:
             page.progress.show()
             page.progress.setRange(0, 100)
             page.progress.setValue(min(100, round(done * 100 / total)))
-        phase = getattr(item, "phase", None)
         if phase and not op.cancel.is_set():
-            page.status.set_message("primaria", phase)
+            if page.route == "pdf_word":
+                if op.announced_phase != phase:
+                    page.notify("primaria", phase)
+                    op.announced_phase = phase
+            else:
+                page.status.set_message("primaria", phase)
 
     def begin_close(self):
         if self.closing:

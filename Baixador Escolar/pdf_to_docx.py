@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, nullcontext
 from dataclasses import dataclass, replace
 import ctypes
 from enum import StrEnum
@@ -18,6 +18,7 @@ import pypdfium2.raw as raw
 import docx_writer as writer
 import pdf_word_layout as layout
 import pdf_word_ocr as ocr_layout
+from pdf_word_regions import hide_paint
 from pdf_ocr_runtime import OcrRuntime, OcrFailure, OcrUnavailable
 from component_transactions import ComponentBusyError
 from component_runtime import component_use
@@ -29,7 +30,7 @@ from local_files import (
     validate_local_output_path,
     validate_local_regular_file,
 )
-from pdf_tools import PdfOperationCancelled, PdfOperationProgress, PdfToolsError
+from pdf_tools import PdfOperationCancelled, PdfToolsError
 from pdfium_access import PDFIUM_LOCK, page_objects
 
 MAX_INPUT_BYTES = 128 * 1024 * 1024
@@ -106,6 +107,9 @@ class PageAnalysis:
     ocr_seconds: float = 0
     child_peak_bytes: int = 0
     engine: str = "digital"
+    figures: int = 0
+    table_cells: int = 0
+    graphic_characters: int = 0
 
 
 @dataclass
@@ -124,6 +128,11 @@ class _Block:
     font: str = "Arial"
     color: str = "000000"
     object_id: int | None = None
+    font_id: int | None = None
+    matrix: tuple = ()
+    visible: bool = True
+    decorative: bool = False
+    native_size: tuple[int, int] | None = None
 
 
 def _cancel(event):
@@ -184,6 +193,40 @@ def _reading_lines(blocks):
     )
 
 
+def _native_art_size(page, entry, metadata, image):
+    """Require one untransformed, fully in-bounds image with opaque RGB.
+
+    An external soft mask can be absent from the bitmap metadata. The page
+    compositor remains authoritative even when all these checks pass.
+    """
+    obj = entry.object
+    x, y, right, top = entry.bounds
+    a, b, c, d, tx, ty = entry.matrix.get()
+    width, height = page.get_size()
+    active = ctypes.c_int()
+    if (
+        page.get_rotation()
+        or not (0 <= x < right <= width and 0 <= y < top <= height)
+        or not all(math.isfinite(value) for value in entry.matrix.get())
+        or b
+        or c
+        or a <= 0
+        or d <= 0
+        or not math.isclose(a / d, metadata.width / metadata.height, rel_tol=0.001)
+        or max(abs(tx - x), abs(ty - y), abs(a + tx - right), abs(d + ty - top)) > 0.001
+        or not raw.FPDFPageObj_GetIsActive(obj, active)
+        or not active.value
+        or raw.FPDFPage_GetAnnotCount(page) != 0
+        or raw.FPDFPageObj_CountMarks(obj) != 0
+        or raw.FPDFPage_HasTransparency(page)
+        or raw.FPDFPageObj_HasTransparency(obj)
+        or raw.FPDFClipPath_CountPaths(raw.FPDFPageObj_GetClipPath(obj)) != -1
+        or image.getextrema()[3] != (255, 255)
+    ):
+        return None
+    return metadata.width, metadata.height
+
+
 def _page_blocks(page, budget, event):
     blocks = []
     with (
@@ -236,6 +279,14 @@ def _page_blocks(page, budget, event):
                             font=layout.font_family(name),
                             color=_text_color(obj),
                             object_id=ctypes.cast(obj.raw, ctypes.c_void_p).value,
+                            font_id=ctypes.cast(
+                                raw.FPDFTextObj_GetFont(obj), ctypes.c_void_p
+                            ).value
+                            if not name and len(text.strip()) == 1
+                            else None,
+                            matrix=matrix.get(),
+                            visible=raw.FPDFTextObj_GetTextRenderMode(obj)
+                            not in (3, 7),
                         )
                     )
             elif isinstance(obj, pdfium.PdfImage):
@@ -247,8 +298,19 @@ def _page_blocks(page, budget, event):
                 # Normalize only the embedded image, never a textual page.
                 with closing(obj.get_bitmap()) as bitmap:
                     with bitmap.to_pil() as image, image.convert("RGBA") as rgb:
+                        _cancel(event)
+                        decorative = ocr_layout.decorative_image(rgb)
                         stream = BytesIO()
-                        rgb.save(stream, format="PNG")
+                        native_size = None
+                        if (
+                            decorative
+                            and len(objects) == 1
+                            and (bounds[2] - bounds[0]) * (bounds[3] - bounds[1])
+                            >= math.prod(page.get_size()) * 0.55
+                        ):
+                            native_size = _native_art_size(page, entry, metadata, rgb)
+                        else:
+                            rgb.save(stream, format="PNG")
                 if bounds[2] > bounds[0] and bounds[3] > bounds[1]:
                     blocks.append(
                         _Block(
@@ -256,6 +318,9 @@ def _page_blocks(page, budget, event):
                             *bounds,
                             image=stream.getvalue(),
                             image_ratio=metadata.height / metadata.width,
+                            matrix=entry.matrix.get(),
+                            decorative=decorative,
+                            native_size=native_size,
                         )
                     )
     return blocks
@@ -268,33 +333,96 @@ def _text_color(obj):
     return "000000"
 
 
-def _make_page(page, dimensions, blocks, budget, event):
-    width, height = dimensions
-    content = []
-    has_text = any(b.text.strip() for b in blocks)
-    if has_text:
-        converted = layout.make_page(
-            page, dimensions, blocks, budget, lambda: _cancel(event), _limit
+def _scan_size(size, dimensions, blocks):
+    """Undo severe stretching of a lone full-page scan for recognition only."""
+    if len(blocks) != 1:
+        return size
+    block = blocks[0]
+    if (
+        not block.image
+        or not block.matrix
+        or abs(block.matrix[1]) > 0.01
+        or abs(block.matrix[2]) > 0.01
+        or max(
+            abs(block.left),
+            abs(block.bottom),
+            abs(block.right - dimensions[0]),
+            abs(block.top - dimensions[1]),
         )
-        _limit(budget[2] <= MAX_TEXT_RUNS)
-        return converted, True
-    if not has_text:
-        pixels = math.ceil(width) * math.ceil(height)
-        budget[1] += pixels * 4
-        _limit(pixels <= MAX_IMAGE_PIXELS and budget[1] <= MAX_DECODED_IMAGE_BYTES)
+        > 1
+    ):
+        return size
+    width, height = size
+    ratio = block.image_ratio
+    stretch = height / (width * ratio)
+    if 1.5 < stretch <= 4:
+        return width, round(width * ratio)
+    if 0.25 <= stretch < 1 / 1.5:
+        return round(height / ratio), height
+    return size
+
+
+def _artwork(page, dimensions, blocks, budget, event):
+    """Protect a dominant colour illustration before orientation or OCR."""
+    if len(blocks) != 1 or not blocks[0].decorative:
+        return None
+    b = blocks[0]
+    width, height = dimensions
+    if (b.right - b.left) * (b.top - b.bottom) < width * height * 0.55:
+        return None
+    _cancel(event)
+    if b.native_size:
+        # Map the *visible* image through the page compositor onto its original
+        # pixel grid. Never export a raw stream, metadata or masked pixels.
+        # A subpixel inset prevents float rounding into an extra device pixel.
+        cols, rows = b.native_size
+        budget[1] += cols * rows * 4
+        _limit(budget[1] <= MAX_DECODED_IMAGE_BYTES)
+        w, h = b.right - b.left, b.top - b.bottom
+        dx, dy = b.left, height - b.top
+        inset = 0.001
+        sx, sy = (cols - 2 * inset) / w, (rows - 2 * inset) / h
+        transform = raw.FS_MATRIX(sx, 0, 0, sy, inset - dx * sx, inset - dy * sy)
+        clip = raw.FS_RECTF(0, 0, cols, rows)
+        with closing(
+            pdfium.PdfBitmap.new_native(cols, rows, raw.FPDFBitmap_BGR)
+        ) as bitmap:
+            bitmap.fill_rect((255, 255, 255, 255), 0, 0, cols, rows)
+            raw.FPDF_RenderPageBitmapWithMatrix(bitmap, page, transform, clip, 0)
+            _cancel(event)
+            with bitmap.to_pil() as image, BytesIO() as stream:
+                image.save(stream, "PNG", compress_level=8)
+                _cancel(event)
+                picture = writer.Picture(stream.getvalue(), w, h, position=(dx, dy))
+                return writer.Page(width, height, (picture,))
+    # Render the composited page, including clip paths, soft masks and rotation.
+    # Preserve native detail without inflating a low-resolution card to 300 dpi.
+    scale = min(3, max(1.5, (budget[1] / (4 * width * height)) ** 0.5))
+    pixels = math.ceil(width * scale) * math.ceil(height * scale)
+    budget[1] += pixels * 4
+    _limit(pixels <= MAX_IMAGE_PIXELS and budget[1] <= MAX_DECODED_IMAGE_BYTES)
+    with (
+        closing(page.render(scale=scale)) as bitmap,
+        bitmap.to_pil() as image,
+        BytesIO() as stream,
+    ):
         _cancel(event)
-        with closing(page.render(scale=1)) as bitmap:
-            with bitmap.to_pil() as image:
-                stream = BytesIO()
-                image.save(stream, format="PNG")
-        content.append(writer.Picture(stream.getvalue(), width, height))
-    return writer.Page(width, height, tuple(content)), has_text
+        image.save(stream, "PNG")
+        return writer.Page(
+            width,
+            height,
+            (writer.Picture(stream.getvalue(), width, height, position=(0, 0)),),
+        )
 
 
-def validate_docx(path: Path, expected_text: str, check_cancel=lambda: None) -> None:
+def validate_docx(
+    path: Path, expected_text: str, check_cancel=lambda: None, expected_parts=None
+) -> None:
     try:
         _limit(0 < path.stat().st_size <= MAX_DOCX_BYTES)
-        writer.validate(path, expected_text, check_cancel)
+        writer.validate(
+            path, expected_text, check_cancel, expected_parts=expected_parts
+        )
     except PdfToDocxCancelled:
         raise
     except Exception as error:
@@ -349,7 +477,12 @@ class PdfToDocxService:
             temporary = Path(name)
             with os.fdopen(descriptor, "wb") as stream:
                 writer.save_parts(parts, stream, lambda: _cancel(cancel_event))
-            validate_docx(temporary, expected_text, lambda: _cancel(cancel_event))
+            validate_docx(
+                temporary,
+                expected_text,
+                lambda: _cancel(cancel_event),
+                writer.part_hashes(parts),
+            )
             _cancel(cancel_event)
             validate_local_output_path(destination, inputs=(source,))
             if overwrite:
@@ -418,7 +551,7 @@ class PdfToDocxService:
             analyses, missing = [], []
             budget = [0, 0, 0]
             if progress:
-                progress(PdfOperationProgress(0, count))
+                progress(WordProgress(0, count, "Analisando o PDF…"))
             for index in range(count):
                 _cancel(event)
                 raster = None
@@ -435,15 +568,48 @@ class PdfToDocxService:
                     # bounded temporary store and package limit.
                     budget[1] = 0
                     blocks = _page_blocks(page, budget, event)
+                    scene = layout.Scene(max_groups=min(96, writer.MAX_IMAGES // count))
                     segments = layout.path_segments(
-                        page, lambda: _cancel(event), _limit
+                        page, lambda: _cancel(event), _limit, scene
+                    )
+                    # A searchable scan can contain one invisible OCR layer.
+                    # Keep it separate until there is spatial evidence in the
+                    # rendered scan. Never expose detached hidden annotations.
+                    check_layer = (
+                        any(
+                            b.image
+                            and (b.right - b.left) * (b.top - b.bottom)
+                            > math.prod(dimensions) * 0.4
+                            for b in blocks
+                        )
+                        and any(not b.visible for b in blocks)
+                        and not any(b.text and b.visible for b in blocks)
                     )
                     chars = layout.glyphs(
-                        page, blocks, segments, lambda: _cancel(event), _limit
+                        page,
+                        [replace(b, visible=True) for b in blocks]
+                        if check_layer
+                        else blocks,
+                        segments,
+                        lambda: _cancel(event),
+                        _limit,
                     )
-                    if any(b.image for b in blocks):
-                        if progress:
-                            progress(WordProgress(index, count, "Analisando a página"))
+                    hidden = chars if check_layer else []
+                    if hidden:
+                        chars = []
+                    artwork = (
+                        _artwork(page, dimensions, blocks, budget, event)
+                        if not chars
+                        else None
+                    )
+                    images = [b for b in blocks if b.image]
+                    if artwork is None and images:
+                        # Hiding a vector over a scan would reveal covered
+                        # pixels to OCR and to the DOCX media fallback. Keep
+                        # intersecting layers together through both branches.
+                        scene.composited = bool(chars) and scene.overlaps_images(
+                            images, lambda: _cancel(event)
+                        )
                         scale = min(
                             300 / 72,
                             (18_000_000 / (dimensions[0] * dimensions[1])) ** 0.5,
@@ -454,37 +620,98 @@ class PdfToDocxService:
                             <= MAX_IMAGE_PIXELS
                         )
                         with (
+                            hide_paint(
+                                page,
+                                lambda: _cancel(event),
+                                _limit,
+                                (raw.FPDF_PAGEOBJ_TEXT,)
+                                if scene.composited
+                                else (raw.FPDF_PAGEOBJ_TEXT, raw.FPDF_PAGEOBJ_PATH),
+                            )
+                            if chars
+                            else nullcontext(),
                             closing(page.render(scale=scale)) as bitmap,
                             bitmap.to_pil() as image,
                         ):
-                            raster = image.copy()
+                            scan_size = (
+                                _scan_size(image.size, dimensions, blocks)
+                                if not scene.paths and not chars
+                                else image.size
+                            )
+                            if scan_size != image.size:
+                                raster = image.resize(scan_size)
+                                scene.review = True
+                            else:
+                                raster = image.copy()
+                    if chars and segments:
+                        scene.tables, outside = layout.ruled_tables(
+                            segments, chars, lambda: _cancel(event), _limit, scene
+                        )
+                        scene.outside = {id(g) for g in outside}
                     graphics = (
                         layout.isolated_graphics(
                             page,
                             chars,
-                            [b for b in blocks if b.image],
+                            images,
                             dimensions,
                             budget,
                             lambda: _cancel(event),
                             _limit,
+                            scene=scene,
                         )
-                        if chars
+                        if chars and not scene.composited
                         else []
                     )
+                    if scene.visual_only:
+                        artwork = writer.Page(*dimensions, (graphics[0][4],))
                     # No native handles leave this section or survive OCR waits.
-                    if raster is None:
-                        converted_page, has_text = _make_page(
-                            page, dimensions, blocks, budget, event
-                        )
+                    if raster is None and not chars and artwork is None:
+                        with (
+                            closing(page.render(scale=1)) as bitmap,
+                            bitmap.to_pil() as image,
+                        ):
+                            raster = image.copy()
                 try:
                     analysis_record = PageAnalysis(
-                        index + 1, "digital" if chars else "graphic"
+                        index + 1,
+                        "artwork" if artwork else "digital" if chars else "graphic",
+                        review=scene.review,
                     )
+                    if artwork is not None:
+                        converted_page, has_text = artwork, False
+                    elif raster is None:
+                        converted_page = layout.compose_page(
+                            dimensions,
+                            blocks,
+                            chars,
+                            segments,
+                            graphics,
+                            budget,
+                            lambda: _cancel(event),
+                            _limit,
+                            scene=scene,
+                        )
+                        has_text = True
                     if raster is not None:
-                        available = self._ocr.available()
+                        if (
+                            hidden
+                            and not scene.paths
+                            and ocr_layout.recover_layer(
+                                raster, dimensions, hidden, lambda: _cancel(event)
+                            )
+                        ):
+                            chars = hidden
+                            scene.review = True
+                            analysis_record = replace(
+                                analysis_record,
+                                kind="searchable",
+                                engine="embedded",
+                                review=True,
+                            )
                         analysis = ocr_layout.analyze_page(
                             raster, dimensions, chars, lambda: _cancel(event)
                         )
+                        available = bool(analysis.regions) and self._ocr.available()
                         changed = False
                         if not chars and available and analysis.regions:
                             try:
@@ -545,15 +772,28 @@ class PdfToDocxService:
                                 has_text = True
                                 budget[0] += sum(len(g.text) for g in recognized.glyphs)
                                 _limit(budget[0] <= MAX_TEXT_CHARS)
+                                combined = chars + list(recognized.glyphs)
+                                rules = segments + list(recognized.segments)
+                                _limit(len(rules) <= layout.MAX_SEGMENTS)
+                                if chars:
+                                    scene.tables, outside = layout.ruled_tables(
+                                        rules,
+                                        combined,
+                                        lambda: _cancel(event),
+                                        _limit,
+                                        scene,
+                                    )
+                                    scene.outside = {id(g) for g in outside}
                                 converted_page = layout.compose_page(
                                     dimensions,
                                     [],
-                                    chars + list(recognized.glyphs),
-                                    segments + list(recognized.segments),
-                                    list(recognized.graphics),
+                                    combined,
+                                    rules,
+                                    list(recognized.graphics) + graphics,
                                     budget,
                                     lambda: _cancel(event),
                                     _limit,
+                                    scene=scene if chars else None,
                                 )
                             else:
                                 converted_page = _detached_page(
@@ -566,13 +806,19 @@ class PdfToDocxService:
                                     budget,
                                     store,
                                     event,
+                                    scene,
+                                    anchor=bool(recognized.protected_words),
                                 )
                             analysis_record = PageAnalysis(
                                 index + 1,
-                                "mixed" if chars else "scanned",
+                                "mixed"
+                                if chars
+                                else "artwork"
+                                if recognized.protected_words and not recognized.glyphs
+                                else "scanned",
                                 recognized.words,
                                 recognized.regions,
-                                recognized.review,
+                                recognized.review or scene.review,
                                 recognized.seconds,
                                 recognized.peak_memory_bytes,
                                 recognized.engine,
@@ -596,7 +842,19 @@ class PdfToDocxService:
                                 budget,
                                 store,
                                 event,
+                                scene,
                             )
+                    analysis_record = replace(
+                        analysis_record,
+                        figures=scene.figures + int(analysis_record.kind == "artwork"),
+                        table_cells=sum(
+                            len(row)
+                            for table in layout.walk_tables(converted_page.blocks)
+                            for row in table.rows
+                        ),
+                        graphic_characters=scene.label_count,
+                    )
+                    _limit(budget[2] <= MAX_TEXT_RUNS)
                     document.append(_spool_page(converted_page, store))
                     analyses.append(analysis_record)
                     if not has_text:
@@ -608,8 +866,15 @@ class PdfToDocxService:
                         raster.close()
                         raster = None
                 if progress:
-                    progress(PdfOperationProgress(index + 1, count))
-            if len(warnings) == count:
+                    phase = (
+                        "Gerando o documento Word…"
+                        if index + 1 == count
+                        else "Analisando o PDF…"
+                    )
+                    progress(WordProgress(index + 1, count, phase))
+            if len(warnings) == count and not all(
+                a.kind == "artwork" for a in analyses
+            ):
                 raise PdfToDocxError(
                     DocxErrorCode.OCR_UNAVAILABLE
                     if missing
@@ -637,20 +902,34 @@ def _native_access(event):
 
 
 def _detached_page(
-    raster, dimensions, chars, blocks, segments, graphics, budget, store, event
+    raster,
+    dimensions,
+    chars,
+    blocks,
+    segments,
+    graphics,
+    budget,
+    store,
+    event,
+    scene,
+    *,
+    anchor=False,
 ):
     if chars:
-        if any(
+        if scene.composited or any(
             (b.right - b.left) * (b.top - b.bottom)
             > dimensions[0] * dimensions[1] * 0.4
             for b in blocks
             if b.image
         ):
-            graphics = list(
-                ocr_layout.digital_graphics(
-                    raster, dimensions, chars, store, lambda: _cancel(event)
+            # This raster excludes the digital text. Keep any covering paint
+            # in the same PNG, never package a second, uncovered bitmap.
+            with BytesIO() as stream:
+                raster.save(stream, "PNG")
+                backdrop = writer.Picture(
+                    store.add(stream.getvalue()), *dimensions, position=(0, 0)
                 )
-            )
+            graphics = [(0, 0, *dimensions, backdrop), *graphics]
             blocks = [b for b in blocks if b.text]
         return layout.compose_page(
             dimensions,
@@ -661,13 +940,21 @@ def _detached_page(
             budget,
             lambda: _cancel(event),
             _limit,
+            scene=scene,
         )
     with raster.copy() as small:
         small.thumbnail((1600, 1600))
         stream = BytesIO()
         small.save(stream, "PNG")
     return writer.Page(
-        *dimensions, (writer.Picture(store.add(stream.getvalue()), *dimensions),)
+        *dimensions,
+        (
+            writer.Picture(
+                store.add(stream.getvalue()),
+                *dimensions,
+                position=(0, 0) if anchor else None,
+            ),
+        ),
     )
 
 

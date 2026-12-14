@@ -45,6 +45,7 @@ SHARED_SOURCES = (
     "pdf_page_selection",
     "pdf_to_docx",
     "pdf_word_layout",
+    "pdf_word_regions",
     "pdf_word_ocr",
     "poster_tools",
     "print_layout",

@@ -549,10 +549,17 @@ def open_result(result, folder):
 
 def word_guidance(result):
     lines = []
+    uncertain = tuple(p for p in result.review_pages if p in result.ocr_pages)
+    visual = tuple(
+        p
+        for p in result.review_pages
+        if p not in result.ocr_pages and p not in result.ocr_unavailable_pages
+    )
     for pages, description in (
         (result.non_editable_pages, "Preservadas como imagem, sem texto editável"),
         (result.ocr_pages, "Texto reconhecido por OCR"),
-        (result.review_pages, "Reconhecimento parcial ou incerto"),
+        (uncertain, "Reconhecimento parcial ou incerto"),
+        (visual, "Confira a posição das figuras e do texto"),
         (
             result.ocr_unavailable_pages,
             "OCR local indisponível, texto em imagens não recuperado",

@@ -310,3 +310,36 @@ class QtToolFormTests(unittest.TestCase):
             "indisponível",
         ):
             self.assertIn(detail, message)
+
+    def test_word_progress_follows_page_count_then_packaging(self):
+        from ui_qt.functional.tools import Operation
+        from types import SimpleNamespace
+
+        page = self.visit("pdf_word")
+        op = Operation(None, None)
+        self.workspace.set_motion(False)
+        for n in (499, 500):
+            op.update_progress(
+                SimpleNamespace(
+                    completed_items=n,
+                    total_items=500,
+                    phase="Analisando" if n < 500 else "Gerando",
+                )
+            )
+            self.workspace._show_progress(page, op)
+            if n < 500:
+                self.assertEqual(page.progress.value(), 499)
+                self.assertEqual(page.progress.maximum(), 500)
+            else:
+                self.assertTrue(page.progress.isHidden())
+                self.assertIn("Gerando", page.status.text())
+        message = word_guidance(
+            SimpleNamespace(
+                non_editable_pages=(),
+                ocr_pages=(),
+                review_pages=(3,),
+                ocr_unavailable_pages=(),
+            )
+        )
+        self.assertIn("figuras", message)
+        self.assertNotIn("incerto", message)

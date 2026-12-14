@@ -18,6 +18,8 @@ import zlib
 import tempfile
 
 NS = {
+    "mc": "http://schemas.openxmlformats.org/markup-compatibility/2006",
+    "m": "http://schemas.openxmlformats.org/officeDocument/2006/math",
     "w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
     "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
     "wp": "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing",
@@ -82,6 +84,16 @@ class Run:
     font: str = "Arial"
     color: str = "000000"
     underline: bool = False
+    script: str | None = None
+    tracking: int = 0  # twentieths of a point
+
+
+@dataclass(frozen=True)
+class Fraction:
+    numerator: str
+    denominator: str
+    left: float = 0
+    before: float = 0
 
 
 @dataclass(frozen=True)
@@ -127,6 +139,17 @@ class Picture:
     left: float = 0
     before: float = 0
     position: tuple[float, float] | None = None
+    keep_next: bool = False
+    measured: bool = False
+
+
+@dataclass(frozen=True)
+class Frame:
+    color: str
+    size: int  # eighths of a point
+    padding: int  # whole points above and below the line
+    fill: str | None = None
+    sides: bool = True
 
 
 @dataclass(frozen=True)
@@ -140,6 +163,11 @@ class Paragraph:
     first_line: float = 0
     right: float = 0
     heading: int | None = None
+    tabs: tuple[float, ...] = ()
+    exact: bool = False
+    frame: Frame | None = None
+    keep_next: bool = False
+    keep_lines: bool = False
 
 
 @dataclass(frozen=True)
@@ -150,6 +178,7 @@ class Cell:
     rowspan: int = 1
     continuation: bool = False
     vertical: str = "top"
+    fill: str | None = None
 
 
 @dataclass(frozen=True)
@@ -160,6 +189,8 @@ class Table:
     left: float = 0
     border: bool = True
     heights: tuple[float, ...] = ()
+    border_color: str = "444444"
+    border_size: int = 4
 
 
 @dataclass(frozen=True)
@@ -173,7 +204,7 @@ class Columns:
 class Page:
     width: float
     height: float
-    blocks: tuple[Paragraph | Picture | Table | Columns, ...]
+    blocks: tuple[Paragraph | Picture | Table | Columns | Fraction, ...]
     margins: tuple[float, float, float, float] = (36, 36, 36, 36)
     header: tuple[Paragraph, ...] = ()
     footer: tuple[Paragraph, ...] = ()
@@ -230,17 +261,25 @@ def text_run(paragraph, item):
     if not re.fullmatch(r"[0-9A-Fa-f]{6}", item.color):
         raise ValueError("font color")
     node(props, "w:rFonts", **{"w:ascii": item.font, "w:hAnsi": item.font})
-    if item.color != "000000":
-        node(props, "w:color", **{"w:val": item.color.upper()})
-    if item.underline:
-        node(props, "w:u", **{"w:val": "single"})
     if item.bold:
         node(props, "w:b")
     if item.italic:
         node(props, "w:i")
+    if item.color != "000000":
+        node(props, "w:color", **{"w:val": item.color.upper()})
+    if item.tracking:
+        if not 1 <= item.tracking <= 40:
+            raise ValueError("character spacing")
+        node(props, "w:spacing", **{"w:val": item.tracking})
     if not math.isfinite(item.size) or not 6 <= item.size <= 96:
         raise ValueError("font size")
     node(props, "w:sz", **{"w:val": round(item.size * 2)})
+    if item.underline:
+        node(props, "w:u", **{"w:val": "single"})
+    if item.script:
+        if item.script not in {"superscript", "subscript"}:
+            raise ValueError("script position")
+        node(props, "w:vertAlign", **{"w:val": item.script})
     for part in re.split(
         r"([\t\n])", safe_text(item.text).replace("\r\n", "\n").replace("\r", "\n")
     ):
@@ -260,13 +299,16 @@ def picture_run(paragraph, picture, number, page, relationship=None):
         raise ValueError("PNG required")
     if not all(math.isfinite(x) and x > 0 for x in (picture.width, picture.height)):
         raise ValueError("image size")
-    scale = (
-        1
-        if picture.position is not None
-        else min(
-            1, (page.width - 72) / picture.width, (page.height - 96) / picture.height
-        )
-    )
+    scale = 1
+    if picture.position is None:
+        width, height = page.width - 72, page.height - 96
+        if picture.measured:
+            top, right, bottom, left = page.margins
+            width = page.width - left - right - picture.left
+            height = page.height - top - bottom
+            if min(width, height) <= 0:
+                raise ValueError("inline picture area")
+        scale = min(1, width / picture.width, height / picture.height)
     cx, cy = round(picture.width * scale * 12700), round(picture.height * scale * 12700)
     inline = node(
         node(node(paragraph, "w:r"), "w:drawing"),
@@ -305,7 +347,7 @@ def picture_run(paragraph, picture, number, page, relationship=None):
         "wp:docPr",
         id=number,
         name=f"Image {number}",
-        descr="Image extracted from PDF",
+        descr=f"Imagem {number} do PDF original",
     )
     node(node(inline, "wp:cNvGraphicFramePr"), "a:graphicFrameLocks", noChangeAspect=1)
     graphic = node(node(inline, "a:graphic"), "a:graphicData", uri=NS["pic"])
@@ -356,8 +398,42 @@ def package_parts(pages: list[Page], check_cancel=lambda: None):
             "w:before": round(max(0, block.before) * 20),
             "w:after": round(max(0, block.after) * 20),
         }
+        if block.keep_next or block.heading is not None:
+            node(props, "w:keepNext")
+        if block.keep_lines:
+            node(props, "w:keepLines")
+        if block.frame:
+            frame = block.frame
+            borders = node(props, "w:pBdr")
+            for side in ("top", "left", "bottom", "right"):
+                horizontal = side in ("top", "bottom")
+                if horizontal or frame.sides:
+                    node(
+                        borders,
+                        "w:" + side,
+                        **{
+                            "w:val": "single",
+                            "w:color": frame.color,
+                            "w:sz": frame.size,
+                            "w:space": frame.padding if horizontal else 2,
+                        },
+                    )
+            _validate_frame(borders)
+            if frame.fill:
+                if not re.fullmatch("[0-9A-F]{6}", frame.fill):
+                    raise ValueError("frame fill")
+                node(props, "w:shd", **{"w:val": "clear", "w:fill": frame.fill})
+        if block.tabs:
+            tabs = node(props, "w:tabs")
+            for offset in block.tabs:
+                if not 0 < offset <= 1440:
+                    raise ValueError("tab position")
+                node(tabs, "w:tab", **{"w:val": "left", "w:pos": round(offset * 20)})
         spacing.update(
-            {"w:line": round(block.line * 20), "w:lineRule": "atLeast"}
+            {
+                "w:line": round(block.line * 20),
+                "w:lineRule": "exact" if block.exact else "atLeast",
+            }
             if block.line
             else {"w:line": 240, "w:lineRule": "auto"}
         )
@@ -371,14 +447,13 @@ def package_parts(pages: list[Page], check_cancel=lambda: None):
                 round(abs(block.first_line) * 20)
             )
             node(props, "w:ind", **indentation)
+        if block.alignment not in {"left", "center", "right", "both"}:
+            raise ValueError("alignment")
+        node(props, "w:jc", **{"w:val": block.alignment})
         if block.heading is not None:
             if not 0 <= block.heading <= 8:
                 raise ValueError("heading level")
             node(props, "w:outlineLvl", **{"w:val": block.heading})
-            node(props, "w:keepNext")
-        if block.alignment not in {"left", "center", "right", "both"}:
-            raise ValueError("alignment")
-        node(props, "w:jc", **{"w:val": block.alignment})
         mark = node(props, "w:rPr")
         node(
             mark,
@@ -403,13 +478,37 @@ def package_parts(pages: list[Page], check_cancel=lambda: None):
     def emit(parent, block, page):
         nonlocal section_continuous, drawing_count
         check_cancel()
+        if isinstance(block, Fraction):
+            props = paragraph(
+                parent, Paragraph((), before=block.before, after=0, left=block.left)
+            )
+            # A consumer selects one branch. Writer's managed filter skips
+            # bare OMML, so it must be able to display the identical operands.
+            props.find("w:rPr/w:sz", NS).set(q("w:val"), "24")
+            alternate = node(parent[-1], "mc:AlternateContent")
+            choice = node(alternate, "mc:Choice", Requires="m")
+            fraction = node(node(choice, "m:oMath"), "m:f")
+            for tag, value in (
+                ("m:num", block.numerator),
+                ("m:den", block.denominator),
+            ):
+                if not re.fullmatch("[0-9]{1,8}", value):
+                    raise ValueError("fraction operand")
+                node(node(node(fraction, tag), "m:r"), "m:t").text = value
+            linear = block.numerator + "/" + block.denominator
+            node(node(node(alternate, "mc:Fallback"), "w:r"), "w:t").text = linear
+            expected.append(linear)
+            return props
         if isinstance(block, Table):
             if not 2 <= len(block.widths) <= 64 or not 1 <= len(block.rows) <= 2000:
                 raise ValueError("table bounds")
             if not all(math.isfinite(x) and x > 0 for x in block.widths):
                 raise ValueError("table widths")
             if block.before:
-                paragraph(parent, Paragraph((), before=block.before, after=0, line=1))
+                paragraph(
+                    parent,
+                    Paragraph((), before=block.before, after=0, line=1, keep_next=True),
+                )
             table = node(parent, "w:tbl")
             props = node(table, "w:tblPr")
             node(
@@ -420,9 +519,13 @@ def package_parts(pages: list[Page], check_cancel=lambda: None):
             node(
                 props,
                 "w:tblInd",
-                **{"w:w": round(max(0, block.left) * 20), "w:type": "dxa"},
+                **{"w:w": round((max(0, block.left) + 3) * 20), "w:type": "dxa"},
             )
-            node(props, "w:tblLayout", **{"w:type": "fixed"})
+            if (
+                not re.fullmatch("[0-9A-F]{6}", block.border_color)
+                or not 2 <= block.border_size <= 96
+            ):
+                raise ValueError("table border")
             borders = node(props, "w:tblBorders")
             for side in ("top", "left", "bottom", "right", "insideH", "insideV"):
                 node(
@@ -430,13 +533,18 @@ def package_parts(pages: list[Page], check_cancel=lambda: None):
                     "w:" + side,
                     **{
                         "w:val": "single" if block.border else "nil",
-                        "w:sz": 4,
-                        "w:color": "444444",
+                        "w:sz": block.border_size,
+                        "w:color": block.border_color,
                     },
                 )
+            node(props, "w:tblLayout", **{"w:type": "fixed"})
             margins = node(props, "w:tblCellMar")
             for side in ("top", "bottom", "left", "right"):
-                node(margins, "w:" + side, **{"w:w": 60, "w:type": "dxa"})
+                node(
+                    margins,
+                    "w:" + side,
+                    **{"w:w": 20 if side in ("top", "bottom") else 60, "w:type": "dxa"},
+                )
             grid = node(table, "w:tblGrid")
             for width in block.widths:
                 node(grid, "w:gridCol", **{"w:w": round(width * 20)})
@@ -452,9 +560,17 @@ def package_parts(pages: list[Page], check_cancel=lambda: None):
                     node(
                         rowprops,
                         "w:trHeight",
-                        # Word adds the top/bottom cell margins to this minimum.
                         **{
-                            "w:val": round(max(1, height - 6) * 20),
+                            # The renderer adds both cell insets and the shared rule.
+                            "w:val": round(
+                                max(
+                                    1,
+                                    height
+                                    - 2
+                                    - (block.border_size / 8 if block.border else 0),
+                                )
+                                * 20
+                            ),
                             "w:hRule": "atLeast",
                         },
                     )
@@ -483,13 +599,21 @@ def package_parts(pages: list[Page], check_cancel=lambda: None):
                         node(cellprops, "w:gridSpan", **{"w:val": cell.colspan})
                     if cell.vertical not in {"top", "center", "bottom"}:
                         raise ValueError("cell alignment")
-                    node(cellprops, "w:vAlign", **{"w:val": cell.vertical})
                     if cell.rowspan > 1 or cell.continuation:
                         node(
                             cellprops,
                             "w:vMerge",
                             **{"w:val": "continue" if cell.continuation else "restart"},
                         )
+                    if cell.fill:
+                        if not re.fullmatch("[0-9A-F]{6}", cell.fill):
+                            raise ValueError("cell fill")
+                        node(
+                            cellprops,
+                            "w:shd",
+                            **{"w:val": "clear", "w:fill": cell.fill},
+                        )
+                    node(cellprops, "w:vAlign", **{"w:val": cell.vertical})
                     for item in cell.blocks or (Paragraph((), after=0),):
                         if not isinstance(item, (Paragraph, Picture)):
                             raise ValueError("nested structure")
@@ -536,16 +660,24 @@ def package_parts(pages: list[Page], check_cancel=lambda: None):
             section_continuous = True
             return props
         if isinstance(block, Picture):
-            props = paragraph(
-                parent,
-                Paragraph(
-                    (),
-                    before=block.before,
-                    after=0,
-                    line=1 if block.position is not None else 0,
-                    left=block.left,
-                ),
-            )
+            if (
+                block.position is not None
+                and len(parent) > start_block
+                and parent[-1].tag == q("w:p")
+            ):
+                props = parent[-1].find("w:pPr", NS)
+            else:
+                props = paragraph(
+                    parent,
+                    Paragraph(
+                        (),
+                        before=block.before,
+                        after=0,
+                        line=1 if block.position is not None else 0,
+                        left=block.left,
+                        keep_next=block.keep_next,
+                    ),
+                )
             p = parent[-1]
             drawing_count += 1
             if drawing_count > MAX_IMAGES:
@@ -605,6 +737,7 @@ def package_parts(pages: list[Page], check_cancel=lambda: None):
                 Type=NS["r"] + "/" + kind,
                 Target=name.removeprefix("word/"),
             )
+        start_block = len(body)
         for block in page.blocks or (Paragraph(()),):
             props = emit(body, block, page)
         # Section properties on the last paragraph describe the section ending
@@ -673,7 +806,18 @@ def package_parts(pages: list[Page], check_cancel=lambda: None):
     )
 
 
-def validate(path, expected_text=None, check_cancel=lambda: None):
+def part_hashes(parts):
+    return {
+        name: data.digest
+        if isinstance(data, PngAsset)
+        else hashlib.sha256(data).digest()
+        for name, data in parts.items()
+    }
+
+
+def validate(
+    path, expected_text=None, check_cancel=lambda: None, *, expected_parts=None
+):
     """Check our output subset, not arbitrary imported DOCX or full ISO schema."""
     if not 0 < Path(path).stat().st_size <= MAX_BYTES:
         raise ValueError("output size")
@@ -699,13 +843,22 @@ def validate(path, expected_text=None, check_cancel=lambda: None):
             for n in names
         ):
             raise ValueError("unexpected part or unsafe path")
+        if expected_parts is not None and set(expected_parts) != names:
+            raise ValueError("unexpected package members")
         for entry in entries:
             check_cancel()
             if entry.flag_bits & 1:
                 raise ValueError("encrypted ZIP member")
             with archive.open(entry) as stream:
-                while stream.read(1024 * 1024):
+                digest = hashlib.sha256()
+                while chunk := stream.read(1024 * 1024):
+                    digest.update(chunk)
                     check_cancel()  # ZipExtFile checks CRC at EOF.
+                if (
+                    expected_parts is not None
+                    and digest.digest() != expected_parts[entry.filename]
+                ):
+                    raise ValueError("changed package member")
         trees = {}
         for name in CORE | stories:
             data = archive.read(name)
@@ -775,11 +928,20 @@ def validate(path, expected_text=None, check_cancel=lambda: None):
             q(tag)
             for tag in ("w:hdr", "w:ftr", "w:headerReference", "w:footerReference")
         )
+        allowed.update(q(tag) for tag in ("w:shd", "w:tabs", "w:vertAlign"))
+        allowed.update((q("w:pBdr"), q("w:keepLines")))
+        body_tags = allowed | {
+            q("m:" + name) for name in ("oMath", "f", "num", "den", "r", "t")
+        }
+        body_tags.update(
+            q("mc:" + name) for name in ("AlternateContent", "Choice", "Fallback")
+        )
         if root.tag != q("w:document") or any(
-            element.tag not in allowed for element in root.iter()
+            element.tag not in body_tags for element in root.iter()
         ):
             raise ValueError("unsupported document content")
         _validate_attributes(root)
+        _validate_fractions(root)
         for anchor in root.iter(q("wp:anchor")):
             required = [
                 "wp:simplePos",
@@ -876,19 +1038,33 @@ def validate(path, expected_text=None, check_cancel=lambda: None):
             raise ValueError("content types")
         for target in ids.values():
             check_cancel()
-            validate_png(archive.read("word/" + target))
+            data = archive.read("word/" + target)
+            validate_png(data)
         text = "".join(
             (el.text or "")
             if el.tag == q("w:t")
             else "\t"
-            if el.tag == q("w:tab")
+            if el.tag == q("w:tab") and not el.attrib
             else "\n"
             if el.tag == q("w:br")
             else ""
             for tree in [root] + [trees[name] for name in sorted(stories)]
             for el in tree.iter()
         )
-        if not text.strip() or (expected_text is not None and text != expected_text):
+        if not text.strip() and not (
+            expected_text == ""
+            and expected_parts
+            and refs
+            and len(refs) == len(list(root.iter(q("wp:anchor"))))
+            and len(refs) == len(list(root.iter(q("w:sectPr"))))
+            and len(root[0]) == len(refs) + 1
+            and all(
+                p.tag == q("w:p") and len(p.findall("w:r/w:drawing/wp:anchor", NS)) == 1
+                for p in list(root[0])[:-1]
+            )
+        ):
+            raise ValueError("missing content")
+        if expected_text is not None and text != expected_text:
             raise ValueError("text missing or changed")
         return {
             "text": text,
@@ -897,6 +1073,56 @@ def validate(path, expected_text=None, check_cancel=lambda: None):
             "unique_images": len(ids),
             "sections": len(list(root.iter(q("w:sectPr")))),
         }
+
+
+def _validate_fractions(root):
+    """Only the exact numeric OMML subtree emitted above, in a paragraph."""
+    children = {
+        "mc:AlternateContent": ("mc:Choice", "mc:Fallback"),
+        "mc:Choice": ("m:oMath",),
+        "mc:Fallback": ("w:r",),
+        "m:oMath": ("m:f",),
+        "m:f": ("m:num", "m:den"),
+        "m:num": ("m:r",),
+        "m:den": ("m:r",),
+        "m:r": ("m:t",),
+        "m:t": (),
+    }
+    grammar = {q(k): tuple(q(t) for t in v) for k, v in children.items()}
+    for parent in root.iter():
+        if parent.tag in grammar:
+            if tuple(c.tag for c in parent) != grammar[parent.tag] or parent.tail:
+                raise ValueError("fraction structure")
+            if parent.tag == q("mc:AlternateContent"):
+                choice, fallback = parent
+                if len(fallback) != 1:
+                    raise ValueError("fraction fallback")
+                run = fallback[0]
+                if (
+                    parent.text
+                    or choice.attrib != {"Requires": "m"}
+                    or len(run) != 1
+                    or run[0].tag != q("w:t")
+                    or len(run[0])
+                    or run.text
+                    or run.tail
+                    or run[0].tail
+                    or run[0].attrib
+                    or run[0].text
+                    != "/".join(t.text or "" for t in choice.iter(q("m:t")))
+                ):
+                    raise ValueError("fraction fallback")
+            elif parent.tag == q("m:t"):
+                if not re.fullmatch("[0-9]{1,8}", parent.text or ""):
+                    raise ValueError("fraction text")
+            elif parent.text:
+                raise ValueError("fraction content")
+        elif any(
+            c.tag in grammar
+            and (parent.tag != q("w:p") or c.tag != q("mc:AlternateContent"))
+            for c in parent
+        ):
+            raise ValueError("unexpected math")
 
 
 def save_parts(parts, stream, check_cancel=lambda: None):
@@ -959,13 +1185,47 @@ def validate_png(data):
     raise ValueError("incomplete PNG")
 
 
+def _validate_frame(borders):
+    tags = [side.tag for side in borders]
+    if (
+        borders.attrib
+        or borders.text
+        or tags
+        not in (
+            [q("w:top"), q("w:bottom")],
+            [q("w:top"), q("w:left"), q("w:bottom"), q("w:right")],
+        )
+    ):
+        raise ValueError("paragraph borders")
+    for side in borders:
+        size = side.get(q("w:sz"), "")
+        space = side.get(q("w:space"), "")
+        if (
+            len(side)
+            or side.text
+            or side.tail
+            or len(side.attrib) != 4
+            or side.get(q("w:val")) != "single"
+            or not re.fullmatch("[0-9A-F]{6}", side.get(q("w:color"), ""))
+            or not re.fullmatch("[0-9]{1,2}", size)
+            or not 2 <= int(size) <= 96
+            or not re.fullmatch("[0-9]{1,2}", space)
+            or int(space) > 31
+        ):
+            raise ValueError("paragraph border attributes")
+
+
 def _validate_attributes(root):
     attributes = {
+        "mc:Choice": "Requires",
         "w:spacing": "w:before w:after w:line w:lineRule",
         "w:rFonts": "w:ascii w:hAnsi",
         "w:sz": "w:val",
         "w:color": "w:val",
         "w:u": "w:val",
+        "w:shd": "w:val w:fill",
+        "w:tab": "w:val w:pos",
+        "w:vertAlign": "w:val",
         "w:ind": "w:left w:right w:firstLine w:hanging",
         "w:outlineLvl": "w:val",
         "w:cols": "w:num w:space",
@@ -1009,7 +1269,61 @@ def _validate_attributes(root):
         for tag, names in attributes.items()
     }
     permitted[q("w:t")] = {XML_SPACE}
+    # Border and spacing names also occur in tables and paragraph properties.
+    # Grant the additional attributes only in the exact generated context.
+    special = {q("w:keepNext"), q("w:keepLines"), q("w:pBdr"), q("w:shd")}
+    checked = set()
+    for parent in root.iter():
+        seen = set()
+        for child in parent:
+            if child.tag in special:
+                if child.tag in seen or not (
+                    parent.tag == q("w:pPr")
+                    or (parent.tag == q("w:tcPr") and child.tag == q("w:shd"))
+                ):
+                    raise ValueError("misplaced paragraph property")
+                seen.add(child.tag)
+                if child.tag == q("w:pBdr"):
+                    _validate_frame(child)
+                    checked.update(child)
+                elif len(child) or child.text:
+                    raise ValueError("invalid property content")
+            elif child.tag == q("w:spacing") and parent.tag == q("w:rPr"):
+                value = child.get(q("w:val"), "")
+                if (
+                    child.tag in seen
+                    or len(child)
+                    or child.text
+                    or len(child.attrib) != 1
+                    or not re.fullmatch("[0-9]{1,2}", value)
+                    or not 1 <= int(value) <= 40
+                ):
+                    raise ValueError("invalid character spacing")
+                seen.add(child.tag)
+                checked.add(child)
     for element in root.iter():
+        if element in checked:
+            continue
+        if element.tag == q("w:shd") and (
+            element.get(q("w:val")) != "clear"
+            or not re.fullmatch("[0-9A-F]{6}", element.get(q("w:fill"), ""))
+        ):
+            raise ValueError("invalid shading")
+        if element.tag == q("w:vertAlign") and element.get(q("w:val")) not in {
+            "superscript",
+            "subscript",
+        }:
+            raise ValueError("invalid script")
+        if (
+            element.tag == q("w:tab")
+            and element.attrib
+            and (
+                element.get(q("w:val")) != "left"
+                or not re.fullmatch("[0-9]{1,5}", element.get(q("w:pos"), ""))
+                or not 0 < int(element.get(q("w:pos"))) <= 28800
+            )
+        ):
+            raise ValueError("invalid tab")
         if set(element.attrib) - permitted.get(element.tag, set()):
             raise ValueError("unsupported attribute")
         if element.tag == q("a:blip") and set(element.attrib) != {q("r:embed")}:

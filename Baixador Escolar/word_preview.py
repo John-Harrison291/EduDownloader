@@ -214,10 +214,15 @@ def _xml(archive, name, cancel, limit=MAX_XML_BYTES):
 
 def _paragraph(element):
     pieces = []
+    script = ""
     for item in element.iter():
-        if item.tag == W + "t":
-            pieces.append(item.text or "")
-        elif item.tag == W + "tab":
+        if item.tag == W + "r":
+            script = ""
+        elif item.tag == W + "vertAlign":
+            script = {"superscript": "^", "subscript": "_"}.get(item.get(W + "val"), "")
+        elif item.tag == W + "t":
+            pieces.append(script + (item.text or ""))
+        elif item.tag == W + "tab" and not item.attrib:
             pieces.append("\t")
         elif item.tag in (W + "br", W + "cr"):
             pieces.append("\n")

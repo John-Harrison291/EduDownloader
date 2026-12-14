@@ -9,7 +9,6 @@ from bisect import bisect_right
 from contextlib import closing
 import ctypes
 from dataclasses import dataclass, replace
-from io import BytesIO
 import math
 import re
 from statistics import median
@@ -17,6 +16,12 @@ from statistics import median
 import pypdfium2.raw as raw
 
 import docx_writer as w
+from pdf_word_regions import (
+    Paint,
+    Scene as Scene,
+    isolated_graphics as isolated_graphics,
+    style_table,
+)
 from pdfium_access import page_matrix, page_objects
 
 MAX_GEOMETRY_CHARS = 100_000
@@ -51,6 +56,9 @@ class Glyph:
     run: w.Run
     space_before: bool = False
     object_id: int | None = None
+    advance: tuple[float, float] | None = None
+    font_id: int | None = None
+    generated_space: bool = False
 
 
 @dataclass(frozen=True)
@@ -82,7 +90,7 @@ class Line:
         return median(g.baseline for g in self.glyphs)
 
 
-def path_segments(page, cancel, limit):
+def path_segments(page, cancel, limit, scene=None):
     segments = []
     with page_objects(page, cancel=cancel, limit=limit) as objects:
         for entry in objects:
@@ -94,6 +102,27 @@ def path_segments(page, cancel, limit):
             previous = first = None
             count = raw.FPDFPath_CountSegments(obj)
             limit(0 <= count <= MAX_SEGMENTS)
+            if scene is not None:
+                paint = Paint.read(entry, len(scene.paths))
+                limit(all(math.isfinite(v) and abs(v) <= 5760 for v in paint.bounds))
+                scene.paths.append(paint)
+                # Rectangular fills are not table dividers. Narrow filled
+                # rules can be represented by their medial axis.
+                x, y, xx, yy = paint.bounds
+                if paint.fill and not paint.stroke and count in (4, 5):
+                    if min(xx - x, yy - y) > 2:
+                        continue
+                    if len(segments) >= MAX_SEGMENTS:
+                        scene.dense = True
+                        continue
+                    if xx - x > yy - y:
+                        segments.append((x, (y + yy) / 2, xx, (y + yy) / 2))
+                    else:
+                        segments.append(((x + xx) / 2, y, (x + xx) / 2, yy))
+                    continue
+                if len(segments) + count * 2 > MAX_SEGMENTS:
+                    scene.dense = True
+                    continue
             for index in range(count):
                 segment = raw.FPDFPath_GetPathSegment(obj, index)
                 x, y = ctypes.c_float(), ctypes.c_float()
@@ -109,6 +138,9 @@ def path_segments(page, cancel, limit):
                 if raw.FPDFPathSegment_GetClose(segment) and first is not None:
                     segments.append((*point, *first))
                 limit(len(segments) <= MAX_SEGMENTS)
+    # A truncated grid has no reliable cell boundaries. Keep its paint instead.
+    if scene and scene.dense:
+        return []
     return [s for s in segments if all(math.isfinite(v) for v in s)]
 
 
@@ -121,7 +153,8 @@ def glyphs(page, blocks, segments, cancel, limit):
         if abs(y - yy) < 1 and abs(x - xx) > 3
     ]
     result = []
-    space_before = False
+    space_before = generated = False
+    stems = {}
     with closing(page.get_textpage()) as textpage:
         count = textpage.count_chars()
         limit(count <= MAX_GEOMETRY_CHARS)
@@ -139,6 +172,9 @@ def glyphs(page, blocks, segments, cancel, limit):
             if not text:
                 continue
             if text.isspace():
+                generated = (
+                    not space_before or generated
+                ) and raw.FPDFText_IsGenerated(textpage, index) == 1
                 space_before = True
                 continue
             bounds = frame.on_rect(*textpage.get_charbox(index))
@@ -146,6 +182,8 @@ def glyphs(page, blocks, segments, cancel, limit):
             obj = raw.FPDFText_GetTextObject(textpage, index)
             identity = ctypes.cast(obj, ctypes.c_void_p).value if obj else None
             block = styles.get(identity)
+            if block and not block.visible:
+                continue
             size = block.size if block else raw.FPDFText_GetFontSize(textpage, index)
             if not math.isfinite(size) or size <= 0:
                 size = 12
@@ -171,9 +209,72 @@ def glyphs(page, blocks, segments, cancel, limit):
                 block.color if block else "000000",
                 underline,
             )
-            result.append(Glyph(text, *bounds, baseline, run, space_before, identity))
-            space_before = False
-    return _deduplicate_overprint(result, cancel)
+            advance = None
+            rect = raw.FS_RECTF()
+            if raw.FPDFText_GetLooseCharBox(textpage, index, rect):
+                start, _, end, _ = frame.on_rect(
+                    rect.left, rect.bottom, rect.right, rect.top
+                )
+                if (
+                    math.isfinite(start)
+                    and math.isfinite(end)
+                    and 0 < end - start <= 3 * size
+                ):
+                    advance = start, end
+            font_id = block.font_id if block else None
+            if font_id and text in "Iil" and abs(bounds[3] - bounds[1]) > 0.5 * size:
+                stems.setdefault(font_id, []).append((bounds[2] - bounds[0]) / size)
+            result.append(
+                Glyph(
+                    text,
+                    *bounds,
+                    baseline,
+                    run,
+                    space_before,
+                    identity,
+                    advance,
+                    font_id,
+                    generated,
+                )
+            )
+            space_before = generated = False
+    # Unnamed outlines have no useful weight metadata. Require repeated
+    # straight stems, rejecting wide serif capitals and isolated evidence.
+    heavy = {
+        font
+        for font, widths in stems.items()
+        if len(widths) >= 2 and 0.125 <= median(widths) <= 0.2
+    }
+    if heavy:
+        result = [
+            replace(g, run=replace(g.run, bold=True)) if g.font_id in heavy else g
+            for g in result
+        ]
+    return _scripts(_deduplicate_overprint(result, cancel))
+
+
+def _scripts(chars):
+    """Attach a smaller raised or lowered index to its adjacent digital base."""
+    result = []
+    for g in chars:
+        if result and (not g.space_before or g.generated_space) and g.text.isalnum():
+            base = result[-1]
+            size = base.run.size
+            offset = (g.baseline - base.baseline) / size
+            if (
+                (base.text.isalnum() or base.text == ")")
+                and 0.48 <= g.run.size / size <= 0.8
+                and 0.16 <= abs(offset) <= 0.6
+                and -0.08 * size <= g.left - base.right <= 0.23 * size
+            ):
+                run = replace(
+                    g.run,
+                    size=size,
+                    script="superscript" if offset > 0 else "subscript",
+                )
+                g = replace(g, baseline=base.baseline, run=run, space_before=False)
+        result.append(g)
+    return result
 
 
 def _deduplicate_overprint(chars, cancel):
@@ -267,9 +368,24 @@ def line_runs(line):
             gap = glyph.left - previous.right
             if gap > glyph.run.size * 2.2:
                 value = " \t" + value
-            elif glyph.space_before or (
-                glyph.object_id != previous.object_id
-                and gap > max(1.2, glyph.run.size * 0.22)
+            elif (
+                (glyph.space_before and not glyph.generated_space)
+                or (
+                    glyph.advance
+                    and previous.advance
+                    and glyph.advance[0] - previous.advance[1] > glyph.run.size * 0.16
+                    and (glyph.space_before or glyph.object_id != previous.object_id)
+                )
+                or (
+                    not (glyph.advance and previous.advance)
+                    and (
+                        glyph.space_before
+                        or (
+                            glyph.object_id != previous.object_id
+                            and gap > max(1.2, glyph.run.size * 0.22)
+                        )
+                    )
+                )
             ):
                 value = " " + value
         item = replace(glyph.run, text=value)
@@ -281,10 +397,37 @@ def line_runs(line):
     return tuple(runs)
 
 
-LIST_START = re.compile(r"^(?:[0-9]{1,3}[.)]|[a-zA-Z][.)]|[•●▪◦\-])\s")
+def _display_runs(line):
+    """Recover letter spacing only from repeated advances, never ink gaps."""
+    runs = line_runs(line)
+    if len(runs) != 1:
+        return runs
+    size = line.size
+    gaps = [
+        b.advance[0] - a.advance[1]
+        for a, b in zip(line.glyphs, line.glyphs[1:])
+        if a.advance
+        and b.advance
+        and a.text.isalnum()
+        and b.text.isalnum()
+        and b.advance[0] - a.advance[1] < size * 0.16
+    ]
+    if len(gaps) >= 2:
+        step = median(gaps)
+        if (
+            0.15 <= step <= min(2, size * 0.1)
+            and sum(abs(gap - step) <= 0.05 for gap in gaps) >= len(gaps) * 0.8
+        ):
+            return (replace(runs[0], tracking=round(step * 20)),)
+    return runs
 
 
-def paragraphs(lines, left, right, cancel, *, previous_bottom=None, body_size=12):
+LIST_START = re.compile(r"^(?:\([A-Za-z]\)|(?:[0-9]{1,3}[.)]|[a-zA-Z][.)]|[•●▪◦\-])\s)")
+
+
+def paragraphs(
+    lines, left, right, cancel, *, previous_bottom=None, body_size=12, measured=False
+):
     rows = []
     for line in sorted(lines, key=lambda item: (-item.baseline, item.left)):
         if rows and abs(rows[-1].baseline - line.baseline) < 2:
@@ -308,6 +451,8 @@ def paragraphs(lines, left, right, cancel, *, previous_bottom=None, body_size=12
                 and abs(line.size - previous.size) < 1
                 and abs(line.left - previous.left) <= 1.7 * line.size
                 and not LIST_START.match(text)
+                and not re.match(r"^\([A-Za-z]\)", previous_text)
+                and (not measured or abs(line.size - previous.size) < 0.25)
                 and "\t" not in text + previous_text
             )
         if merge:
@@ -318,21 +463,27 @@ def paragraphs(lines, left, right, cancel, *, previous_bottom=None, body_size=12
     previous_leading = 0
     for group in groups:
         first, last = group[0], group[-1]
-        runs = list(line_runs(first))
+        runs = list(
+            _display_runs(first)
+            if measured and len(group) == 1 and first.size >= body_size * 1.28
+            else line_runs(first)
+        )
         for line in group[1:]:
             next_runs = line_runs(line)
             end = runs[-1].text
             following = "".join(r.text for r in next_runs)
-            remove_hyphen = end.endswith("\u00ad") or (
-                end.endswith("-")
-                and re.match(
+            if end.endswith(("-", "\u00ad")):
+                # PDFium also marks lexical hyphens at line ends (e.g.
+                # enclitics). Preserve the mark in ambiguous continuations.
+                suffix = re.match(
                     r"(?:ç[ãõ]o|ções|mente|dade|tion|sion|ncia|namento)\b", following
                 )
-            )
-            if remove_hyphen:
-                runs[-1] = replace(runs[-1], text=end[:-1])
-            elif not end.endswith("-"):
-                runs.append(replace(next_runs[0], text=" "))
+                style = runs[-2] if end == "\u00ad" and len(runs) > 1 else runs[-1]
+                runs[-1] = replace(style, text=end[:-1] + ("" if suffix else "-"))
+                if measured and not suffix:
+                    runs.append(replace(next_runs[0], text="\n"))
+            else:
+                runs.append(replace(next_runs[0], text="\n" if measured else " "))
             runs.extend(next_runs)
         alignment = "left"
         center = (first.left + first.right) / 2
@@ -356,6 +507,16 @@ def paragraphs(lines, left, right, cancel, *, previous_bottom=None, body_size=12
             if previous_bottom is not None
             else 0
         )
+        if measured:
+            # Preserve baselines alongside page-relative illustrations.
+            # Include ascenders and descenders, and account for the last line
+            # box instead of accumulating differences in painted glyph height.
+            line_height = max(line_height, 1.24 * max(run.size for run in runs))
+            if previous_bottom is not None:
+                before = max(
+                    0,
+                    previous_bottom - first.baseline - line_height + first.size * 0.25,
+                )
         heading = (
             (0 if first.size >= body_size * 1.6 else 1)
             if first.size >= body_size * 1.28 and len(group) == 1
@@ -364,7 +525,7 @@ def paragraphs(lines, left, right, cancel, *, previous_bottom=None, body_size=12
         indentation = max(0, min(144, first.left - left)) if alignment == "left" else 0
         hanging = (
             -min(18, indentation + 12)
-            if LIST_START.match("".join(r.text for r in runs))
+            if LIST_START.match("".join(r.text for r in runs)) and not measured
             else 0
         )
         if hanging:
@@ -378,11 +539,18 @@ def paragraphs(lines, left, right, cancel, *, previous_bottom=None, body_size=12
                 line_height,
                 indentation,
                 hanging,
-                0,
+                max(0, right + left - 2 * center)
+                if measured and alignment == "center"
+                else 0,
                 heading,
+                tabs=tuple(
+                    g.left - left
+                    for p, g in zip(first.glyphs, first.glyphs[1:])
+                    if g.left > left and g.left - p.right > g.run.size * 2.2
+                ),
             )
         )
-        previous_bottom = last.bottom
+        previous_bottom = last.baseline - last.size * 0.25 if measured else last.bottom
         previous_leading = max(0, line_height - (last.top - last.bottom))
     return result
 
@@ -397,7 +565,7 @@ def clustered(values, tolerance=2):
     return [median(group) for group in groups]
 
 
-def ruled_tables(segments, chars, cancel, limit):
+def ruled_tables(segments, chars, cancel, limit, scene=None):
     hs = [
         (min(x, xx), (y + yy) / 2, max(x, xx))
         for x, y, xx, yy in segments
@@ -499,13 +667,12 @@ def ruled_tables(segments, chars, cancel, limit):
                 paragraphs(reading_lines(owned), xs[c] + 3, xs[last_c + 1] - 3, cancel)
             )
             center = (ys[r] + ys[last_r + 1]) / 2
-            centered = (
-                owned
-                and abs(
-                    (max(g.top for g in owned) + min(g.bottom for g in owned)) / 2
-                    - center
-                )
-                < 6
+            centered = owned and abs(
+                (max(g.top for g in owned) + min(g.bottom for g in owned)) / 2 - center
+            ) < (
+                max(6, (ys[r] - ys[last_r + 1]) * 0.15)
+                if (owned[0].object_id or 0) < 0
+                else 6
             )
             layout[r].append(
                 w.Cell(
@@ -528,7 +695,8 @@ def ruled_tables(segments, chars, cancel, limit):
                 ),
                 heights=tuple(a - b for a, b in zip(ys, ys[1:])),
             )
-            result.append((xs[0], ys[-1], xs[-1], ys[0], table))
+            region = (xs[0], ys[-1], xs[-1], ys[0], table)
+            result.append(style_table(region, scene, cancel) if scene else region)
             used.update(i for i, _ in selected)
     return result, [g for i, g in enumerate(chars) if i not in used]
 
@@ -612,7 +780,9 @@ def borderless_tables(chars, cancel):
     return tables, [g for g in chars if id(g) not in owned]
 
 
-def flow_lines(lines, left, right, cancel, *, previous_bottom=None, body_size=12):
+def flow_lines(
+    lines, left, right, cancel, *, previous_bottom=None, body_size=12, measured=False
+):
     rows = []
     for line in sorted(lines, key=lambda item: (-item.baseline, item.left)):
         if rows and abs(rows[-1][0].baseline - line.baseline) < 2:
@@ -657,6 +827,7 @@ def flow_lines(lines, left, right, cancel, *, previous_bottom=None, body_size=12
             cancel,
             previous_bottom=previous_bottom,
             body_size=body_size,
+            measured=measured,
         )
     starts = clustered(b.left for _, b in pairs)
     candidate = (
@@ -752,86 +923,60 @@ def flow_lines(lines, left, right, cancel, *, previous_bottom=None, body_size=12
     return output
 
 
-def isolated_graphics(page, chars, images, dimensions, budget, cancel, limit):
-    """Render only isolated vector regions; surrounding text remains Word text."""
-    boxes = []
-    with page_objects(page, cancel=cancel, limit=limit) as objects:
-        for entry in objects:
-            obj = entry.object
-            cancel()
-            if obj.type == raw.FPDF_PAGEOBJ_PATH:
-                bounds = entry.bounds
-                if all(math.isfinite(x) for x in bounds):
-                    boxes.append(bounds)
-                if len(boxes) > 512:
-                    return []
-    groups = []
-    for box in boxes:
-        joined = box
-        remaining = []
-        for other in groups:
-            if (
-                joined[0] <= other[2] + 36
-                and other[0] <= joined[2] + 36
-                and joined[1] <= other[3] + 36
-                and other[1] <= joined[3] + 36
-            ):
-                joined = (
-                    min(joined[0], other[0]),
-                    min(joined[1], other[1]),
-                    max(joined[2], other[2]),
-                    max(joined[3], other[3]),
-                )
-            else:
-                remaining.append(other)
-        groups = remaining + [joined]
-    result = []
-    width, height = dimensions
-    for x, y, xx, yy in groups:
+def _keep_short_choices(content, available, cancel):
+    """Keep a short question and its consecutive lettered choices together."""
+
+    def label(p):
+        if isinstance(p, w.Paragraph) and not p.frame:
+            text = "".join(run.text for run in p.runs)
+            if "\n" not in text:
+                match = re.match(r"^\(([a-zA-Z])\)\s+", text)
+                if match:
+                    return match[1].upper()
+        return None
+
+    for i, prompt in enumerate(content):
         cancel()
-        x, y, xx, yy = (
-            max(0, x - 1),
-            max(0, y - 1),
-            min(width, xx + 1),
-            min(height, yy + 1),
-        )
-        if xx - x < 12 or yy - y < 12 or (xx - x) * (yy - y) > width * height * 0.85:
+        if not isinstance(prompt, w.Paragraph) or i + 2 >= len(content):
             continue
-        if any(
-            x <= (g.left + g.right) / 2 <= xx and y <= (g.bottom + g.top) / 2 <= yy
-            for g in chars
+        if not prompt.frame and not "".join(
+            r.text for r in prompt.runs
+        ).rstrip().endswith(("?", ":")):
+            continue
+        end = i + 1
+        for letter in "ABCDEF":
+            if end == len(content) or label(content[end]) != letter:
+                break
+            end += 1
+        if end - i < 3 or (end < len(content) and label(content[end])):
+            continue
+        start = i
+        if (
+            i
+            and isinstance(content[i - 1], w.Paragraph)
+            and content[i - 1].frame
+            and content[i - 1].frame.sides
+            and prompt.before <= prompt.line
+        ):
+            start -= 1
+        # Do not create long chains or tie a distant list to an earlier prompt.
+        group = content[start:end]
+        if (
+            any(p.before > p.line * 1.5 for p in group[1:])
+            or sum(
+                p.before + p.line * (1 + sum(run.text.count("\n") for run in p.runs))
+                for p in group
+            )
+            > available * 0.35
         ):
             continue
-        if any(
-            x < b.right and b.left < xx and y < b.top and b.bottom < yy for b in images
-        ):
-            continue
-        pixels = math.ceil((xx - x) * 2) * math.ceil((yy - y) * 2)
-        budget[1] += pixels * 4
-        limit(pixels <= 25_000_000 and budget[1] <= 256 * 1024 * 1024)
-        with closing(
-            page.render(scale=2, crop=(x, y, width - xx, height - yy))
-        ) as bitmap:
-            with bitmap.to_pil() as image, BytesIO() as stream:
-                image.save(stream, format="PNG")
-                result.append(
-                    (x, y, xx, yy, w.Picture(stream.getvalue(), xx - x, yy - y))
-                )
-    return result
+        for j in range(start, end - 1):
+            content[j] = replace(content[j], keep_next=True, keep_lines=True)
 
 
-def make_page(page, dimensions, blocks, budget, cancel, limit):
-    segments = path_segments(page, cancel, limit)
-    chars = glyphs(page, blocks, segments, cancel, limit)
-    graphics = isolated_graphics(
-        page, chars, [b for b in blocks if b.image], dimensions, budget, cancel, limit
-    )
-    return compose_page(
-        dimensions, blocks, chars, segments, graphics, budget, cancel, limit
-    )
-
-
-def compose_page(dimensions, blocks, chars, segments, graphics, budget, cancel, limit):
+def compose_page(
+    dimensions, blocks, chars, segments, graphics, budget, cancel, limit, *, scene=None
+):
     """Pure reconstruction shared by digital and recognized text geometry."""
     width, height = dimensions
     floating = [
@@ -844,30 +989,33 @@ def compose_page(dimensions, blocks, chars, segments, graphics, budget, cancel, 
         for g in graphics
         if not (isinstance(g[4], w.Picture) and g[4].position is not None)
     ]
-    # Extracted white lettering relied on a PDF background; Word's text flow
-    # has a white canvas. Keep that lettering visible and editable.
-    chars = [
-        replace(g, run=replace(g.run, color="000000"))
-        if min(int(g.run.color[i : i + 2], 16) for i in (0, 2, 4)) > 210
-        else g
-        for g in chars
-    ]
-    if not chars:
-        return w.Page(
-            width,
-            height,
-            tuple(
-                w.Paragraph((w.Run(b.text, b.size, b.bold, b.italic, b.font, b.color),))
-                for b in blocks
-                if b.text
-            ),
-        )
-    tables, remaining = ruled_tables(segments, chars, cancel, limit)
+    source_chars = chars
+    frames = scene.frames if scene else []
+    framed = {id(g) for *_, glyphs in frames for g in glyphs}
+    if scene:
+        chars = [
+            g for g in chars if id(g) not in scene.captured and id(g) not in framed
+        ]
+    fractions = scene.fractions if scene else []
+    if scene:
+        tables = list(scene.tables)
+        remaining = [
+            g for g in chars if scene.outside is None or id(g) in scene.outside
+        ]
+    else:
+        tables, remaining = ruled_tables(segments, chars, cancel, limit)
+    if not floating:
+        remaining = [
+            replace(g, run=replace(g.run, color="000000"))
+            if min(int(g.run.color[i : i + 2], 16) for i in (0, 2, 4)) > 210
+            else g
+            for g in remaining
+        ]
     text_tables, remaining = borderless_tables(remaining, cancel)
     tables.extend(text_tables)
     lines = reading_lines(remaining)
     sizes = Counter()
-    for glyph in chars:
+    for glyph in source_chars:
         sizes[round(glyph.run.size)] += len(glyph.text)
     body_size = sizes.most_common(1)[0][0]
     headers = [
@@ -884,16 +1032,36 @@ def compose_page(dimensions, blocks, chars, segments, graphics, budget, cancel, 
     story_glyphs = {id(g) for line in headers + footers for g in line.glyphs}
     # A page may contain only a table plus its footer. Table glyphs are already
     # outside `lines`, but still establish body content for this safeguard.
-    if len(story_glyphs) >= len(chars):
+    if not frames and len(story_glyphs) >= len(chars):
         headers, footers = [], []
         story_glyphs = set()
     story_lines = {id(line) for line in headers + footers}
     lines = [line for line in lines if id(line) not in story_lines]
-    body_chars = [g for g in chars if id(g) not in story_glyphs]
+    body_chars = [g for g in source_chars if id(g) not in story_glyphs]
     images = [b for b in blocks if b.image]
-    left = max(12, min(144, min([g.left for g in chars] + [b.left for b in images])))
+    left = max(
+        12,
+        min(
+            144,
+            min(
+                [g.left for g in source_chars]
+                + [b.left for b in images]
+                + [t[0] for t in tables]
+                + [g[0] for g in graphics + frames]
+            ),
+        ),
+    )
     right = max(
-        12, min(72, width - max([g.right for g in chars] + [b.right for b in images]))
+        12,
+        min(
+            72,
+            width
+            - max(
+                [g.right for g in source_chars]
+                + [b.right for b in images]
+                + [g[2] for g in graphics + frames]
+            ),
+        ),
     )
     top = max(
         12,
@@ -903,7 +1071,8 @@ def compose_page(dimensions, blocks, chars, segments, graphics, budget, cancel, 
             - max(
                 [g.top for g in body_chars]
                 + [b.top for b in images]
-                + [g[3] for g in graphics]
+                + [g[3] for g in graphics + frames]
+                + [t[3] for t in tables]
             ),
         ),
     )
@@ -914,7 +1083,7 @@ def compose_page(dimensions, blocks, chars, segments, graphics, budget, cancel, 
             min(
                 [g.bottom for g in body_chars]
                 + [b.bottom for b in images]
-                + [g[1] for g in graphics]
+                + [g[1] for g in graphics + frames]
             ),
         ),
     )
@@ -922,10 +1091,41 @@ def compose_page(dimensions, blocks, chars, segments, graphics, budget, cancel, 
         top = max(top, height - min(line.bottom for line in headers) + 8)
     if footers:
         bottom = max(bottom, max(line.top for line in footers) + 4)
+        if (
+            scene
+            and scene.footer_rule
+            and all(line.top < scene.footer_rule for line in footers)
+        ):
+            bottom = max(bottom, scene.footer_rule)
+    measured = bool(scene and (floating or frames or scene.figures) and not images)
+    if measured:
+        top = max(12, top - body_size * 0.25 - (1 if floating else 0))
+        right = max(12, right - 6)
     region_right = width - right
+    framed_paragraphs = []
+    for x, y, r, t, frame, glyphs in frames:
+        cancel()
+        line = Line(glyphs)
+        centered = abs(line.left + line.right - x - r) <= 8
+        inset = 2 + frame.size / 8 if frame.sides else 0
+        paragraph = w.Paragraph(
+            _display_runs(line),
+            "center" if centered else "left",
+            after=0,
+            line=max(line.size * 1.24, t - y - 2 * (frame.padding + frame.size / 8)),
+            left=max(0, x - left + inset),
+            right=max(0, region_right - r + inset),
+            first_line=0 if centered else max(0, line.left - x - inset),
+            frame=frame,
+            keep_lines=True,
+            keep_next=not frame.sides,
+        )
+        framed_paragraphs.append((x, y, r, t, paragraph))
     entities = (
         [(line.left, line.bottom, line.right, line.top, line) for line in lines]
         + tables
+        + framed_paragraphs
+        + fractions
         + [
             (
                 b.left,
@@ -977,11 +1177,12 @@ def compose_page(dimensions, blocks, chars, segments, graphics, budget, cancel, 
     entities.sort(key=lambda item: (-item[3], item[0]))
     content = []
     pending = []
-    previous_bottom = None
+    previous_bottom = height - top if measured else None
 
     def flush():
-        nonlocal previous_bottom
+        nonlocal previous_bottom, top
         if pending:
+            first_group = not content
             content.extend(
                 flow_lines(
                     pending,
@@ -990,31 +1191,88 @@ def compose_page(dimensions, blocks, chars, segments, graphics, budget, cancel, 
                     cancel,
                     previous_bottom=previous_bottom,
                     body_size=body_size,
+                    measured=measured,
                 )
             )
-            previous_bottom = pending[-1].bottom
+            if (
+                measured
+                and first_group
+                and content
+                and isinstance(content[0], w.Paragraph)
+            ):
+                # Set the first baseline from the actual line box. Ink heights
+                # vary with accents, and a floating layer has its own 1pt mark.
+                first = content[0]
+                margin = (
+                    height
+                    - pending[0].baseline
+                    - first.line
+                    + pending[0].size * 0.19
+                    - (1.15 if floating else 0)
+                )
+                if 12 <= margin <= 144:
+                    top = margin
+                    content[0] = replace(first, before=0)
+            previous_bottom = (
+                pending[-1].baseline - pending[-1].size * 0.25
+                if measured
+                else pending[-1].bottom
+            )
             pending.clear()
 
-    for x, y, xx, yy, item in entities:
+    for index, (x, y, xx, yy, item) in enumerate(entities):
         cancel()
         if isinstance(item, Line):
             pending.append(item)
         else:
             flush()
             before = (
-                max(0, previous_bottom - yy - 3) if previous_bottom is not None else 0
+                max(0, previous_bottom - yy - (1 if measured else 3))
+                if previous_bottom is not None
+                else 0
             )
+            if isinstance(item, (w.Paragraph, w.Picture)) and measured:
+                before = max(0, previous_bottom - yy)
+                if (
+                    content
+                    and isinstance(content[-1], w.Paragraph)
+                    and before <= 2 * body_size
+                    and (isinstance(item, w.Picture) or item.frame.sides)
+                ):
+                    content[-1] = replace(content[-1], keep_next=True, keep_lines=True)
+                if isinstance(item, w.Picture):
+                    following = (
+                        entities[index + 1] if index + 1 < len(entities) else None
+                    )
+                    link = bool(
+                        following
+                        and isinstance(following[4], Line)
+                        and 0 <= y - following[3] <= 2 * body_size
+                        and not LIST_START.match(
+                            "".join(r.text for r in line_runs(following[4]))
+                        )
+                    )
+                    # The page has minimum margins even for edge-to-edge
+                    # sources. Move a small edge figure inward before scaling.
+                    inset = max(0, min(x, region_right - item.width) - left)
+                    item = replace(item, left=inset, keep_next=link, measured=True)
+                content.append(replace(item, before=before))
+                previous_bottom = y
+                continue
             if isinstance(item, w.Table):
                 content.append(replace(item, before=before, left=max(0, x - left)))
             elif isinstance(item, w.Columns):
                 content.append(replace(item, before=before))
             else:
                 content.append(replace(item, left=max(0, x - left), before=before))
-            previous_bottom = y
+            previous_bottom = y - 1 if measured else y
     flush()
+    if measured:
+        _keep_short_choices(content, height - top - bottom, cancel)
     header = tuple(paragraphs(headers, left, region_right, cancel, body_size=body_size))
     footer = tuple(paragraphs(footers, left, region_right, cancel, body_size=body_size))
     budget[2] += sum(len(p.runs) for p in walk_paragraphs(content))
+    budget[2] += 2 * len(fractions)
     budget[2] += sum(len(row) for table in walk_tables(content) for row in table.rows)
     budget[2] += sum(len(p.runs) for p in header + footer)
     limit(budget[2] <= 50_000)

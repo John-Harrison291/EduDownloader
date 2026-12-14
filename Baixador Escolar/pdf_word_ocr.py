@@ -28,6 +28,7 @@ class Recognition:
     peak_memory_bytes: int
     regions: int
     engine: str = "tesseract"
+    protected_words: int = 0
 
 
 def _score(words):
@@ -91,7 +92,50 @@ def _inverse_box(box, angle, width, height):
     return box
 
 
-def _graphics(image, erased, digital_boxes, segments, dimensions, store, cancel):
+def decorative_image(source):
+    """Look for distributed, multicolour ink rather than a single logo or a tint."""
+    with source.resize((96, 96)) as sample:
+        tiles, hues = set(), set()
+        saturated = 0
+        for i, pixel in enumerate(sample.get_flattened_data()):
+            r, g, b = pixel[:3]
+            if max(r, g, b) - min(r, g, b) >= 65:
+                saturated += 1
+                tiles.add((i % 96 // 16, i // 1536))
+                hues.add((r // 64, g // 64, b // 64))
+        return saturated >= 96 * 96 * 0.12 and len(tiles) >= 20 and len(hues) >= 12
+
+
+def _paper(image, box):
+    a, b, c, d = box
+    # Include both centre pixels on even-width edges, and guard stripes
+    # between the corners. Work is bounded independently of word length.
+    xs = {a, c, (a + c) // 2, (a + c + 1) // 2, a + (c - a) // 4, c - (c - a) // 4}
+    ys = {b, d, (b + d) // 2, (b + d + 1) // 2, b + (d - b) // 4, d - (d - b) // 4}
+    rim = [image.getpixel((u, v))[:3] for u in (a, c) for v in ys]
+    rim.extend(image.getpixel((u, v))[:3] for u in xs for v in (b, d))
+    paper = tuple(int(median(channel)) for channel in zip(*rim))
+    if (
+        min(paper) >= 220
+        and max(paper) - min(paper) < 20
+        and all(max(pixel) - min(pixel) < 35 for pixel in rim)
+    ):
+        return paper
+    return None
+
+
+def _graphics(
+    image,
+    erased,
+    segments,
+    dimensions,
+    store,
+    cancel,
+    protected,
+    *,
+    grids=(),
+    retained=None,
+):
     """Retain coherent non-text crops, with recovered text removed once."""
     scale = min(
         1, 1399 / image.width, (1_990_000 / (image.width * image.height)) ** 0.5
@@ -100,21 +144,63 @@ def _graphics(image, erased, digital_boxes, segments, dimensions, store, cancel)
         cleaned = rgb.resize((round(image.width * scale), round(image.height * scale)))
     try:
         draw = ImageDraw.Draw(cleaned)
-        for x, y, xx, yy in (*erased, *digital_boxes):
+        pending = {}
+        for index, (x, y, xx, yy) in enumerate(erased):
             cancel()
-            draw.rectangle(
-                (
-                    int(x * scale) - 2,
-                    int(y * scale) - 2,
-                    int(xx * scale) + 2,
-                    int(yy * scale) + 2,
-                ),
-                fill="white",
+            # Erase ink only on a demonstrably plain paper background. Sample
+            # the perimeter, never the dark foreground of the recognized word.
+            a, b = max(0, int(x * scale) - 1), max(0, int(y * scale) - 1)
+            c, d = (
+                min(cleaned.width - 1, int(xx * scale) + 1),
+                min(cleaned.height - 1, int(yy * scale) + 1),
             )
-        for x, y, xx, yy in segments:
-            draw.line(
-                (x * scale, y * scale, xx * scale, yy * scale), fill="white", width=4
+            if c <= a or d <= b:
+                protected[index] = (a, b, c, d)
+                continue
+            paper = _paper(cleaned, (a, b, c, d))
+            if paper:
+                pending[index] = ((a, b, c, d), paper)
+            else:
+                protected[index] = (a, b, c, d)
+        # One protected cell keeps its whole table together. A coloured stamp
+        # elsewhere must not disable unrelated editable grids on the same page.
+        if retained is None:
+            retained = set()
+        for members, rules in grids:
+            cancel()
+            if not members.isdisjoint(protected):
+                retained.update(rules)
+                for index in members:
+                    if index in pending:
+                        protected[index] = pending.pop(index)[0]
+        for box, paper in pending.values():
+            cancel()
+            draw.rectangle(box, fill=paper)
+        for rule in segments:
+            cancel()
+            if rule in retained:
+                continue
+            x, y, xx, yy = rule
+            # raster_segments accepts rules up to seven sampled pixels wide.
+            # Sample beyond both shoulders, including the resampling fringe.
+            bounds = (
+                max(0, round(min(x, xx) * scale) - 5),
+                max(0, round(min(y, yy) * scale) - 5),
+                min(cleaned.width - 1, round(max(x, xx) * scale) + 5),
+                min(cleaned.height - 1, round(max(y, yy) * scale) + 5),
             )
+            paper = _paper(cleaned, bounds)
+            if paper:
+                draw.line(
+                    (
+                        round(x * scale),
+                        round(y * scale),
+                        round(xx * scale),
+                        round(yy * scale),
+                    ),
+                    fill=paper,
+                    width=9,
+                )
         with (
             ImageOps.grayscale(cleaned) as gray,
             gray.point(lambda v: 0 if v < 225 else 255) as binary,
@@ -124,6 +210,8 @@ def _graphics(image, erased, digital_boxes, segments, dimensions, store, cancel)
                 for c in ink_components(binary, cancel)
                 if c.area > 160 and c.width > 16 and c.height > 16
             ]
+        # A word with no reliable background belongs to the preserved image,
+        # even when the ink alone falls below the component size threshold.
         boxes = []
         for item in candidates:
             x, y, xx, yy = item.left, item.top, item.right, item.bottom
@@ -134,12 +222,23 @@ def _graphics(image, erased, digital_boxes, segments, dimensions, store, cancel)
                 else:
                     remaining.append((a, b, aa, bb))
             boxes = remaining + [(x, y, xx, yy)]
+        for a, b, c, d in protected.values():
+            cancel()
+            others = []
+            for x, y, xx, yy in boxes:
+                if x < c + 12 and a < xx + 12 and y < d + 12 and b < yy + 12:
+                    a, b, c, d = min(a, x), min(b, y), max(c, xx), max(d, yy)
+                else:
+                    others.append((x, y, xx, yy))
+            boxes = others + [(a, b, c, d)]
+            if len(boxes) > 128:
+                raise VisionLimit("graphic crop limit")
         if len(boxes) > 128:
             raise VisionLimit("graphic crop limit")
         result = []
         for x, y, xx, yy in boxes:
             cancel()
-            if xx - x < 24 or yy - y < 24:
+            if not protected and (xx - x < 24 or yy - y < 24):
                 continue
             box = (
                 max(0, x - 2),
@@ -282,8 +381,14 @@ def recognize_page(image, dimensions, native, analysis, runtime, store, cancel):
                 end += 1
             if end == start:
                 raise VisionLimit("recognition pixel limit")
+            selected_crops = [crops[number] for number in missing[start:end]]
+            # One-line segmentation only for a batch of low, wide strips.
+            # Tall blocks and multi-column scans keep their regional layout.
+            line_only = all(
+                im.height <= 120 and im.width > im.height * 6 for im in selected_crops
+            )
             batch = runtime.recognize(
-                [crops[number] for number in missing[start:end]], cancel=cancel
+                selected_crops, psm=7 if line_only else 6, cancel=cancel
             )
             if isinstance(windows, OcrBatch):
                 engine = "windows-ocr+tesseract"
@@ -376,20 +481,6 @@ def recognize_page(image, dimensions, native, analysis, runtime, store, cancel):
             )
             x, y, xx, yy = region.box
             rw, rh = (crop.height, crop.width) if angle in (90, 270) else crop.size
-            for key in valid_lines:
-                row = by_line[key]
-                box = _inverse_box(
-                    (
-                        min(word.left for word in row),
-                        min(word.top for word in row),
-                        max(word.left + word.width for word in row),
-                        max(word.top + word.height for word in row),
-                    ),
-                    angle,
-                    crop.width,
-                    crop.height,
-                )
-                erased.append((x + box[0], y + box[1], x + box[2], y + box[3]))
             # Rotated cards become horizontal editable text in their own region.
             mx, my = (xx - x) / rw / sx, (yy - y) / rh / sy
             line_sizes, line_bottoms, line_heights = {}, {}, {}
@@ -453,6 +544,7 @@ def recognize_page(image, dimensions, native, analysis, runtime, store, cancel):
                 if duplicate:
                     continue
                 seen.append((text, source_box))
+                erased.append(source_box)
                 key = word.block, word.paragraph, word.line
                 size = (
                     median(line_sizes[key])
@@ -502,34 +594,59 @@ def recognize_page(image, dimensions, native, analysis, runtime, store, cancel):
         )
         # A number line, answer rule or diagram stays graphical. Erase only
         # dividers for tables actually recoverable by the shared table engine.
-        table_segments = tuple(
-            pixel
-            for pixel, segment in zip(analysis.segments, segments)
-            if any(
-                left - 2
+        # The ends of a rule can extend beyond the centre of the intersecting
+        # divider. The tolerance is in analysis pixels, not fixed page units.
+        dx = max(2, 5 / (sx * analysis.scale))
+        dy = max(2, 5 / (sy * analysis.scale))
+        grids = []
+        table_segments = set()
+        for left, bottom, right, top, _ in tables:
+            cancel()
+            members = {
+                i
+                for i, g in enumerate(chars)
+                if left - 1 <= (g.left + g.right) / 2 <= right + 1
+                and bottom - 1 <= (g.top + g.bottom) / 2 <= top + 1
+            }
+            rules = {
+                pixel
+                for pixel, segment in zip(analysis.segments, segments)
+                if left - dx
                 <= min(segment[0], segment[2])
                 <= max(segment[0], segment[2])
-                <= right + 2
-                and bottom - 2
+                <= right + dx
+                and bottom - dy
                 <= min(segment[1], segment[3])
                 <= max(segment[1], segment[3])
-                <= top + 2
-                for left, bottom, right, top, _ in tables
-            )
-        )
+                <= top + dy
+            }
+            grids.append((members, rules))
+            table_segments.update(rules)
+        retained = set()
+        protected = {}
         graphics = (
             _graphics(
                 image,
                 erased,
-                digital_boxes,
-                table_segments,
+                sorted(table_segments),
                 dimensions,
                 store,
                 cancel,
+                protected,
+                grids=grids,
+                retained=retained,
             )
             if chars
             else ()
         )
+        if protected:
+            review = True
+            chars = [g for i, g in enumerate(chars) if i not in protected]
+            segments = tuple(
+                s
+                for s, rule in zip(segments, analysis.segments)
+                if rule not in retained
+            )
         return Recognition(
             tuple(chars),
             graphics,
@@ -540,10 +657,57 @@ def recognize_page(image, dimensions, native, analysis, runtime, store, cancel):
             peak,
             len(regions),
             engine,
+            len(protected),
         )
     finally:
         for crop in crops:
             crop.close()
+
+
+def recover_layer(image, dimensions, hidden, cancel):
+    """Accept only an aligned, paper-backed layer on a searchable scan.
+
+    Require actual ink in the character boxes and clear margins around every
+    line. Do not erase anything until the entire layer passes the checks.
+    """
+    # Ink overlap cannot establish which digit was actually printed. For
+    # numeric material rely on the visible scan instead of the hidden values.
+    if not 8 <= len(hidden) <= 10000 or any(g.text.isnumeric() for g in hidden):
+        return False
+    sx, sy = image.width / dimensions[0], image.height / dimensions[1]
+    boxes = []
+    area = 0
+    for line in layout.reading_lines(hidden):
+        cancel()
+        a, b = int(line.left * sx) - 3, int((dimensions[1] - line.top) * sy) - 3
+        c, d = int(line.right * sx) + 3, int((dimensions[1] - line.bottom) * sy) + 3
+        if not (0 <= a < c < image.width and 0 <= b < d < image.height):
+            return False
+        paper = _paper(image, (a, b, c, d))
+        if not paper:
+            return False
+        boxes.append(((a, b, c, d), paper))
+        hits = letters = 0
+        for glyph in line.glyphs:
+            cancel()
+            if not glyph.text.isalnum():
+                continue
+            letters += 1
+            x, y = int(glyph.left * sx), int((dimensions[1] - glyph.top) * sy)
+            r, t = int(glyph.right * sx), int((dimensions[1] - glyph.bottom) * sy)
+            area += max(0, r - x) * max(0, t - y)
+            if r <= x or t <= y or area > image.width * image.height:
+                return False
+            with image.crop((x, y, r, t)) as ink:
+                hits += all(
+                    low < 140 and high > 190 for low, high in ink.getextrema()[:3]
+                )
+        if not letters or hits < letters * 0.9:
+            return False
+    draw = ImageDraw.Draw(image)
+    for box, paper in boxes:
+        draw.rectangle(box, fill=paper)
+    return True
 
 
 def analyze_page(image, dimensions, chars, cancel):
@@ -558,18 +722,3 @@ def analyze_page(image, dimensions, chars, cancel):
         for g in chars
     ]
     return analyze(image, boxes, cancel=cancel)
-
-
-def digital_graphics(image, dimensions, chars, store, cancel):
-    """An existing text layer needs no OCR; remove its visible raster copy."""
-    sx, sy = image.width / dimensions[0], image.height / dimensions[1]
-    boxes = [
-        (
-            g.left * sx,
-            (dimensions[1] - g.top) * sy,
-            g.right * sx,
-            (dimensions[1] - g.bottom) * sy,
-        )
-        for g in chars
-    ]
-    return _graphics(image, (), boxes, (), dimensions, store, cancel)

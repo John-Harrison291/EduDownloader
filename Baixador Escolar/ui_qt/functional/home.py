@@ -22,7 +22,7 @@ TOOLS = (
         "pdf_word",
         "document",
         "PDF para Word",
-        "Transforme PDFs em documentos editáveis.",
+        "Converta um PDF em arquivo do Word.",
     ),
     ("merge", "copies", "Juntar PDFs", "Reúna vários PDFs em um único arquivo."),
     (

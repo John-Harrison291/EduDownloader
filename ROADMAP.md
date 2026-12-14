@@ -10,7 +10,7 @@ O roadmap acompanha o produto único e gratuito para Windows x64. O proprietári
 | GOAL 04 — Implementação do Design System Qt | Concluído. O proprietário homologou a galeria e aprovou o Design System e os refinamentos. [Galeria, decisões e resultados do recorte 06.1](Baixador%20Escolar/docs/GOAL_04_DESIGN_SYSTEM_QT.md). |
 | GOAL 05 — Implementação incremental das novas telas e substituição da interface legada | Conclusão aprovada pelo proprietário. As 17 interfaces usam Qt Widgets. DOCX, ODT, prévia Office e OCR em português passaram pela homologação com os componentes reais. [Campanha da candidata](Baixador%20Escolar/docs/GOAL_05_CANDIDATA_QT.md) · [Composição definitiva](Baixador%20Escolar/docs/GOAL_05_9_CONCLUSAO.md). |
 | GOAL 06 — Homologação visual, acessibilidade e desempenho | Concluído com aprovação do proprietário. Prévias maiores nas ferramentas, seletores liberados após carregar as preferências, paginação mais rápida e texto Office antecipado. [Resultados e validação final](META_GOAL_06_RESULTADOS.md) · [Comparação sequencial e limites](META_GOAL_06_COMPLEMENTO.md). |
-| GOAL 07 — Conversor avançado de PDF para Word | Planejado. Definir recorte e critérios a partir da cobertura efetiva do conversor existente. |
+| GOAL 07 — Conversor avançado de PDF para Word | Concluído com aprovação do proprietário, inclusive o refinamento de edição. Modo único, automático, gratuito e offline. [Resultados e validação final](META_GOAL_07_RESULTADOS.md) · [Refinamento e limites](META_GOAL_07_REFINAMENTO.md). |
 | GOAL 08 — Investigação de novas funcionalidades | Planejado. Investigar utilidade, custo, privacidade e viabilidade. |
 | GOAL 09 — Segurança e conformidade | Planejado. Revisar as fronteiras de segurança, dependências, integridade e redistribuição. |
 | GOAL 10 — Instalador e distribuição | Planejado. Validar a composição Qt, o pacote portátil e a compatibilidade da instalação. |
@@ -47,3 +47,17 @@ O proprietário aprovou a identidade visual, o uso do espaço nas ferramentas e 
 - **Distribuição.** Os GOALs 10 a 12 mantêm a validação da atualização online, do portátil, do instalador, do ciclo de instalação, atualização e desinstalação e da homologação final antes de uma nova publicação. A release 3.0.0 permanece a versão publicada.
 
 A geração de PDF pesquisável e selecionável a partir de TXT é uma melhoria funcional própria. A versão da futura distribuição será definida na etapa apropriada. Subdivisões, mudanças de escopo e início de novos GOALs dependem de aprovação.
+
+## GOAL 07 concluído em 14 de dezembro de 2026
+
+O proprietário aprovou a qualidade visual, a precisão textual, as figuras, as tabelas e a estabilidade durante a edição. O professor continua com uma única ação de conversão. O aplicativo analisa cada região localmente, usa reconhecimento de texto quando apropriado e preserva a composição de artes e figuras.
+
+Na amostra de seis páginas, o LibreOffice manteve 22 questões, 88 alternativas, 89 células editáveis e três figuras. Oito edições confirmaram o deslocamento das molduras e figuras com o texto. As três artes mantiveram os pixels originais em um DOCX 48,59% menor que o da primeira implementação do GOAL 07. A [campanha reproduzível](Baixador%20Escolar/tests/pdf_word_campaign.py) usa documentos sintéticos. O material de avaliação permanece privado.
+
+### Limites após a aprovação
+
+- A homologação específica no Microsoft Word permanece pendente. A edição pode alterar a paginação e exigir ajuste dos rodapés que reproduzem números impressos no PDF.
+- Rótulos incorporados a figuras e textos de artes podem permanecer como imagem. Equações complexas, documentos com mais camadas, tabelas irregulares e digitalizações degradadas ainda exigem revisão.
+- Continuam abertas a inicialização fria do PDFium e as [pendências anteriores](#pendências-preservadas) de desempenho, acessibilidade, segurança, conformidade e distribuição. A publicação do código-fonte preserva a release 3.0.0, a versão e a licença.
+
+O GOAL 08 permanece planejado e não foi iniciado.
