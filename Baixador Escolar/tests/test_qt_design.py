@@ -95,6 +95,17 @@ class DesignTests(unittest.TestCase):
         with self.assertLogs("ui_qt.appearance", level="WARNING"):
             self.assertEqual(load_family(Path("sem-fonte.ttf"), "Segoe UI"), "Segoe UI")
 
+    def test_modified_font_never_reaches_qt(self):
+        with (
+            patch("ui_qt.appearance.QFontDatabase") as database,
+            self.assertLogs("ui_qt.appearance", level="WARNING"),
+        ):
+            self.assertEqual(
+                load_family(FONT_PATH.with_name("OFL.txt"), "Segoe UI"), "Segoe UI"
+            )
+            database.addApplicationFontFromData.assert_not_called()
+            database.addApplicationFont.assert_not_called()
+
     def test_manifest_and_rendered_theme_cycle(self):
         self.assertEqual(
             (

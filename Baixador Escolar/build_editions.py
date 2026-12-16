@@ -12,7 +12,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import zipfile
 
 from constants import APP_NAME, ProductEdition, REQUIRED_EXECUTABLES
 from edition_profiles import select_build_profile
@@ -55,6 +54,39 @@ def source_inventory(root: Path) -> dict[str, str]:
     return inventory
 
 
+def verify_offline_inputs(wheelhouse: Path, manifest: Path) -> None:
+    """Confere os bytes antes de iniciar o pip, sem importar as dependências alvo."""
+    packages = json.loads(manifest.read_bytes())["packages"]
+    expected = {item["filename"]: item for item in packages}
+    if (
+        not packages
+        or len(expected) != len(packages)
+        or any(
+            p.is_symlink() or p.is_junction() for p in (wheelhouse, *wheelhouse.parents)
+        )
+    ):
+        raise ValueError("Origem dos wheels inválida")
+    files = {p.name: p for p in wheelhouse.iterdir()}
+    if files.keys() != expected.keys():
+        raise ValueError("Conjunto de wheels divergente")
+    for name, path in files.items():
+        item = expected[name]
+        if (
+            not name.endswith(".whl")
+            or path.is_symlink()
+            or path.is_junction()
+            or not path.is_file()
+            or path.stat().st_size != item["size"]
+        ):
+            raise ValueError("Arquivo de entrada inválido")
+        with path.open("rb") as stream:
+            if (
+                hashlib.file_digest(stream, "sha256").hexdigest().upper()
+                != item["sha256"]
+            ):
+                raise ValueError("SHA-256 do wheel divergente")
+
+
 def run_build(
     edition: str,
     *,
@@ -67,14 +99,18 @@ def run_build(
     expected_version = version if expected_version is None else expected_version
     if (
         expected_version != version
-        or platform.python_version() != "3.14.6"
+        or platform.python_version() != "3.14.11"
         or os.name != "nt"
         or sys.maxsize <= 2**32
     ):
         raise RuntimeError(
-            f"Requires Windows x64 CPython 3.14.6 and requested version {version}"
+            f"Requires Windows x64 CPython 3.14.11 and requested version {version}"
         )
     inputs_root = inputs_root.resolve(strict=True)
+    verify_offline_inputs(
+        inputs_root / "build-compliance-wheels/wheelhouse",
+        ROOT / "docs/compliance/python/PYTHON_WHEEL_PROVENANCE.json",
+    )
     ocr_source = inputs_root / "Componentes/OCR-Community"
     validate_ocr_component(ROOT, source=ocr_source)
     inputs = source_inventory(ROOT)
@@ -87,7 +123,8 @@ def run_build(
     evidence = run_root / "evidence"
     evidence.mkdir()
     env = {
-        **os.environ,
+        **{k: v for k, v in os.environ.items() if not k.upper().startswith("PIP_")},
+        "PIP_CONFIG_FILE": os.devnull,
         "PYTHONIOENCODING": "utf-8",
         "PIP_NO_INDEX": "1",
         "EDUDOWNLOADER_WHEELHOUSE": str(
@@ -118,15 +155,20 @@ def run_build(
         if completed.returncode:
             raise RuntimeError(f"Gate failed: {label}; see isolated evidence log")
 
-    run("create-environment", [sys.executable, "-m", "venv", run_root / "venv"])
+    run("create-environment", [sys.executable, "-I", "-m", "venv", run_root / "venv"])
     python = run_root / "venv/Scripts/python.exe"
     run(
         "offline-install",
         [
             python,
+            "-I",
             "-m",
             "pip",
+            "--isolated",
             "install",
+            "--no-cache-dir",
+            "--only-binary=:all:",
+            "--force-reinstall",
             "--no-index",
             "--find-links",
             inputs_root / "build-compliance-wheels/wheelhouse",
@@ -233,15 +275,15 @@ def run_build(
         shutil.copyfile(inputs_root / filename, output / filename)
     stage_ocr_component(ROOT, output, source=ocr_source)
     (output / "README.txt").write_text(
-        f"{APP_NAME} {version}\n"
-        "INTERNAL VALIDATION ONLY — não autorizado para publicação.\n\n"
-        "Downloads, Arquivos, PDF, Documentos, Mídia, Configurações e Início.\n"
-        "PDF para Word: PDFium + writer OOXML próprio e OCR local quando o componente está presente.\n"
-        "Componentes/OCR inclui motor, modelos e licenças verificados para homologação offline.\n"
-        "LibreOffice é um componente separado, obtido pelo fluxo oficial; não está neste pacote.\n"
-        "Notices e informações de fonte de terceiros: pasta Licencas.\n"
-        "Windows 11: alvo validado; Windows 10 e máquina sem VC Runtime: pendentes.\n"
-        "VC Runtime é pré-requisito externo; não há DLL app-local adicionada.\n",
+        f"{APP_NAME}\nWindows x64 · Versão técnica {version}\n"
+        "Cópia de avaliação. Distribuição ainda não autorizada.\n\n"
+        "Extraia o ZIP inteiro antes de abrir EduDownloader.exe no modo portátil.\n"
+        "Use apenas materiais próprios ou autorizados.\n"
+        "O reconhecimento de texto funciona localmente. Revise números e tabelas.\n"
+        "TXT funciona sem o LibreOffice. Para outros documentos, consulte Configurações.\n"
+        "O aplicativo e o instalador não têm assinatura digital de produção.\n"
+        "O Windows pode exibir um aviso. Na escola, consulte a equipe de TI.\n"
+        "Consulte LICENSE e Licencas para licenças, avisos e fontes de terceiros.\n",
         encoding="utf-8",
         newline="\n",
     )
@@ -286,26 +328,25 @@ def run_build(
         run_root / "work/EduDownloader/Analysis-00.toc",
     ]
     run("edition-guard", guard)
+    from validate_edition_distribution import (
+        edition_classification,
+        inventory,
+        write_portable_zip,
+    )
+    from validate_distribution import sha256_file
+
     archive_path = run_root / (profile.output_directory + ".zip")
-    with zipfile.ZipFile(
-        archive_path, "x", compression=zipfile.ZIP_DEFLATED
-    ) as archive:
-        for path in sorted(output.rglob("*")):
-            if path.is_file():
-                archive.write(
-                    path, output.name + "/" + path.relative_to(output).as_posix()
-                )
+    write_portable_zip(archive_path, output)
     run("zip-guard", [*guard, "--zip", archive_path])
     if inputs != source_inventory(ROOT):
         raise RuntimeError("Source inputs changed during build; output is not approved")
-    from validate_edition_distribution import edition_classification, inventory
 
     manifest = {
         "classification": edition_classification(profile),
         "profile": profile.as_contract(),
         "source_inputs": inputs,
         "distribution": inventory(output),
-        "zip_sha256": hashlib.sha256(archive_path.read_bytes()).hexdigest().upper(),
+        "zip_sha256": sha256_file(archive_path).upper(),
         "zip_size": archive_path.stat().st_size,
         "steps": steps,
         "frozen_smoke": "PENDING",

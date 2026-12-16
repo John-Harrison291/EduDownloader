@@ -314,6 +314,27 @@ class PdfToolsServiceTests(unittest.TestCase):
                 self.assertEqual(result.page_count, len(expected))
                 self.assertEqual(page_widths(output), expected)
 
+    def test_extract_never_carries_an_omitted_page_through_a_link(self):
+        from pypdf.annotations import Link
+        from pypdf.generic import DecodedStreamObject, NameObject
+
+        source, output = self.root / "aula.pdf", self.root / "atividade.pdf"
+        with PdfWriter() as writer:
+            writer.add_blank_page(width=100, height=100)
+            omitted = writer.add_blank_page(width=100, height=100)
+            stream = DecodedStreamObject()
+            stream.set_data(b"% GABARITO_PRIVADO")
+            omitted[NameObject("/Contents")] = writer._add_object(stream)
+            writer.add_annotation(0, Link(rect=(0, 0, 10, 10), target_page_index=1))
+            writer.write(source)
+        original = source.read_bytes()
+        output.write_bytes(b"anterior")
+        with self.assertRaisesRegex(InvalidPdfError, "outras páginas"):
+            self.service.extract_pages(source, "1", output, overwrite=True)
+        self.assertEqual(source.read_bytes(), original)
+        self.assertEqual(output.read_bytes(), b"anterior")
+        self.assertNotIn(b"GABARITO_PRIVADO", output.read_bytes())
+
     def test_extract_rejects_invalid_selection_and_document(self) -> None:
         source = self.root / "origem.pdf"
         invalid = self.root / "corrompido.pdf"
@@ -1272,6 +1293,27 @@ class PdfToolsServiceTests(unittest.TestCase):
         write_sized_pdf(unsafe, ((14_401, 72),))
         with self.assertRaisesRegex(PdfToolsError, "limite seguro"):
             self.service.pdf_to_images(unsafe, None, "PNG", destination)
+
+    def test_export_cancelled_while_waiting_does_not_open_pdfium(self):
+        source = self.root / "aula.pdf"
+        write_pdf(source, (100,))
+        cancel = Event()
+
+        def waiting(**kwargs):
+            cancel.set()
+            return False
+
+        with (
+            patch("pdfium_access.PDFIUM_LOCK") as lock,
+            patch("pdf_tools._open_pdfium_document") as start,
+            self.assertRaises(PdfOperationCancelled),
+        ):
+            lock.acquire.side_effect = waiting
+            self.service.pdf_to_images(
+                source, None, "PNG", self.root, cancel_event=cancel
+            )
+        start.assert_not_called()
+        lock.release.assert_not_called()
 
     def test_pdf_to_images_cancellation_rolls_back_new_and_existing_outputs(
         self,

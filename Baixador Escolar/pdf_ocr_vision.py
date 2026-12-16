@@ -149,7 +149,7 @@ def ink_components(binary, cancel=lambda: None):
     return [Ink(*bounds[i]) for i in range(len(parents)) if find(i) == i]
 
 
-def _line_regions(components, *, vertical=False):
+def _line_regions(components, *, vertical=False, short_groups=None):
     # Also look along the other axis for rotated cards. OCR decides whether the
     # candidate is text; a connected shape alone never becomes an invented word.
     if vertical:
@@ -181,6 +181,8 @@ def _line_regions(components, *, vertical=False):
             groups[-1].append(item)
         for group in groups:
             if len(group) < 3:
+                if short_groups is not None and len(short_groups) < MAX_REGIONS * 4:
+                    short_groups.append(group)
                 continue
             box = (
                 min(c.left for c in group),
@@ -192,6 +194,63 @@ def _line_regions(components, *, vertical=False):
                 box = (box[1], box[0], box[3], box[2])
             result.append(TextRegion(box, len(group), vertical))
     return result
+
+
+def _short_cell_regions(groups, segments, regions, pad, cancel):
+    """Recover isolated values only inside a ruled row with adjacent cells."""
+    rows = [s for s in segments if s[1] == s[3]]
+    dividers = [s for s in segments if s[0] == s[2]]
+    if len(rows) < 2 or len(dividers) < 3:
+        return
+    for group in groups:
+        cancel()
+        if len(regions) >= MAX_REGIONS:
+            break
+        x, right = group[0].left, max(c.right for c in group)
+        y, bottom = min(c.top for c in group), max(c.bottom for c in group)
+        if bottom - y < 5:
+            continue
+        if any(
+            x < b and right > a and y < d and bottom > c
+            for a, c, b, d in (r.box for r in regions)
+        ):
+            continue
+        # Use only the two rules immediately above and below this ink.
+        above = below = None
+        for rule in rows:
+            left, level, end, _ = rule
+            if left < x and right < end:
+                if level < y and (above is None or level > above[1]):
+                    above = rule
+                if level > bottom and (below is None or level < below[1]):
+                    below = rule
+        if above is None or below is None:
+            continue
+        # Rasterised corners can differ by a few pixels on the analysis grid.
+        edges = sorted(
+            {
+                column
+                for column, top, _, end in dividers
+                if max(above[0], below[0]) - 3 <= column <= min(above[2], below[2]) + 3
+                and top <= above[1] + 3
+                and end >= below[1] - 3
+            }
+        )
+        if len(edges) < 3:
+            continue
+        # Adjacent digits may lie on opposite sides of a divider.
+        for left, end in zip(edges, edges[1:]):
+            ink = [c for c in group if left < c.left and c.right < end]
+            if not ink or len(regions) >= MAX_REGIONS:
+                continue
+            a, b = ink[0].left, max(c.right for c in ink)
+            box = (
+                max(a - pad, min(a, left + 2)),
+                max(y - pad, min(y, above[1] + 2)),
+                min(b + pad, max(b, end - 2)),
+                min(bottom + pad, max(bottom, below[1] - 2)),
+            )
+            regions.append(TextRegion(box, len(ink)))
 
 
 def _band_regions(binary, cancel):
@@ -384,7 +443,8 @@ def analyze(image, digital_boxes=(), *, cancel=lambda: None):
         if region.components >= 4
         and region.box[3] - region.box[1] > (region.box[2] - region.box[0]) * 1.8
     ]
-    horizontal = _line_regions(letters)
+    short_groups = []
+    horizontal = _line_regions(letters, short_groups=short_groups)
     # A vertical alignment through several horizontal lines is a column of
     # unrelated letters, not evidence of a rotated card.
     uncovered_bands = [
@@ -418,10 +478,13 @@ def analyze(image, digital_boxes=(), *, cancel=lambda: None):
     candidates = horizontal + uncovered_bands + vertical_regions
     padding = max(8, median(c.height for c in letters) * 1.3) if letters else 8
     regions = _merge_regions(candidates, padding, cancel)
+    normal_count = len(regions)
+    margin = max(5, min(20, padding / 2))
+    _short_cell_regions(short_groups, segments, regions, margin, cancel)
     output = []
-    for region in regions:
+    for index, region in enumerate(regions):
         x, y, xx, yy = region.box
-        pad = max(5, min(20, padding / 2))
+        pad = margin if index < normal_count else 0
         if region.vertical:
             pad = max(pad, min(100, (xx - x) * 0.16))
         box = (

@@ -3,10 +3,16 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import csv
 import hashlib
+import io
 import json
+import ntpath
 import re
+import stat
 import zipfile
+import zlib
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.parser import BytesParser
@@ -27,7 +33,7 @@ DEFAULT_MANIFEST_PATH = (
     PROJECT_DIR / "docs" / "compliance" / "python" / "PYTHON_WHEEL_PROVENANCE.json"
 )
 SCHEMA_VERSION = 1
-EXPECTED_PYTHON_VERSION = "3.14.6"
+EXPECTED_PYTHON_VERSION = "3.14.11"
 EXPECTED_IMPLEMENTATION = "CPython"
 EXPECTED_ARCHITECTURE = "x86_64"
 EXPECTED_PLATFORM_TAG = "win_amd64"
@@ -202,6 +208,61 @@ def _wheel_license_files(names: list[str]) -> list[str]:
     )
 
 
+def _verify_record(archive: zipfile.ZipFile, record: str) -> None:
+    """Exige o perfil dos wheels fixados, com SHA-256 e tamanho de cada arquivo."""
+    members = {}
+    seen = set()
+    for item in archive.infolist():
+        name = item.filename
+        key = name.rstrip("/").casefold()
+        if (
+            key in seen
+            or "\\" in name
+            or ":" in name
+            or any(
+                not part or part.endswith((".", " ")) or ntpath.isreserved(part)
+                for part in name.removesuffix("/").split("/")
+            )
+            or stat.S_ISLNK(item.external_attr >> 16)
+            or item.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+            or item.flag_bits & 1
+        ):
+            raise ValueError("Caminho ou membro inválido")
+        if (name.endswith(".dist-info/METADATA") and item.file_size > 4 * 1024**2) or (
+            name.endswith(".dist-info/WHEEL") and item.file_size > 64 * 1024
+        ):
+            raise ValueError("Metadados do wheel excessivos")
+        seen.add(key)
+        if not item.is_dir():
+            members[name] = item
+    if record not in members or members[record].file_size > 4 * 1024 * 1024:
+        raise ValueError("RECORD ausente ou excessivo")
+    if sum(item.file_size for item in members.values()) > 1024**3:
+        raise ValueError("Wheel excede o orçamento de expansão")
+    with (
+        archive.open(record) as source,
+        io.TextIOWrapper(source, encoding="utf-8", newline="") as rows,
+    ):
+        for name, digest, size in csv.reader(rows, strict=True):
+            item = members.pop(name, None)
+            if item is None:
+                raise ValueError("Entrada extra ou repetida")
+            if name == record:
+                if size or digest:
+                    raise ValueError("Autorreferência inválida")
+                continue
+            if size != str(item.file_size):
+                raise ValueError("Tamanho divergente")
+            with archive.open(item) as stream:
+                actual = hashlib.file_digest(stream, "sha256").digest()
+            if digest != "sha256=" + base64.urlsafe_b64encode(actual).rstrip(
+                b"="
+            ).decode("ascii"):
+                raise ValueError("Hash divergente")
+    if members:
+        raise ValueError("RECORD incompleto")
+
+
 def inspect_wheel(path: Path) -> tuple[dict[str, Any] | None, list[str]]:
     """Inspeciona identidade, metadata, licenças e payload nativo sem extrair."""
     issues: list[str] = []
@@ -212,9 +273,6 @@ def inspect_wheel(path: Path) -> tuple[dict[str, Any] | None, list[str]]:
 
     try:
         with zipfile.ZipFile(path) as archive:
-            corrupt_member = archive.testzip()
-            if corrupt_member is not None:
-                return None, [f"Wheel corrompido em {corrupt_member}: {path.name}"]
             names = sorted(archive.namelist())
             metadata_paths = [
                 name
@@ -229,7 +287,12 @@ def inspect_wheel(path: Path) -> tuple[dict[str, Any] | None, list[str]]:
             record_path = f"{dist_info_dir}/RECORD"
             for required_path in (wheel_metadata_path, record_path):
                 if required_path not in names:
-                    issues.append(f"Wheel sem {Path(required_path).name}: {path.name}")
+                    return None, [f"Wheel sem {Path(required_path).name}: {path.name}"]
+
+            try:
+                _verify_record(archive, record_path)
+            except (csv.Error, ValueError):
+                return None, [f"RECORD ou membros inválidos: {path.name}"]
 
             metadata = BytesParser(policy=compat32).parsebytes(
                 archive.read(metadata_path)
@@ -237,7 +300,14 @@ def inspect_wheel(path: Path) -> tuple[dict[str, Any] | None, list[str]]:
             wheel_metadata = archive.read(wheel_metadata_path).decode(
                 "utf-8", errors="strict"
             )
-    except (OSError, UnicodeError, zipfile.BadZipFile, KeyError) as error:
+    except (
+        OSError,
+        UnicodeError,
+        zipfile.BadZipFile,
+        KeyError,
+        EOFError,
+        zlib.error,
+    ) as error:
         return None, [f"Wheel ilegível {path.name}: {type(error).__name__}"]
 
     normalized_name = canonicalize_distribution_name(str(distribution))
@@ -255,6 +325,8 @@ def inspect_wheel(path: Path) -> tuple[dict[str, Any] | None, list[str]]:
     )
     if not wheel_declared_tags:
         issues.append(f"WHEEL sem Tag: {path.name}")
+    elif wheel_declared_tags != sorted(str(tag) for tag in tags):
+        issues.append(f"Tags internas do WHEEL divergem do filename: {path.name}")
 
     native_payloads = sorted(
         name for name in names if name.casefold().endswith(NATIVE_SUFFIXES)
@@ -308,13 +380,13 @@ def inspect_wheelhouse(
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """Exige conjunto wheel-only exato, versões pinadas e tags compatíveis."""
     issues: list[str] = []
-    if not wheelhouse.is_dir():
+    if not wheelhouse.is_dir() or wheelhouse.is_symlink() or wheelhouse.is_junction():
         return [], ["Wheelhouse ausente ou não é diretório"]
 
-    files = sorted(path for path in wheelhouse.rglob("*") if path.is_file())
+    files = sorted(wheelhouse.iterdir())
     records: list[dict[str, Any]] = []
     for path in files:
-        if path.parent != wheelhouse:
+        if path.is_symlink() or path.is_junction() or not path.is_file():
             issues.append(
                 f"Artefato aninhado inesperado: {path.relative_to(wheelhouse)}"
             )
@@ -359,7 +431,7 @@ def inspect_wheelhouse(
 def generate_hashed_lock_text(records: list[dict[str, Any]]) -> str:
     """Gera um artifact identity por package/version para --require-hashes."""
     header = (
-        "# Baseline Windows x86-64 / CPython 3.14.6.\n"
+        f"# Baseline Windows x86-64 / CPython {EXPECTED_PYTHON_VERSION}.\n"
         "# Gerado a partir de PYTHON_WHEEL_PROVENANCE.json; não editar manualmente.\n"
     )
     entries = "\n".join(
@@ -378,9 +450,14 @@ def offline_install_command(
     """Monta a instalação offline sem fallback de índice ou hash opcional."""
     return [
         str(python_executable),
+        "-I",
         "-m",
         "pip",
+        "--isolated",
         "install",
+        "--no-cache-dir",
+        "--only-binary=:all:",
+        "--force-reinstall",
         "--no-index",
         "--find-links",
         str(wheelhouse),
@@ -620,7 +697,7 @@ def _parse_arguments(arguments: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--wheelhouse", type=Path)
     parser.add_argument("--capture", action="store_true")
     parser.add_argument("--proof-complete", action="store_true")
-    parser.add_argument("--recorded-on", default="2026-09-01")
+    parser.add_argument("--recorded-on", default=datetime.now(UTC).date().isoformat())
     parser.add_argument("--evidence", type=Path)
     return parser.parse_args(arguments)
 

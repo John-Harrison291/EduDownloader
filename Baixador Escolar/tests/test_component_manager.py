@@ -89,6 +89,30 @@ class ComponentManagerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             manager.get_component("unknown")
 
+    def test_downloads_uses_the_same_verified_version_probe_as_the_updater(self):
+        from yt_dlp_update import VERSION_ARGUMENTS, UpdateError
+
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch(
+                "component_manager.probe_yt_dlp_version",
+                side_effect=["2026.08.19", UpdateError("version_probe_failed")],
+            ) as probe,
+        ):
+            root = Path(temporary)
+            executable = root / "yt-dlp.exe"
+            executable.write_bytes(b"synthetic")
+            manager = ComponentManager(base_dir=root)
+            snapshot = manager.refresh(ComponentId.YT_DLP)
+            self.assertEqual(snapshot.state, ComponentState.READY)
+            self.assertEqual(snapshot.version, "2026.08.19")
+            probe.assert_called_once_with(executable)
+            self.assertEqual(
+                manager.refresh(ComponentId.YT_DLP).state, ComponentState.FAILED
+            )
+            self.assertIn("--no-remote-components", VERSION_ARGUMENTS)
+            self.assertIn("--no-plugin-dirs", VERSION_ARGUMENTS)
+
     def test_version_probe_is_bounded_local_and_without_shell(self) -> None:
         completed = SimpleNamespace(returncode=0, stdout="deno 2.9.5\n")
         with patch("component_manager.subprocess.run", return_value=completed) as run:

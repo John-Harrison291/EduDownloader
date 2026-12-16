@@ -26,7 +26,7 @@ from local_files import (
     validate_local_output_path,
     validate_local_regular_file,
 )
-from pdfium_access import serialized_pdfium
+from pdfium_access import preview_pdfium_access
 from pdf_page_selection import (
     InvalidPageSelectionError,
     PdfToolsError,
@@ -496,6 +496,16 @@ class PdfToolsService:
                     _report_operation_progress(progress, 0, len(pages))
                     for completed_pages, page_number in enumerate(pages, start=1):
                         _raise_if_cancelled(cancel_event)
+                        page = reader.pages[page_number - 1]
+                        # add_page segue referências indiretas, inclusive a páginas
+                        # omitidas pelo professor, mesmo fora da árvore /Pages.
+                        if any(key in page for key in ("/B", "/AA", "/AF")) or page.get(
+                            "/Annots"
+                        ):
+                            raise InvalidPdfError(
+                                "Uma página selecionada contém vínculos ou anotações que podem "
+                                "incluir dados de outras páginas. Use uma cópia simples do PDF."
+                            )
                         _append_selection(writer, reader, page_number - 1)
                         _report_operation_progress(
                             progress,
@@ -616,7 +626,6 @@ class PdfToolsService:
             normalized_format,
         )
 
-    @serialized_pdfium
     def pdf_to_images(
         self,
         source: Path | str,
@@ -635,67 +644,68 @@ class PdfToolsService:
         source_path = _validate_pdf_input(source)
         destination = _validate_image_output_directory(output_directory)
         normalized_format = _normalize_image_format(image_format)
-        document = _open_pdfium_document(source_path)
-        temporary_paths: list[Path] = []
-        try:
-            total_pages = len(document)
-            if total_pages < 1:
-                raise InvalidPdfError(
-                    f'O arquivo "{source_path.name}" não contém páginas.'
-                )
-            pages = _selected_pages(selection, total_pages)
+        with preview_pdfium_access(lambda: _raise_if_cancelled(cancel_event)):
+            document = _open_pdfium_document(source_path)
+            temporary_paths: list[Path] = []
             try:
-                pdf_export_requires_warning(len(pages))
-            except PrintLayoutError as error:
-                raise PdfToolsError(
-                    "A seleção excede o limite seguro de 500 páginas."
-                ) from error
-            output_paths = _pdf_image_output_paths(
-                source_path,
-                destination,
-                pages,
-                total_pages,
-                normalized_format,
-            )
-            _validate_image_output_conflicts(output_paths, overwrite)
-            _raise_if_cancelled(cancel_event)
-
-            prepared: list[tuple[Path, Path]] = []
-            _report_operation_progress(progress, 0, len(pages))
-            for completed_pages, (page_number, output_path) in enumerate(
-                zip(pages, output_paths, strict=True),
-                start=1,
-            ):
-                _raise_if_cancelled(cancel_event)
-                temporary_path = _new_image_temporary(output_path)
-                temporary_paths.append(temporary_path)
-                _render_pdf_page(
-                    document,
-                    page_number,
-                    temporary_path,
-                    normalized_format,
-                    quality,
-                )
-                prepared.append((temporary_path, output_path))
-                _report_operation_progress(progress, completed_pages, len(pages))
-                _raise_if_cancelled(cancel_event)
-
-            _publish_image_outputs(prepared, overwrite, cancel_event=cancel_event)
-            temporary_paths.clear()
-            return PdfImageExportResult(destination, output_paths, pages)
-        except PdfToolsError:
-            raise
-        except Exception as error:
-            raise PdfToolsError(
-                "Não foi possível converter as páginas do PDF em imagens."
-            ) from error
-        finally:
-            document.close()
-            for temporary_path in temporary_paths:
+                total_pages = len(document)
+                if total_pages < 1:
+                    raise InvalidPdfError(
+                        f'O arquivo "{source_path.name}" não contém páginas.'
+                    )
+                pages = _selected_pages(selection, total_pages)
                 try:
-                    temporary_path.unlink(missing_ok=True)
-                except OSError:
-                    pass
+                    pdf_export_requires_warning(len(pages))
+                except PrintLayoutError as error:
+                    raise PdfToolsError(
+                        "A seleção excede o limite seguro de 500 páginas."
+                    ) from error
+                output_paths = _pdf_image_output_paths(
+                    source_path,
+                    destination,
+                    pages,
+                    total_pages,
+                    normalized_format,
+                )
+                _validate_image_output_conflicts(output_paths, overwrite)
+                _raise_if_cancelled(cancel_event)
+
+                prepared: list[tuple[Path, Path]] = []
+                _report_operation_progress(progress, 0, len(pages))
+                for completed_pages, (page_number, output_path) in enumerate(
+                    zip(pages, output_paths, strict=True),
+                    start=1,
+                ):
+                    _raise_if_cancelled(cancel_event)
+                    temporary_path = _new_image_temporary(output_path)
+                    temporary_paths.append(temporary_path)
+                    _render_pdf_page(
+                        document,
+                        page_number,
+                        temporary_path,
+                        normalized_format,
+                        quality,
+                    )
+                    prepared.append((temporary_path, output_path))
+                    _report_operation_progress(progress, completed_pages, len(pages))
+                    _raise_if_cancelled(cancel_event)
+
+                _publish_image_outputs(prepared, overwrite, cancel_event=cancel_event)
+                temporary_paths.clear()
+                return PdfImageExportResult(destination, output_paths, pages)
+            except PdfToolsError:
+                raise
+            except Exception as error:
+                raise PdfToolsError(
+                    "Não foi possível converter as páginas do PDF em imagens."
+                ) from error
+            finally:
+                document.close()
+                for temporary_path in temporary_paths:
+                    try:
+                        temporary_path.unlink(missing_ok=True)
+                    except OSError:
+                        pass
 
 
 def _validate_pdf_input(value: Path | str) -> Path:

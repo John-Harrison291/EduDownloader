@@ -1,5 +1,5 @@
 {
-  "capture_classification": "B_PARTIAL",
+  "capture_classification": "A",
   "capture_policy": {
     "artifact_identity_per_package": 1,
     "index_url": "https://pypi.org/simple",
@@ -9,37 +9,21 @@
   },
   "hashed_lock": {
     "path": "requirements-build-hashes.lock",
-    "sha256": "0B864194F3A42949600D8422A3009A4A5121471F5C222A083CA8D5091B4CBE92"
-  },
-  "identity_evidence": {
-    "baseline_manifest_sha256": "2423ed1a3cc6f20cd7c70b93a9774de61f59f9933d2d6e7cd1e7b04065447834",
-    "offline_proof_scope": "A separate complete wheelhouse and proof are required to prepare a release build.",
-    "qt_artifacts": {
-      "pyside6-essentials": {
-        "core_metadata_sha256": "c5eacdfdda84b8d0e026020a630e6a732bd403c00fc17e3efb9e2e92df0b98a7",
-        "pypi_json": "https://pypi.org/pypi/pyside6-essentials/6.12.0/json"
-      },
-      "shiboken6": {
-        "core_metadata_sha256": "2e443fc68a670b00b5ee6f2d67fa3005613de00a8294a8f257c6c1263032009a",
-        "pypi_json": "https://pypi.org/pypi/shiboken6/6.12.0/json"
-      }
-    },
-    "qt_file_inventory_source": "Installed wheel RECORD and METADATA, cross-checked against release metadata. Original compressed archives were unavailable in the isolated workspace.",
-    "unchanged_artifact_identities": 15
+    "sha256": "78F9699BBF3D40A7F050CADD65D79FD2C055DE3C1E5D86D421E37714C9235DED"
   },
   "lock": {
     "all_versions_exact": true,
     "package_count": 17,
     "path": "requirements-build.lock",
-    "sha256": "39A1BDC8FA15A2CEB227A2730566303F1B2D9E35C159CA21C580906D2F038221"
+    "sha256": "A15B2ADA6352F2A6C221D583FA560F7AD16309EA9C8BEEDD826296A4EDA40E47"
   },
   "offline_proof": {
-    "environment_exactness": "PENDING",
-    "import_smoke": "PENDING",
-    "missing_wheel_fail_closed": "PENDING",
-    "no_index": false,
-    "pip_check": "PENDING",
-    "require_hashes": false
+    "environment_exactness": "PASS",
+    "import_smoke": "PASS",
+    "missing_wheel_fail_closed": "PASS",
+    "no_index": true,
+    "pip_check": "PASS",
+    "require_hashes": true
   },
   "packages": [
     {
@@ -106,13 +90,13 @@
         "LICENSE.APACHE",
         "LICENSE.BSD"
       ],
-      "dist_info": "cryptography-49.0.0.dist-info",
+      "dist_info": "cryptography-51.0.1.dist-info",
       "distribution": "cryptography",
-      "filename": "cryptography-49.0.0-cp311-abi3-win_amd64.whl",
+      "filename": "cryptography-51.0.1-cp311-abi3-win_amd64.whl",
       "license_files": [
-        "cryptography-49.0.0.dist-info/licenses/LICENSE",
-        "cryptography-49.0.0.dist-info/licenses/LICENSE.APACHE",
-        "cryptography-49.0.0.dist-info/licenses/LICENSE.BSD"
+        "cryptography-51.0.1.dist-info/licenses/LICENSE",
+        "cryptography-51.0.1.dist-info/licenses/LICENSE.APACHE",
+        "cryptography-51.0.1.dist-info/licenses/LICENSE.BSD"
       ],
       "marker": null,
       "native_payload_files": [
@@ -120,12 +104,12 @@
       ],
       "native_payload_present": true,
       "relationship": "direct runtime dependency",
-      "sha256": "E5DFC1E64DE5677CEC922FFA8DA89C546D0415BF6EFDF081842E5D44C84E1F0E",
-      "size": 3810026,
+      "sha256": "4CFF43C6FDE29ACF0466ADCA952A9BE5832E08FC4486D2E2BC500578B15C4854",
+      "size": 3968981,
       "tags": [
         "cp311-abi3-win_amd64"
       ],
-      "version": "49.0.0",
+      "version": "51.0.1",
       "wheel_metadata_tags": [
         "cp311-abi3-win_amd64"
       ]
@@ -250,32 +234,32 @@
         "src/pip/_vendor/truststore/LICENSE",
         "src/pip/_vendor/urllib3/LICENSE.txt"
       ],
-      "dist_info": "pip-26.1.2.dist-info",
+      "dist_info": "pip-26.3.1.dist-info",
       "distribution": "pip",
-      "filename": "pip-26.1.2-py3-none-any.whl",
+      "filename": "pip-26.3.1-py3-none-any.whl",
       "license_files": [
-        "pip-26.1.2.dist-info/licenses/AUTHORS.txt",
-        "pip-26.1.2.dist-info/licenses/LICENSE.txt",
-        "pip-26.1.2.dist-info/licenses/src/pip/_vendor/cachecontrol/LICENSE.txt",
-        "pip-26.1.2.dist-info/licenses/src/pip/_vendor/certifi/LICENSE",
-        "pip-26.1.2.dist-info/licenses/src/pip/_vendor/distlib/LICENSE.txt",
-        "pip-26.1.2.dist-info/licenses/src/pip/_vendor/distro/LICENSE",
-        "pip-26.1.2.dist-info/licenses/src/pip/_vendor/idna/LICENSE.md",
-        "pip-26.1.2.dist-info/licenses/src/pip/_vendor/msgpack/COPYING",
-        "pip-26.1.2.dist-info/licenses/src/pip/_vendor/packaging/LICENSE",
-        "pip-26.1.2.dist-info/licenses/src/pip/_vendor/packaging/LICENSE.APACHE",
-        "pip-26.1.2.dist-info/licenses/src/pip/_vendor/packaging/LICENSE.BSD",
-        "pip-26.1.2.dist-info/licenses/src/pip/_vendor/pkg_resources/LICENSE",
-        "pip-26.1.2.dist-info/licenses/src/pip/_vendor/platformdirs/LICENSE",
-        "pip-26.1.2.dist-info/licenses/src/pip/_vendor/pygments/LICENSE",
-        "pip-26.1.2.dist-info/licenses/src/pip/_vendor/pyproject_hooks/LICENSE",
-        "pip-26.1.2.dist-info/licenses/src/pip/_vendor/requests/LICENSE",
-        "pip-26.1.2.dist-info/licenses/src/pip/_vendor/resolvelib/LICENSE",
-        "pip-26.1.2.dist-info/licenses/src/pip/_vendor/rich/LICENSE",
-        "pip-26.1.2.dist-info/licenses/src/pip/_vendor/tomli/LICENSE",
-        "pip-26.1.2.dist-info/licenses/src/pip/_vendor/tomli_w/LICENSE",
-        "pip-26.1.2.dist-info/licenses/src/pip/_vendor/truststore/LICENSE",
-        "pip-26.1.2.dist-info/licenses/src/pip/_vendor/urllib3/LICENSE.txt",
+        "pip-26.3.1.dist-info/licenses/AUTHORS.txt",
+        "pip-26.3.1.dist-info/licenses/LICENSE.txt",
+        "pip-26.3.1.dist-info/licenses/src/pip/_vendor/cachecontrol/LICENSE.txt",
+        "pip-26.3.1.dist-info/licenses/src/pip/_vendor/certifi/LICENSE",
+        "pip-26.3.1.dist-info/licenses/src/pip/_vendor/distlib/LICENSE.txt",
+        "pip-26.3.1.dist-info/licenses/src/pip/_vendor/distro/LICENSE",
+        "pip-26.3.1.dist-info/licenses/src/pip/_vendor/idna/LICENSE.md",
+        "pip-26.3.1.dist-info/licenses/src/pip/_vendor/msgpack/COPYING",
+        "pip-26.3.1.dist-info/licenses/src/pip/_vendor/packaging/LICENSE",
+        "pip-26.3.1.dist-info/licenses/src/pip/_vendor/packaging/LICENSE.APACHE",
+        "pip-26.3.1.dist-info/licenses/src/pip/_vendor/packaging/LICENSE.BSD",
+        "pip-26.3.1.dist-info/licenses/src/pip/_vendor/pkg_resources/LICENSE",
+        "pip-26.3.1.dist-info/licenses/src/pip/_vendor/platformdirs/LICENSE",
+        "pip-26.3.1.dist-info/licenses/src/pip/_vendor/pygments/LICENSE",
+        "pip-26.3.1.dist-info/licenses/src/pip/_vendor/pyproject_hooks/LICENSE",
+        "pip-26.3.1.dist-info/licenses/src/pip/_vendor/requests/LICENSE",
+        "pip-26.3.1.dist-info/licenses/src/pip/_vendor/resolvelib/LICENSE",
+        "pip-26.3.1.dist-info/licenses/src/pip/_vendor/rich/LICENSE",
+        "pip-26.3.1.dist-info/licenses/src/pip/_vendor/tomli/LICENSE",
+        "pip-26.3.1.dist-info/licenses/src/pip/_vendor/tomli_w/LICENSE",
+        "pip-26.3.1.dist-info/licenses/src/pip/_vendor/truststore/LICENSE",
+        "pip-26.3.1.dist-info/licenses/src/pip/_vendor/urllib3/LICENSE.txt",
         "pip/_vendor/cachecontrol/LICENSE.txt",
         "pip/_vendor/certifi/LICENSE",
         "pip/_vendor/distlib/LICENSE.txt",
@@ -310,12 +294,12 @@
       ],
       "native_payload_present": true,
       "relationship": "build environment bootstrap tooling",
-      "sha256": "382FF9F685EE3BC25864F820AA50505825F10F5458FFFF07E30A6D96E5715CAB",
-      "size": 1813144,
+      "sha256": "5A08F47025D7D2502CA1434017098BA9AD26AB253CBFDE8065AA4ACCC0D22AFB",
+      "size": 1951159,
       "tags": [
         "py3-none-any"
       ],
-      "version": "26.1.2",
+      "version": "26.3.1",
       "wheel_metadata_tags": [
         "py3-none-any"
       ]
@@ -499,11 +483,11 @@
       "declared_license_files": [
         "LicenseRef-Qt-Commercial.txt"
       ],
-      "dist_info": "pyside6_essentials-6.12.0.dist-info",
+      "dist_info": "pyside6_essentials-6.12.1.dist-info",
       "distribution": "pyside6-essentials",
-      "filename": "pyside6_essentials-6.12.0-cp310-abi3-win_amd64.whl",
+      "filename": "pyside6_essentials-6.12.1-cp310-abi3-win_amd64.whl",
       "license_files": [
-        "pyside6_essentials-6.12.0.dist-info/licenses/LicenseRef-Qt-Commercial.txt"
+        "pyside6_essentials-6.12.1.dist-info/licenses/LicenseRef-Qt-Commercial.txt"
       ],
       "marker": null,
       "native_payload_files": [
@@ -752,12 +736,12 @@
       ],
       "native_payload_present": true,
       "relationship": "direct runtime dependency",
-      "sha256": "C9A95102AA23C1F86516A30D5A9BE37552D324EEE7E567EB7508973F1218CB42",
-      "size": 82153795,
+      "sha256": "B5B31ABBF2D5C64E8B756D81B198744EF62B0A3C47F0E33CA87523FDD369A9EA",
+      "size": 81906382,
       "tags": [
         "cp310-abi3-win_amd64"
       ],
-      "version": "6.12.0",
+      "version": "6.12.1",
       "wheel_metadata_tags": [
         "cp310-abi3-win_amd64"
       ]
@@ -820,11 +804,11 @@
       "declared_license_files": [
         "LICENSE"
       ],
-      "dist_info": "setuptools-84.0.0.dist-info",
+      "dist_info": "setuptools-84.2.1.dist-info",
       "distribution": "setuptools",
-      "filename": "setuptools-84.0.0-py3-none-any.whl",
+      "filename": "setuptools-84.2.1-py3-none-any.whl",
       "license_files": [
-        "setuptools-84.0.0.dist-info/licenses/LICENSE",
+        "setuptools-84.2.1.dist-info/licenses/LICENSE",
         "setuptools/_vendor/autocommand-2.2.2.dist-info/LICENSE",
         "setuptools/_vendor/backports.tarfile-1.2.0.dist-info/LICENSE",
         "setuptools/_vendor/importlib_metadata-8.7.1.dist-info/licenses/LICENSE",
@@ -832,9 +816,9 @@
         "setuptools/_vendor/jaraco_context-6.1.0.dist-info/licenses/LICENSE",
         "setuptools/_vendor/jaraco_functools-4.4.0.dist-info/licenses/LICENSE",
         "setuptools/_vendor/more_itertools-10.8.0.dist-info/licenses/LICENSE",
-        "setuptools/_vendor/packaging-26.0.dist-info/licenses/LICENSE",
-        "setuptools/_vendor/packaging-26.0.dist-info/licenses/LICENSE.APACHE",
-        "setuptools/_vendor/packaging-26.0.dist-info/licenses/LICENSE.BSD",
+        "setuptools/_vendor/packaging-26.3.dist-info/licenses/LICENSE",
+        "setuptools/_vendor/packaging-26.3.dist-info/licenses/LICENSE.APACHE",
+        "setuptools/_vendor/packaging-26.3.dist-info/licenses/LICENSE.BSD",
         "setuptools/_vendor/packaging/licenses/__init__.py",
         "setuptools/_vendor/packaging/licenses/_spdx.py",
         "setuptools/_vendor/platformdirs-4.4.0.dist-info/licenses/LICENSE",
@@ -857,12 +841,12 @@
       ],
       "native_payload_present": true,
       "relationship": "build environment bootstrap tooling",
-      "sha256": "51A52592B3B99E102B609654876BD65F19F999935166D1352678931132B0C670",
-      "size": 818216,
+      "sha256": "CA140B45D5325A9478F880E351484F62FEF15F336462E449CA0C03C873D589C2",
+      "size": 876263,
       "tags": [
         "py3-none-any"
       ],
-      "version": "84.0.0",
+      "version": "84.2.1",
       "wheel_metadata_tags": [
         "py3-none-any"
       ]
@@ -873,11 +857,11 @@
       "declared_license_files": [
         "LicenseRef-Qt-Commercial.txt"
       ],
-      "dist_info": "shiboken6-6.12.0.dist-info",
+      "dist_info": "shiboken6-6.12.1.dist-info",
       "distribution": "shiboken6",
-      "filename": "shiboken6-6.12.0-cp310-abi3-win_amd64.whl",
+      "filename": "shiboken6-6.12.1-cp310-abi3-win_amd64.whl",
       "license_files": [
-        "shiboken6-6.12.0.dist-info/licenses/LicenseRef-Qt-Commercial.txt"
+        "shiboken6-6.12.1.dist-info/licenses/LicenseRef-Qt-Commercial.txt"
       ],
       "marker": null,
       "native_payload_files": [
@@ -896,29 +880,29 @@
       ],
       "native_payload_present": true,
       "relationship": "transitive: pyside6-essentials",
-      "sha256": "A1906CB8116869178C64B6BAB52623BBC8B4CEED7B30BFC3C9AA0F6E67F6438E",
-      "size": 1265476,
+      "sha256": "2F1946526681A6B18C5CB9BC3DD40C30D1EB1E074D5AE092AB05ECDD9B50B8FF",
+      "size": 1284082,
       "tags": [
         "cp310-abi3-win_amd64"
       ],
-      "version": "6.12.0",
+      "version": "6.12.1",
       "wheel_metadata_tags": [
         "cp310-abi3-win_amd64"
       ]
     }
   ],
-  "recorded_on": "2026-12-11",
+  "recorded_on": "2026-12-15",
   "schema_version": 1,
   "target": {
     "architecture": "x86_64",
     "implementation": "CPython",
     "platform_tag": "win_amd64",
-    "python_version": "3.14.6"
+    "python_version": "3.14.11"
   },
   "wheelhouse": {
     "file_count": 17,
-    "inventory_sha256": "E5C39A9708E2D80D0D7DEE9B78EB5A20C2DD83D317D3D9081BCBB6F8E6222D18",
-    "total_size": 115809603,
+    "inventory_sha256": "3B3C3A3F46F5039267041DA749A9E17B3F4E26D735434EA3CF9EB608B6A32DD9",
+    "total_size": 115935813,
     "tracked_in_git": false
   }
 }

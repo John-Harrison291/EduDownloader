@@ -260,6 +260,7 @@ class ComponentsPage(InternalPage):
             self.sources[key] = label("", appearance, "small", muted=True)
             inside.addWidget(self.sources[key])
             self.queries[key] = action("Consultar versão online")
+            self.queries[key].setAccessibleName(f"Consultar versão online de {name}")
             inside.addWidget(self.queries[key])
             self.updates[key] = action("Aplicar atualização")
             inside.addWidget(self.updates[key])

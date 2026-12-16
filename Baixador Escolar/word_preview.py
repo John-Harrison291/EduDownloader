@@ -48,7 +48,8 @@ def require_offline_document(path, cancel):
         for info in entries:
             name = info.filename.casefold()
             if (
-                name.startswith("/")
+                info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+                or name.startswith("/")
                 or "\\" in name
                 or ":" in name
                 or ".." in name.split("/")
@@ -199,9 +200,13 @@ def preview_odt(path, cancel=None):
                     message="O documento excede os limites da prévia de texto. Use Abrir.",
                 )
             mime = b"application/vnd.oasis.opendocument.text"
-            if archive.getinfo("mimetype").file_size != len(mime) or archive.read(
-                "mimetype"
-            ) != (mime):
+            mime_info = archive.getinfo("mimetype")
+            if (
+                mime_info.compress_type
+                not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+                or mime_info.file_size != len(mime)
+                or archive.read(mime_info) != mime
+            ):
                 raise ValueError("Formato ODT inválido")
             root = _xml(archive, "content.xml", cancel)
             body = root.find(f"{_ODT_OFFICE}body/{_ODT_OFFICE}text")
@@ -249,12 +254,19 @@ class WordLimit(ValueError):
 def _xml(archive, name, cancel, limit=MAX_XML_BYTES):
     preview_checkpoint(cancel)
     info = archive.getinfo(name)
+    if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+        raise ValueError("Método de compactação não aceito no documento.")
     if info.file_size > limit:
         raise WordLimit
     with archive.open(info) as stream:
         data = stream.read(limit + 1)
     if len(data) > limit:
         raise WordLimit
+    # Valide pares substitutos antes de entregar XML UTF-16 ao Expat do runtime.
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        data.decode("utf-16", errors="strict")
+    elif b"\x00" in data[:4]:
+        data.decode("utf-16-be" if data[0] == 0 else "utf-16-le", errors="strict")
     declarations = data.replace(b"\x00", b"").upper()
     if b"<!DOCTYPE" in declarations or b"<!ENTITY" in declarations:
         raise ValueError("DTD/entities are not supported")
@@ -262,7 +274,10 @@ def _xml(archive, name, cancel, limit=MAX_XML_BYTES):
     root, count, depth = None, 0, 0
     for offset in range(0, len(data), 4096):
         preview_checkpoint(cancel)
-        parser.feed(data[offset : offset + 4096])
+        try:
+            parser.feed(data[offset : offset + 4096])
+        except LookupError:
+            raise ValueError("Codificação XML desconhecida.") from None
         for event, element in parser.read_events():
             if event == "start":
                 if root is None:

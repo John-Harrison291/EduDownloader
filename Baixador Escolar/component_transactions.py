@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -9,8 +10,10 @@ import re
 import shutil
 import stat
 import tempfile
+import threading
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -38,6 +41,27 @@ def _unsafe(path: Path) -> bool:
 
 def ordinary_component_path(path: Path) -> bool:
     return not any(_unsafe(part) for part in (path, *path.parents))
+
+
+# Mesmas autoridades usadas pelo validador do pacote e pelo código congelado.
+BUILTIN_HASHES = {
+    "libreoffice-execution-26.8.3.1-complete.json": "EAC5D918EAFEA8F01894C04E866F3975B2B44DB85A1CBE28C2E006BACBABA425",
+    "libreoffice-execution-26.8.3.1-managed.json": "7BCD93559858433124C8508EC1C19BA2900AC435B54EB7BC793BF0D7F0E352CE",
+    "community-components-v1.json": "F18EBBF4F067454C0346569565F542EE44689BB9096CDE75B2D2F9FA4715F69A",
+}
+
+
+def verified_builtin(path: Path, limit: int) -> bytes:
+    """Autentica exatamente os bytes que serão interpretados pelo consumidor."""
+    if not ordinary_component_path(path) or not path.is_file():
+        raise FileNotFoundError("Recurso interno indisponível")
+    with path.open("rb") as stream:
+        raw = stream.read(limit + 1)
+    if len(raw) > limit or hashlib.sha256(
+        raw
+    ).hexdigest().upper() != BUILTIN_HASHES.get(path.name):
+        raise ValueError("Recurso interno não corresponde à composição aprovada")
+    return raw
 
 
 def _windows_lock(handle, *, shared: bool) -> bool:
@@ -183,18 +207,75 @@ def _safe_tree(stage: Path) -> bool:
         return False
 
 
+def publish_component_directory(
+    prepared: Path,
+    target: Path,
+    cancel: threading.Event,
+    verify: Callable[[Path], None],
+) -> bool:
+    """Move a pasta sob o lock do componente. False indica cancelamento."""
+    # O Windows pode manter o PE em uso após a saída da prova funcional.
+    # Somente a renomeação pode ser repetida, por até 7,55 s de espera.
+    delays = iter((0.05, 0.1, 0.2, 0.4, 0.8, 1, 1, 1, 1, 1, 1))
+    while not cancel.is_set():
+        if (
+            not ordinary_component_path(prepared)
+            or not ordinary_component_path(target)
+            or target.exists()
+            or not _safe_tree(prepared)
+        ):
+            raise OSError("unsafe_component_publication")
+        verify(prepared)
+        if cancel.is_set():
+            break
+        try:
+            prepared.rename(target)
+            return True
+        except OSError as error:
+            delay = next(delays, None)
+            if delay is None or getattr(error, "winerror", None) not in (5, 32, 33):
+                raise
+            if cancel.wait(delay):
+                break
+    return False
+
+
 def cleanup_owned_stage(stage: Path, root: Path, component: str) -> bool:
     """Remove só árvore sob .staging com marker exato e sem reparse points."""
     parent = _stage_parent(root, component)
-    if stage.parent != parent or _marker_data(stage, component) is None:
+    if (
+        stage.parent != parent
+        or not ordinary_component_path(stage)
+        or _marker_data(stage, component) is None
+    ):
         return False
     if not _safe_tree(stage):
         return False
     owner = ComponentFileLock(stage / _OWNER_LOCK)
     if not owner.acquire():
         return False
-    owner.close()
-    shutil.rmtree(stage)
+    # Um executável ainda em uso não deve destruir a prova de posse.
+    try:
+        for entry in stage.iterdir():
+            if entry.name in {_MARKER, _OWNER_LOCK}:
+                continue
+            if _unsafe(entry):
+                return False
+            if entry.is_dir():
+                shutil.rmtree(entry)
+            else:
+                entry.unlink()
+    finally:
+        owner.close()
+    lock_path = stage / _OWNER_LOCK
+    lock_path.unlink()
+    try:
+        (stage / _MARKER).unlink()
+    except OSError:
+        if ordinary_component_path(lock_path):
+            lock_path.touch(exist_ok=False)
+        raise
+    stage.rmdir()
     return True
 
 

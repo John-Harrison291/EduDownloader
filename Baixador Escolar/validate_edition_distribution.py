@@ -10,6 +10,7 @@ import json
 import marshal
 from pathlib import Path
 import re
+import stat
 from types import CodeType
 import zipfile
 
@@ -22,7 +23,11 @@ from edition_staging import (
     EXCLUDED_MODULES,
 )
 from ocr_component_delivery import approved_ocr_file, approved_ocr_tree
-from validate_distribution import find_distribution_issues, sha256_file
+from validate_distribution import (
+    EMPTY_USER_DIRECTORIES,
+    find_distribution_issues,
+    sha256_file,
+)
 
 
 ROOT = Path(__file__).resolve().parent
@@ -43,16 +48,16 @@ FORBIDDEN_NAMES = re.compile(
     re.I,
 )
 # Exact approved upstream bytes contain CI build paths, not EduDownloader user data.
-# Deno: existing pinned external provenance; cryptography: pinned 49.0.0 Windows
+# Deno: existing pinned external provenance; cryptography: pinned 51.0.1 Windows
 # wheel (PYTHON_WHEEL_PROVENANCE.json), member cryptography/hazmat/bindings/_rust.pyd.
 # This exception applies ONLY to the path finding, never to secrets or filenames.
 UPSTREAM_PATH_BINARIES = {
     "deno.exe": "98f8c2a2d470e4ccb04c935c86ff8050817d877762aec5eaeeb9e409ccb3b9fd",
-    "_internal/cryptography/hazmat/bindings/_rust.pyd": "813b101f70efb79c388239ce82ac891e195a1e19eeaeb43c32d9bf425e7b51b8",
+    "_internal/cryptography/hazmat/bindings/_rust.pyd": "2ae1a27cbab160132751b03aea62b83a397ba1c050e17e786204c1061dc3468b",
 }
 
 
-# Paths and hashes verified against the PySide6 6.12.0 RECORD and Qt Authenticode.
+# Paths and hashes verified against the PySide6 6.12.1 RECORD and Qt Authenticode.
 # This only removes Qt's CI prefix from the personal-path search in exact files.
 QT_VENDOR_PATH_HASHES = json.loads(
     (ROOT / "docs/compliance/python/QT_RUNTIME_UPSTREAM_PATHS.json").read_text("utf-8")
@@ -140,15 +145,15 @@ def payload_issues(name: str, data: bytes) -> list[str]:
         name in UPSTREAM_PATH_BINARIES
         and hashlib.sha256(data).hexdigest() == UPSTREAM_PATH_BINARIES[name]
     )
+    if upstream_bytes:
+        return result
     plain = data
     without_nulls = data.replace(b"\x00", b"")
     vendor_hash = QT_VENDOR_PATH_HASHES.get(name)
     if vendor_hash and hashlib.sha256(data).hexdigest() == vendor_hash:
         plain = plain.replace(QT_VENDOR_CI_PREFIX, b"")
         without_nulls = without_nulls.replace(QT_VENDOR_CI_PREFIX, b"")
-    if not upstream_bytes and (
-        PERSONAL_PATH.search(plain) or PERSONAL_PATH.search(without_nulls)
-    ):
+    if PERSONAL_PATH.search(plain) or PERSONAL_PATH.search(without_nulls):
         result.append(f"personal-absolute-path:{name}")
     return result
 
@@ -338,20 +343,54 @@ def inventory(root: Path) -> dict:
     }
 
 
-def zip_issues(path: Path, root: Path) -> list[str]:
-    """ZIP must match the validated directory exactly, including every byte."""
-    expected = {
-        root.name + "/" + p.relative_to(root).as_posix(): p
-        for p in root.rglob("*")
-        if p.is_file()
-    }
+def _portable_members(root: Path) -> dict[str, Path]:
+    members = {}
+    for name in EMPTY_USER_DIRECTORIES:
+        folder = root / name
+        if (
+            folder.is_symlink()
+            or folder.is_junction()
+            or not folder.is_dir()
+            or any(folder.iterdir())
+        ):
+            raise ValueError(
+                f"Pasta obrigatória ausente, redirecionada ou ocupada: {name}"
+            )
+        members[f"{root.name}/{name}/"] = folder
+    for item in sorted(root.rglob("*")):
+        if item.is_symlink() or item.is_junction():
+            raise ValueError("Redirecionamento na árvore do portátil")
+        if item.is_file():
+            members[root.name + "/" + item.relative_to(root).as_posix()] = item
+    return members
+
+
+def write_portable_zip(path: Path, root: Path) -> None:
+    """Preserve required empty folders even when the inventory lists only files."""
+    members = _portable_members(root)
+    with zipfile.ZipFile(path, "x", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, source in members.items():
+            archive.write(source, name)
+
+
+def zip_issues(path: Path, root: Path, *, legacy_file_only: bool = False) -> list[str]:
+    """Compare with the validated tree, including folders required on extraction."""
     try:
+        expected = _portable_members(root)
+        if legacy_file_only:
+            expected = {k: v for k, v in expected.items() if not k.endswith("/")}
         with zipfile.ZipFile(path) as archive:
             names = archive.namelist()
             if len(names) != len(set(names)) or set(names) != set(expected):
                 return ["zip-members-mismatch"]
             for info in archive.infolist():
                 source = expected[info.filename]
+                if stat.S_ISLNK(info.external_attr >> 16):
+                    return ["zip-symlink"]
+                if info.is_dir():
+                    if info.file_size or archive.read(info):
+                        return ["zip-directory-not-empty"]
+                    continue
                 if info.file_size != source.stat().st_size:
                     return ["zip-size-mismatch"]
                 digest = hashlib.sha256()
@@ -360,7 +399,7 @@ def zip_issues(path: Path, root: Path) -> list[str]:
                         digest.update(chunk)
                 if digest.hexdigest() != sha256_file(source):
                     return ["zip-content-mismatch"]
-    except (OSError, ValueError, zipfile.BadZipFile):
+    except (OSError, ValueError, RuntimeError, zipfile.BadZipFile):
         return ["zip-unreadable"]
     return []
 

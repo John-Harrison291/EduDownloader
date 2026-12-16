@@ -1,4 +1,5 @@
 import hashlib
+import os
 from pathlib import Path
 import struct
 import tempfile
@@ -41,8 +42,8 @@ def _manifest(archive, binary, version="2.9.8"):
         "component": "deno",
         "version": version,
         "architecture": "windows-x64",
-        "minimum_app": "3.0.0",
-        "maximum_app": "3.0.0",
+        "minimum_app": "3.1.0",
+        "maximum_app": "3.1.0",
         "provenance": "https://github.com/example/fixture",
         "notices": ["LICENSE.txt"],
         "assets": [
@@ -69,7 +70,74 @@ class _Transport:
         return hashlib.sha256(self.payload).hexdigest()
 
 
+class BuiltinTrustTests(unittest.TestCase):
+    def test_bundled_approvals_previously_installed(self):
+        from dataclasses import replace
+        from component_updates import _identity, builtin_catalogue
+
+        bundled = builtin_catalogue()
+        self.assertEqual(len(bundled.approvals), 5)
+        for item in bundled.approvals:
+            with self.subTest(component=item.component):
+                old = replace(item, minimum_app="3.0.0", maximum_app="3.0.0")
+                self.assertFalse(old.compatible())
+                self.assertEqual(bundled.available(item.component), item)
+                self.assertEqual(_identity(item), _identity(old))
+                changed = replace(item.assets[0], sha256="0" * 64)
+                other = replace(item, assets=(changed,) + item.assets[1:])
+                self.assertNotEqual(_identity(other), _identity(old))
+
+    def test_rejects_modified_authorities_before_parsing(self):
+        from component_transactions import BUILTIN_HASHES, verified_builtin
+
+        with tempfile.TemporaryDirectory() as temporary:
+            for name in BUILTIN_HASHES:
+                source = Path(__file__).resolve().parents[1] / "installer" / name
+                raw = verified_builtin(source, source.stat().st_size)
+                copy = Path(temporary) / name
+                copy.write_bytes(raw + b" ")
+                with self.assertRaises(ValueError):
+                    verified_builtin(copy, len(raw) + 1)
+                with self.assertRaises(ValueError):
+                    verified_builtin(source, len(raw) - 1)
+
+
+class ManagedPrivilegeTests(unittest.TestCase):
+    def test_elevated_update_is_refused_before_transport(self):
+        if os.name != "nt":
+            return
+        import ctypes
+        from component_updates import _managed_allowed
+
+        self.assertEqual(
+            _managed_allowed(), not bool(ctypes.windll.shell32.IsUserAnAdmin())
+        )
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.object(ctypes.windll.shell32, "IsUserAnAdmin", return_value=1),
+        ):
+            backend = _Transport(b"fixture")
+            service = ComponentUpdateService(Path(temporary), transport=backend)
+            approved = parse_catalogue(
+                catalogue(assets=[_manifest(b"fixture", _exe())])
+            )
+            self.assertEqual(
+                service.update(approved.available("deno"), cancel=threading.Event()),
+                (UpdateStatus.FAILED, "managed_root_unavailable"),
+            )
+            self.assertEqual(backend.attempts, 0)
+
+
 class ManagedUpdatesTests(unittest.TestCase):
+    def setUp(self):
+        if os.name == "nt":
+            import ctypes
+
+            # Simula apenas a consulta de privilégio do usuário comum na fixture.
+            self.enterContext(
+                patch.object(ctypes.windll.shell32, "IsUserAnAdmin", return_value=0)
+            )
+
     def test_updates_lock_and_activate_and_cleanup_only_owned_files(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -117,6 +185,60 @@ class ManagedUpdatesTests(unittest.TestCase):
                 remove_owned_components(root)
                 self.assertEqual(additional.read_bytes(), b"Arquivo do usuario")
                 self.assertIsNone(active_component(root, "deno"))
+
+    def test_retry_publishes_only_if_bytes_are_still_approved(self):
+        for corrupt in (False, True):
+            with (
+                self.subTest(corrupt=corrupt),
+                tempfile.TemporaryDirectory() as temporary,
+            ):
+                root = Path(temporary)
+                archive = root / "fixture.zip"
+                binary = _exe()
+                with zipfile.ZipFile(archive, "x") as output:
+                    output.writestr("deno.exe", binary)
+                    output.writestr("LICENSE.txt", b"Fixture")
+                payload = archive.read_bytes()
+                approved = parse_catalogue(
+                    catalogue(assets=[_manifest(payload, binary)])
+                )
+                service = ComponentUpdateService(root, transport=_Transport(payload))
+                rename = Path.rename
+                error = PermissionError()
+                error.winerror = 5
+                attempts = []
+
+                def delayed(source, target):
+                    attempts.append(source)
+                    if len(attempts) == 1:
+                        if corrupt:
+                            (source / "deno.exe").write_bytes(binary[:-1] + b"x")
+                        raise error
+                    return rename(source, target)
+
+                with (
+                    patch(
+                        "component_updates.effective_catalogue", return_value=approved
+                    ),
+                    patch("component_updates.verify_component") as smoke,
+                    patch.object(Path, "rename", delayed),
+                ):
+                    result = service.update(
+                        approved.available("deno"), cancel=threading.Event()
+                    )
+                    self.assertEqual(len(attempts), 1 if corrupt else 2)
+                    smoke.assert_called_once()
+                    self.assertEqual(
+                        (service.root / "deno/active.json").exists(), not corrupt
+                    )
+                    if corrupt:
+                        self.assertEqual(
+                            result, (UpdateStatus.FAILED, "invalid_component_layout")
+                        )
+                        result = service.update(
+                            approved.available("deno"), cancel=threading.Event()
+                        )
+                    self.assertEqual(result, (UpdateStatus.UPDATED, "updated"))
 
     def test_cleanup_failure_leaves_previous_active_and_prevents_publication(self):
         with tempfile.TemporaryDirectory() as temporary:

@@ -44,7 +44,7 @@ class BuildPipelineTests(unittest.TestCase):
         kept = [
             (name, "source", "DATA")
             for name in (
-                "docs/GOAL_05_DESIGN_TOKENS.json",
+                "docs/DESIGN_TOKENS.json",
                 "ui_qt/fonts/OFL.txt",
                 "cryptography-1.dist-info/licenses/LICENSE",
             )
@@ -111,6 +111,13 @@ class BuildPipelineTests(unittest.TestCase):
         self.assertIn('"requirements-build-hashes.lock"', build)
         self.assertIn('"--require-hashes"', build)
         self.assertIn('"--no-index"', build)
+        self.assertIn('"--force-reinstall"', build)
+        self.assertIn('"--only-binary=:all:"', build)
+        self.assertIn('"--isolated"', build)
+        self.assertIn('"PIP_CONFIG_FILE": os.devnull', build)
+        self.assertLess(
+            build.index("verify_offline_inputs(\n"), build.index('"offline-install"')
+        )
 
     def test_build_validates_tracked_wheel_integrity_baseline(self):
         build = (Path(__file__).resolve().parents[1] / "build_editions.py").read_text(

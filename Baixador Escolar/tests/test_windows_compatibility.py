@@ -130,7 +130,7 @@ class PublicationTests(unittest.TestCase):
             self.assertEqual(source.read_bytes(), b"safe")
 
     def test_metadata_has_current_version_without_invented_publisher(self):
-        self.assertEqual(metadata()["ProductVersion"], "3.0.0")
+        self.assertEqual(metadata()["ProductVersion"], "3.1.0")
         self.assertEqual(metadata()["CompanyName"], "")
         with self.assertRaises(ValueError):
             metadata(publisher="name\ncommand")

@@ -10,8 +10,8 @@
       "component": "yt-dlp",
       "version": "2026.11.23",
       "architecture": "windows-x64",
-      "minimum_app": "3.0.0",
-      "maximum_app": "3.0.0",
+      "minimum_app": "3.1.0",
+      "maximum_app": "3.1.0",
       "provenance": "https://github.com/yt-dlp/yt-dlp/releases/tag/2026.11.23",
       "notices": [
         "LICENSE",
@@ -152,8 +152,8 @@
         }
       ],
       "architecture": "windows-x64",
-      "minimum_app": "3.0.0",
-      "maximum_app": "3.0.0"
+      "minimum_app": "3.1.0",
+      "maximum_app": "3.1.0"
     },
     {
       "component": "ffmpeg-ffprobe",
@@ -226,8 +226,8 @@
         }
       ],
       "architecture": "windows-x64",
-      "minimum_app": "3.0.0",
-      "maximum_app": "3.0.0"
+      "minimum_app": "3.1.0",
+      "maximum_app": "3.1.0"
     },
     {
       "component": "ocr",
@@ -441,8 +441,8 @@
         }
       ],
       "architecture": "windows-x64",
-      "minimum_app": "3.0.0",
-      "maximum_app": "3.0.0"
+      "minimum_app": "3.1.0",
+      "maximum_app": "3.1.0"
     },
     {
       "component": "libreoffice",
@@ -463,8 +463,8 @@
         }
       ],
       "architecture": "windows-x64",
-      "minimum_app": "3.0.0",
-      "maximum_app": "3.0.0"
+      "minimum_app": "3.1.0",
+      "maximum_app": "3.1.0"
     }
   ]
 }

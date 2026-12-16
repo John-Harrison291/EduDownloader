@@ -29,6 +29,7 @@ class Recognition:
     regions: int
     engine: str = "tesseract"
     protected_words: int = 0
+    frames: tuple = ()
 
 
 def _score(words):
@@ -124,6 +125,100 @@ def _paper(image, box):
     return None
 
 
+def _plain_outline(crop):
+    """Recognize four continuous, uniform sides around otherwise blank paper."""
+    with (
+        ImageOps.grayscale(crop) as gray,
+        gray.point(lambda v: 255 if v < 180 else 0) as ink,
+    ):
+        bounds = ink.getbbox()
+        if not bounds:
+            return None
+        x, y, r, t = bounds
+        if min(r - x, t - y) < 24:
+            return None
+        with ink.crop(bounds) as mask:
+            data = mask.tobytes()
+            width, height = mask.size
+            middle = (height // 2) * width
+            row = data[middle : middle + width]
+            column = data[width // 2 :: width]
+            sides = [s.find(b"\0") for s in (row, row[::-1], column, column[::-1])]
+        if (
+            min(sides) < 2
+            or max(sides) - min(sides) > 2
+            or max(sides) * 5 > min(width, height)
+        ):
+            return None
+    a, b, c, d = sides
+    # A resampling speck may survive erasure. Keep even pale illustrations
+    # when the tint extends beyond individual pixels.
+    with (
+        crop.crop((x + a + 1, y + c + 1, r - b - 1, t - d - 1)) as center,
+        center.reduce(3) as paper,
+    ):
+        if any(low < 225 for low, _ in center.getextrema()) or any(
+            low < 245 for low, _ in paper.getextrema()
+        ):
+            return None
+    # Inspect the core of every edge, excluding only the antialiasing fringe.
+    color = crop.getpixel((x + a // 2, (y + t) // 2))
+    for strip in (
+        (x + 1, y + 1, x + a - 1 if a > 2 else x + a, t - 1),
+        (r - b + 1, y + 1, r - 1 if b > 2 else r, t - 1),
+        (x + 1, y + 1, r - 1, y + c - 1 if c > 2 else y + c),
+        (x + 1, t - d + 1, r - 1, t - 1 if d > 2 else t),
+    ):
+        with crop.crop(strip) as edge:
+            if any(
+                max(channel - low, high - channel) > 40
+                for channel, (low, high) in zip(color, edge.getextrema())
+            ):
+                return None
+    return bounds, median(sides), bytes(color).hex().upper()
+
+
+def _labeled_frame(crop, bounds, chars, protected, native, tables):
+    """Promote only a single editable line in its own horizontal band."""
+    left, bottom, right, top = bounds
+    if any(g.top > bottom and g.bottom < top for g in native) or any(
+        t > bottom and y < top for _, y, _, t, _ in tables
+    ):
+        return None
+    labels = []
+    for i, glyph in enumerate(chars):
+        if glyph.top > bottom and glyph.bottom < top:
+            if i in protected:
+                return None
+            labels.append(glyph)
+    if not labels:
+        return None
+    labels.sort(key=lambda g: g.left)
+    if any(abs(g.baseline - labels[0].baseline) > 1 for g in labels) or any(
+        b.left - a.right > 2.2 * b.run.size for a, b in zip(labels, labels[1:])
+    ):
+        return None
+    outline = _plain_outline(crop)
+    if not outline:
+        return None
+    (a, b, c, d), stroke, color = outline
+    sx = (right - left) / crop.width
+    sy = (top - bottom) / crop.height
+    x, y, r, t = left + a * sx, top - d * sy, left + c * sx, top - b * sy
+    width = stroke * (sx + sy) / 2
+    if not 0.25 <= width <= 12 or any(
+        g.left <= x + width
+        or g.right >= r - width
+        or g.bottom <= y + width
+        or g.top >= t - width
+        for g in labels
+    ):
+        return None
+    size = max(g.run.size for g in labels)
+    padding = max(0, min(31, int((t - y - size * 1.24) / 2 - width)))
+    return x, y, r, t, w.Frame(color, round(width * 8), padding), tuple(labels)
+
+
 def _graphics(
     image,
     erased,
@@ -135,6 +230,7 @@ def _graphics(
     *,
     grids=(),
     retained=None,
+    promote=None,
 ):
     """Retain coherent non-text crops, with recovered text removed once."""
     scale = min(
@@ -236,7 +332,7 @@ def _graphics(
         if len(boxes) > 128:
             raise VisionLimit("graphic crop limit")
         result = []
-        for x, y, xx, yy in boxes:
+        for index, (x, y, xx, yy) in enumerate(boxes):
             cancel()
             if not protected and (xx - x < 24 or yy - y < 24):
                 continue
@@ -246,9 +342,6 @@ def _graphics(
                 min(cleaned.width, xx + 2),
                 min(cleaned.height, yy + 2),
             )
-            with cleaned.crop(box) as crop:
-                stream = BytesIO()
-                crop.save(stream, "PNG")
             left, right = (
                 box[0] / cleaned.width * dimensions[0],
                 box[2] / cleaned.width * dimensions[0],
@@ -257,6 +350,18 @@ def _graphics(
                 dimensions[1] * (1 - box[3] / cleaned.height),
                 dimensions[1] * (1 - box[1] / cleaned.height),
             )
+            with cleaned.crop(box) as crop:
+                if (
+                    promote
+                    and not any(
+                        i != index and b < yy and d > y
+                        for i, (_, b, _, d) in enumerate(boxes)
+                    )
+                    and promote(crop, (left, bottom, right, top))
+                ):
+                    continue
+                stream = BytesIO()
+                crop.save(stream, "PNG")
             result.append(
                 (
                     left,
@@ -276,8 +381,10 @@ def _graphics(
         cleaned.close()
 
 
-def recognize_page(image, dimensions, native, analysis, runtime, store, cancel):
-    """Batch candidate regions, then feed word geometry to Goal 5 layout."""
+def recognize_page(
+    image, dimensions, native, analysis, runtime, store, cancel, *, native_segments=()
+):
+    """Batch candidate regions, then feed word geometry to the document layout engine."""
     if (
         len(analysis.regions) > 96
         or sum((r.box[2] - r.box[0]) * (r.box[3] - r.box[1]) for r in analysis.regions)
@@ -624,6 +731,21 @@ def recognize_page(image, dimensions, native, analysis, runtime, store, cancel):
             table_segments.update(rules)
         retained = set()
         protected = {}
+        frames = []
+
+        def promote(crop, bounds):
+            # Native table rules are hidden from OCR on mixed pages. Leave
+            # their labels to the combined table pass, never emit them twice.
+            if any(
+                max(y, t) > bounds[1] and min(y, t) < bounds[3]
+                for _, y, _, t in native_segments
+            ):
+                return None
+            frame = _labeled_frame(crop, bounds, chars, protected, native, tables)
+            if frame:
+                frames.append(frame)
+            return frame
+
         graphics = (
             _graphics(
                 image,
@@ -635,6 +757,7 @@ def recognize_page(image, dimensions, native, analysis, runtime, store, cancel):
                 protected,
                 grids=grids,
                 retained=retained,
+                promote=promote,
             )
             if chars
             else ()
@@ -658,6 +781,7 @@ def recognize_page(image, dimensions, native, analysis, runtime, store, cancel):
             len(regions),
             engine,
             len(protected),
+            tuple(frames),
         )
     finally:
         for crop in crops:

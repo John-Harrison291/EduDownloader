@@ -20,6 +20,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
 
+from paths import windows_system_directory
 from component_transactions import (
     ComponentFileLock,
     ManagedStage,
@@ -237,7 +238,7 @@ class OfficialGuidedInstaller:
         destination_parent: Path,
         on_opened: Callable[[], None],
     ) -> int:
-        msiexec = Path(os.environ.get("SystemRoot", "")) / "System32" / "msiexec.exe"
+        msiexec = windows_system_directory() / "msiexec.exe"
         if not msiexec.is_absolute():
             raise AcquisitionError("installer_launch_failed")
         # Cotar o valor de TARGETDIR separadamente para o parser do MSI.
@@ -267,7 +268,7 @@ class OfficialAdministrativeInstaller:
     def run(
         self, installer: Path, destination_parent: Path, on_opened: Callable[[], None]
     ) -> int:
-        msiexec = Path(os.environ["SystemRoot"]) / "System32/msiexec.exe"
+        msiexec = windows_system_directory() / "msiexec.exe"
         command = subprocess.list2cmdline([str(msiexec), "/a", str(installer)])
         target = subprocess.list2cmdline([str(destination_parent)])
         process = subprocess.Popen(
@@ -288,10 +289,7 @@ def _verified_windows_msi(path: Path, profile_path: Path | None = None) -> bool:
             (profile_path or profile_directory()) / "libreoffice-signatures.json"
         ).read_text("ascii")
     )
-    ps = (
-        Path(os.environ.get("SystemRoot", ""))
-        / "System32/WindowsPowerShell/v1.0/powershell.exe"
-    )
+    ps = windows_system_directory() / "WindowsPowerShell/v1.0/powershell.exe"
     if not ps.is_absolute() or not ps.is_file():
         return False
     completed = subprocess.run(

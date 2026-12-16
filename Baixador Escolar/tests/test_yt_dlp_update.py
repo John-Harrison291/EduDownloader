@@ -110,7 +110,7 @@ class FakeTransport:
         return hashlib.sha256(self.payload).hexdigest()
 
 
-def fake_version(path: Path) -> str:
+def fake_version(path: Path, cancel=None) -> str:
     return (
         "2026.09.01"
         if path.parent.name == "2026.09.01"
@@ -325,13 +325,14 @@ class YtDlpTransactionTests(unittest.TestCase):
     def test_crash_after_active_write_recovers_previous_pointer(self) -> None:
         self.assertIs(self._update().status, UpdateStatus.UPDATED)
         pointer = self.base / "Componentes" / "yt-dlp" / "active.json"
-        previous = pointer.read_bytes()
+        previous = pointer.read_bytes().ljust(16 * 1024)
+        pointer.write_bytes(previous)
         next_transport = FakeTransport("2026.09.02", b"third-yt-dlp")
         self.service.transport = next_transport
         with (
             patch(
                 "yt_dlp_update._probe_version",
-                side_effect=lambda path: (
+                side_effect=lambda path, cancel=None: (
                     "2026.09.02"
                     if path.parent.name == "2026.09.02"
                     or path.parent.parent.name == "yt-dlp"
@@ -372,6 +373,86 @@ class YtDlpTransactionTests(unittest.TestCase):
         self.assertIs(self.service.repair_invalid().status, UpdateStatus.REPAIRED)
         self.assertFalse(journal.exists())
         self.assertEqual(locate_tools(self.base).yt_dlp, self.base / "yt-dlp.exe")
+
+    def test_policy_change_under_lock_aborts_before_network(self):
+        self.service._approval = Mock(side_effect=[True, False])
+        self.assertIs(self._update().status, UpdateStatus.FAILED)
+        self.assertEqual(self.transport.calls, [])
+        self._assert_baseline()
+
+    def test_no_probe_while_another_instance_is_installing(self):
+        with (
+            component_lock(self.base / "Componentes", "yt-dlp"),
+            patch("yt_dlp_update._probe_version") as probe,
+        ):
+            result = self.service.update(
+                self.transport.release, cancel=threading.Event()
+            )
+            self.assertIs(result.status, UpdateStatus.BUSY)
+            probe.assert_not_called()
+
+    def test_version_probe_is_local_and_ignores_plugins(self):
+        from yt_dlp_update import _probe_version
+
+        with patch("component_smoke.subprocess.Popen") as run:
+            process = run.return_value.__enter__.return_value
+            process.communicate.return_value = (b"2026.08.19", None)
+            process.returncode = 0
+            self.assertEqual(_probe_version(self.base / "yt-dlp.exe"), "2026.08.19")
+        self.assertFalse(run.call_args.kwargs["shell"])
+        self.assertLessEqual(process.communicate.call_args.kwargs["timeout"], 0.2)
+        self.assertEqual(
+            run.call_args.args[0][1:],
+            [
+                "--ignore-config",
+                "--no-plugin-dirs",
+                "--no-remote-components",
+                "--version",
+            ],
+        )
+
+    def test_cold_version_probe_is_bounded_and_cancellable(self):
+        from yt_dlp_update import _probe_version
+        import subprocess
+
+        for cancelled in (True, False):
+            with (
+                self.subTest(cancelled=cancelled),
+                patch("component_smoke.subprocess.Popen") as run,
+                patch("downloader.DownloadService._terminate_process_tree") as stop,
+                patch("component_smoke.time.monotonic", side_effect=[0, 0, 16]),
+            ):
+                event = threading.Event()
+                process = run.return_value.__enter__.return_value
+                process.poll.return_value = None
+
+                def stalled(*, timeout):
+                    if cancelled:
+                        event.set()
+                    raise subprocess.TimeoutExpired("fixture", timeout)
+
+                process.communicate.side_effect = stalled
+                with self.assertRaises(
+                    UpdateCancelled if cancelled else UpdateError
+                ) as failure:
+                    _probe_version(self.base / "yt-dlp.exe", event)
+                if not cancelled:
+                    self.assertEqual(failure.exception.code, "version_probe_failed")
+                stop.assert_called_once_with(process)
+
+    def test_cancel_during_final_version_probe_rolls_back(self):
+        def probe(path, cancel):
+            if path.parent.name == "2026.09.01":
+                raise UpdateCancelled
+            return fake_version(path)
+
+        with patch("yt_dlp_update._probe_version", side_effect=probe):
+            result = self.service.update(
+                self.transport.release, cancel=threading.Event()
+            )
+        self.assertIs(result.status, UpdateStatus.CANCELLED)
+        self.assertFalse(resolve_active_yt_dlp(self.base).managed)
+        self.assertFalse(list(self.base.rglob("active.json")))
 
     def test_other_instance_lock_blocks_update_and_repair(self) -> None:
         root = self.base / "Componentes"
@@ -491,6 +572,32 @@ class YtDlpTransactionTests(unittest.TestCase):
         self.assertFalse(resolve_active_yt_dlp(self.base).managed)
         self._assert_baseline()
 
+    def test_tampered_stage_during_retry_does_not_block_clean_update(self):
+        def change(source, target):
+            (source / "yt-dlp.exe").write_bytes(b"altered")
+            error = PermissionError()
+            error.winerror = 32
+            raise error
+
+        with patch.object(Path, "rename", change):
+            self.assertIs(self._update().status, UpdateStatus.FAILED)
+        self.assertFalse(resolve_active_yt_dlp(self.base).managed)
+        self.assertIs(self._update().status, UpdateStatus.UPDATED)
+
+    def test_cancel_during_final_approval_prevents_activation(self):
+        cancel = threading.Event()
+        original = self.service._approval
+
+        def approve(release):
+            if any(self.base.rglob("2026.09.01/metadata.json")):
+                cancel.set()
+            return original(release)
+
+        with patch.object(self.service, "_approval", approve):
+            self.assertIs(self._update(cancel=cancel).status, UpdateStatus.CANCELLED)
+        self.assertFalse(resolve_active_yt_dlp(self.base).managed)
+        self.assertIs(self._update().status, UpdateStatus.UPDATED)
+
     def test_stage_and_activation_failures_leave_bundled_active(self) -> None:
         import yt_dlp_update
 
@@ -573,7 +680,7 @@ class YtDlpTransactionTests(unittest.TestCase):
         with (
             patch(
                 "yt_dlp_update._probe_version",
-                side_effect=lambda path: (
+                side_effect=lambda path, cancel=None: (
                     "2026.09.02"
                     if path.parent.name == "2026.09.02"
                     or path.parent.parent.name == "yt-dlp"
@@ -654,7 +761,7 @@ class YtDlpTransactionTests(unittest.TestCase):
         with (
             patch(
                 "yt_dlp_update._probe_version",
-                side_effect=lambda path: (
+                side_effect=lambda path, cancel=None: (
                     "2026.09.02"
                     if path.parent.name == "2026.09.02"
                     or path.parent.parent.name == "yt-dlp"

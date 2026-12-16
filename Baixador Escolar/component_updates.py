@@ -18,6 +18,7 @@ import threading
 import zipfile
 
 from component_catalog import (
+    CATALOGUE_LIMIT,
     Approval,
     Catalogue,
     CatalogueCache,
@@ -35,12 +36,15 @@ from component_transactions import (
     component_lock,
     create_stage,
     ordinary_component_path,
+    publish_component_directory,
+    verified_builtin,
     recover_staging,
 )
 from constants import PRODUCT_EDITION, ProductEdition
 from file_publication import content_stamp as _content_stamp
 from paths import (
     ComponentRoots,
+    windows_system_directory,
     get_app_dir,
     get_bundled_components_dir,
     get_community_install_root,
@@ -108,7 +112,9 @@ def builtin_catalogue() -> Catalogue:
     base = (
         Path(sys._MEIPASS) if getattr(sys, "frozen", False) else Path(__file__).parent
     )
-    return load_local_catalogue((base / "installer" / _LOCAL_CATALOGUE).read_bytes())
+    return load_local_catalogue(
+        verified_builtin(base / "installer" / _LOCAL_CATALOGUE, CATALOGUE_LIMIT)
+    )
 
 
 def _packaged_file(base_dir: Path, relative: str) -> Path:
@@ -147,8 +153,20 @@ def effective_catalogue(base_dir: Path, *, for_execution: bool = False) -> Catal
     ).effective(for_execution=for_execution)
 
 
+# A pasta da instalação anterior depende da aprovação inteira. Reutilize seu
+# identificador só para as cinco aprovações com a mesma carga e faixa 3.1.0.
+_PREVIOUS_COMPONENT_IDS = {
+    "08b0dff692eb3b6d82596c26338f6c0b9bf7e5ec3ce0907f52f8c44ed8be2c01": "e0e8b563546e4137848d06ee",
+    "201232bb1a27c0d44c3eb9fda9cf1fdd174bfbdab073c45e14a3af7b7fe01a4f": "fc262f68b784897781151926",
+    "019eb8363b1ef125d2f1b2d3811a8700c0e481698bc922cd517cea891cc3c83e": "d7332b129f75dd757df8410e",
+    "e7c25f00a29b4bb5d738faf3d3cd3a61d0232bf5a2d57e41b674d73b0ba34d37": "6c55837fd0c15a19033a2a48",
+    "5ad5476597076e5fb066710d9bcb5a5775abf4ab783301ce94eed8f4ce3d7309": "e86c278a5ecf2a28a8108155",
+}
+
+
 def _identity(approval: Approval) -> str:
-    return hashlib.sha256(canonical_catalogue(asdict(approval))).hexdigest()[:24]
+    digest = hashlib.sha256(canonical_catalogue(asdict(approval))).hexdigest()
+    return _PREVIOUS_COMPONENT_IDS.get(digest, digest[:24])
 
 
 def _layout(approval: Approval) -> dict[str, tuple[int, str]]:
@@ -441,9 +459,7 @@ def _unpack(
 def _check_signer(path: Path, thumbprint: str) -> None:
     import subprocess
 
-    executable = (
-        Path(os.environ["WINDIR"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
-    )
+    executable = windows_system_directory() / "WindowsPowerShell/v1.0/powershell.exe"
     safe_argument = str(path).replace("'", "''")
     result = subprocess.run(
         [
@@ -902,15 +918,44 @@ class ComponentUpdateService:
                     "version": approval.version,
                     "files": _layout(approval),
                 }
-                atomic_component_bytes(
-                    prepared / ".owned.json", canonical_catalogue(record)
-                )
+                ownership = canonical_catalogue(record)
+                atomic_component_bytes(prepared / ".owned.json", ownership)
                 final.parent.mkdir(parents=True, exist_ok=True)
-                prepared.rename(final)
+
+                def verify_copy(directory: Path) -> None:
+                    _verify_layout(directory, approval)
+                    marker = directory / ".owned.json"
+                    if not _valid_file(
+                        marker, len(ownership), hashlib.sha256(ownership).hexdigest()
+                    ):
+                        raise UpdateError("unowned_component_version")
+                    expected = {directory / name for name in record["files"]} | {marker}
+                    if any(
+                        item not in expected
+                        for item in directory.rglob("*")
+                        if not item.is_dir()
+                    ):
+                        raise UpdateError("invalid_component_layout")
+
+                if not publish_component_directory(
+                    prepared, final, cancel, verify_copy
+                ):
+                    raise UpdateCancelled
+                verify_copy(final)
         finally:
-            if not stage.cleanup():
+            try:
+                cleaned = stage.cleanup()
+            except OSError:
+                cleaned = False
+            if not cleaned and not cancel.is_set():
                 raise UpdateError("component_cleanup_pending")
+        if cancel.is_set():
+            raise UpdateCancelled
+        if effective_catalogue(self.base_dir).available(approval.component) != approval:
+            raise UpdateError("component_approval_changed")
         pointer = {"version": approval.version, "identity": _identity(approval)}
+        if cancel.is_set():
+            raise UpdateCancelled
         atomic_component_bytes(active, canonical_catalogue(pointer))
         return UpdateStatus.UPDATED, "updated"
 

@@ -6,6 +6,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -16,6 +17,7 @@ from component_transactions import (
     cleanup_owned_stage,
     component_lock,
     create_stage,
+    publish_component_directory,
     recover_staging,
 )
 
@@ -27,6 +29,114 @@ class ComponentTransactionTests(unittest.TestCase):
 
     def tearDown(self) -> None:
         self.temporary.cleanup()
+
+    def test_payload_in_use_preserves_marker_and_allows_later_recovery(self):
+        stage = create_stage(self.root, "deno", "2.9.8")
+        payload = stage.path / "prepared"
+        payload.mkdir()
+        (payload / "deno.exe").write_bytes(b"fixture")
+        with patch("component_transactions.shutil.rmtree", side_effect=PermissionError):
+            with self.assertRaises(PermissionError):
+                stage.cleanup()
+        self.assertTrue((stage.path / "operation.json").is_file())
+        self.assertTrue((stage.path / ".owner.lock").is_file())
+        self.assertEqual(
+            recover_staging(self.root, "deno", now=time.time() + 3).cleaned, 1
+        )
+
+    def test_publish_has_bounded_retries_only_for_windows_lock_errors(self):
+        source, target = self.root / "prepared", self.root / "target"
+        source.mkdir(parents=True)
+        cancel = threading.Event()
+        for code in (5, 32, 33, 112, None):
+            error = PermissionError()
+            if code is not None:
+                error.winerror = code
+            with (
+                self.subTest(code=code),
+                patch.object(cancel, "wait", return_value=False) as wait,
+                patch.object(Path, "rename", side_effect=error) as rename,
+                self.assertRaises(PermissionError),
+            ):
+                publish_component_directory(source, target, cancel, lambda _: None)
+            count = 11 if code in (5, 32, 33) else 0
+            self.assertEqual(wait.call_count, count)
+            self.assertEqual(rename.call_count, count + 1)
+            self.assertLess(sum(call.args[0] for call in wait.call_args_list), 8)
+
+    def test_cancel_during_retry_never_moves_payload(self):
+        source, target = self.root / "prepared", self.root / "target"
+        source.mkdir(parents=True)
+        cancel = threading.Event()
+        error = PermissionError()
+        error.winerror = 32
+        with (
+            patch.object(cancel, "wait", return_value=True),
+            patch.object(Path, "rename", side_effect=error) as rename,
+        ):
+            self.assertFalse(
+                publish_component_directory(source, target, cancel, lambda _: None)
+            )
+        self.assertEqual(rename.call_count, 1)
+        self.assertTrue(source.exists())
+        self.assertFalse(target.exists())
+
+    def test_retry_refuses_new_destination_or_redirect(self):
+        source, target = self.root / "prepared", self.root / "target"
+        source.mkdir(parents=True)
+        cancel = threading.Event()
+        error = PermissionError()
+        error.winerror = 5
+        for redirect in (True, False):
+            with (
+                self.subTest(redirect=redirect),
+                patch.object(
+                    cancel,
+                    "wait",
+                    side_effect=lambda _: False if redirect else target.mkdir(),
+                ),
+                patch(
+                    "component_transactions.ordinary_component_path",
+                    side_effect=[True, True, True, not redirect],
+                ),
+                patch.object(Path, "rename", side_effect=error) as rename,
+                self.assertRaisesRegex(OSError, "unsafe_component_publication"),
+            ):
+                publish_component_directory(source, target, cancel, lambda _: None)
+            self.assertEqual(rename.call_count, 1)
+            self.assertTrue(source.exists())
+
+    def test_metadata_lock_still_allows_later_recovery(self):
+        unlink = Path.unlink
+        for name in (".owner.lock", "operation.json"):
+            with self.subTest(name=name):
+                stage = create_stage(self.root, "deno", "2.9.8")
+
+                def fail_busy(path):
+                    if path.name == name:
+                        raise PermissionError
+                    unlink(path)
+
+                with (
+                    patch.object(Path, "unlink", fail_busy),
+                    self.assertRaises(PermissionError),
+                ):
+                    stage.cleanup()
+                self.assertTrue((stage.path / "operation.json").is_file())
+                self.assertTrue((stage.path / ".owner.lock").is_file())
+                self.assertEqual(
+                    recover_staging(self.root, "deno", now=time.time() + 3).cleaned, 1
+                )
+
+    def test_cancel_inside_validation_prevents_rename(self):
+        source, target = self.root / "prepared", self.root / "target"
+        source.mkdir(parents=True)
+        cancel = threading.Event()
+        self.assertFalse(
+            publish_component_directory(source, target, cancel, lambda _: cancel.set())
+        )
+        self.assertTrue(source.exists())
+        self.assertFalse(target.exists())
 
     def test_live_stage_survives_other_instance_and_orphan_is_cleaned(self) -> None:
         stage = create_stage(self.root, "yt-dlp", "2026.09.01")

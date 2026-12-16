@@ -13,7 +13,7 @@ class ProductEdition(StrEnum):
 APP_NAME = "EduDownloader"
 APP_SUBTITLE = "Baixador Escolar"
 PRODUCT_EDITION: Final = ProductEdition.COMMUNITY
-APP_VERSION: Final = "3.0.0"
+APP_VERSION: Final = "3.1.0"
 
 
 def edition_version(edition: ProductEdition) -> str:
@@ -68,3 +68,4 @@ REQUIRED_EXECUTABLES = (
     DENO_FILENAME,
 )
 LOG_FILENAME = "edudownloader.log"
+LOG_BACKUP_COUNT = 2

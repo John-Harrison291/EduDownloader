@@ -48,4 +48,4 @@ class CommunityStartupTests(unittest.TestCase):
 
     def test_product_identity_preserved(self):
         self.assertIs(PRODUCT_EDITION, ProductEdition.COMMUNITY)
-        self.assertEqual(APP_VERSION, "3.0.0")
+        self.assertEqual(APP_VERSION, "3.1.0")

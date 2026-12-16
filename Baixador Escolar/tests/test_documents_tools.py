@@ -337,6 +337,69 @@ class DocumentsToolsTests(unittest.TestCase):
         self.assertFalse(runner.calls)
         self.assertEqual(before, self.source.read_bytes())
 
+    def test_utf16_validation_before_office_preserves_valid_surrogate_pairs(self):
+        from word_preview import require_offline_document
+
+        for encoding, bom in (("utf-16-le", b"\xff\xfe"), ("utf-16-be", b"\xfe\xff")):
+            for prefix in (bom, b""):
+                with self.subTest(encoding=encoding, bom=bool(prefix)):
+                    for text in ("Aula \U0001f4d6", "\ud800x"):
+                        raw = prefix + f"<note>{text}</note>".encode(
+                            encoding, "surrogatepass"
+                        )
+                        _write_docx(self.source, extra_entries={"word/extra.xml": raw})
+                        if text.startswith("Aula"):
+                            require_offline_document(self.source, None)
+                        else:
+                            before = self.source.read_bytes()
+                            with self.assertRaises(UnicodeDecodeError):
+                                require_offline_document(self.source, None)
+                            result, runner = self._convert(preview=False)
+                            self.assertIn(
+                                "requires_local_content", result.diagnostic_code
+                            )
+                            self.assertFalse(runner.calls)
+                            self.assertEqual(self.source.read_bytes(), before)
+
+    def test_unknown_xml_encoding_never_reaches_office_or_leaves_a_copy(self):
+        _write_docx(
+            self.source,
+            extra_entries={
+                "word/extra.xml": b'<?xml version="1.0" encoding="encoding-desconhecido"?><metadata/>'
+            },
+        )
+        original = self.source.read_bytes()
+        for preview in (False, True):
+            with self.subTest(preview=preview):
+                result, runner = self._convert(preview=preview)
+                self.assertIn("requires_local_content", result.diagnostic_code)
+                self.assertFalse(runner.calls)
+                self.assertEqual(self.source.read_bytes(), original)
+
+    def test_office_refuses_unsupported_compression_before_reading(self):
+        from file_preview import PreviewStatus
+        from word_preview import preview_odt, require_offline_document
+
+        for method in (zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA):
+            with self.subTest(method=method):
+                document = self.base / "classe.docx"
+                with zipfile.ZipFile(document, "w", method) as archive:
+                    archive.writestr("[Content_Types].xml", b"<Types/>")
+                    archive.writestr("word/document.xml", b"<document/>")
+                    archive.writestr(
+                        "mimetype", b"application/vnd.oasis.opendocument.text"
+                    )
+                with mock.patch.object(
+                    zipfile.ZipFile, "open", side_effect=AssertionError
+                ):
+                    with self.assertRaises(ValueError):
+                        validate_docx_input(document)
+                    with self.assertRaises(ValueError):
+                        require_offline_document(document, None)
+                    self.assertEqual(
+                        preview_odt(document).status, PreviewStatus.INVALID
+                    )
+
     def test_plain_text_renamed_docx_is_rejected(self) -> None:
         path = self.base / "renamed.docx"
         path.write_text("not zip", encoding="utf-8")
@@ -653,6 +716,8 @@ class WindowsJobObjectTests(unittest.TestCase):
         self.base = Path(self.temporary.name)
 
     def tearDown(self) -> None:
+        # Mesma limpeza limitada do produto para o desbloqueio assíncrono dos logs.
+        self.assertTrue(documents_tools._remove_operation_root(self.base))
         self.temporary.cleanup()
 
     def _start(self, command: list[str], stem: str) -> _WindowsJobProcess:
@@ -722,7 +787,10 @@ class WindowsJobObjectTests(unittest.TestCase):
 
 def _process_handle_running(handle: int) -> bool:
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    documents_tools._configure_kernel32(kernel32)
     result = kernel32.WaitForSingleObject(handle, 0)
+    if result not in (documents_tools.WAIT_OBJECT_0, documents_tools.WAIT_TIMEOUT):
+        raise ctypes.WinError(ctypes.get_last_error())
     return result == documents_tools.WAIT_TIMEOUT
 
 
@@ -730,9 +798,12 @@ def _pid_running(pid: int) -> bool:
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel32.OpenProcess.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32]
     kernel32.OpenProcess.restype = ctypes.c_void_p
-    handle = kernel32.OpenProcess(0x1000, False, pid)
+    documents_tools._configure_kernel32(kernel32)
+    handle = kernel32.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
     if not handle:
-        return False
+        if ctypes.get_last_error() == 87:  # ERROR_INVALID_PARAMETER, PID inexistente
+            return False
+        raise ctypes.WinError(ctypes.get_last_error())
     try:
         return _process_handle_running(handle)
     finally:

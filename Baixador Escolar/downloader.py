@@ -27,6 +27,7 @@ from typing import TextIO
 from urllib.parse import parse_qsl, unquote, urlsplit
 
 from constants import (
+    LOG_BACKUP_COUNT,
     CONTENT_TYPE_AUDIO,
     CONTENT_TYPE_VIDEO,
     DENO_FILENAME,
@@ -37,6 +38,7 @@ from constants import (
     ProductEdition,
 )
 from paths import (
+    windows_system_directory,
     ensure_downloads_dir,
     get_app_dir,
     get_log_path,
@@ -55,7 +57,6 @@ VIDEO_OUTPUT_TEMPLATE = "%(title)s [%(id)s] [%(height)sp].%(ext)s"
 AUDIO_OUTPUT_TEMPLATE = "%(title)s [%(id)s] [audio].%(ext)s"
 TASK_TEMP_ROOT_NAME = ".edudownloader-temporarios"
 LOG_MAX_BYTES = 1024 * 1024
-LOG_BACKUP_COUNT = 2
 PROGRESS_TEMPLATE = (
     PROGRESS_PREFIX
     + "%(progress._percent_str)s|%(progress.downloaded_bytes)s|"
@@ -484,7 +485,19 @@ def locate_tools(base_dir: Path | None = None) -> ToolPaths:
 
 def validate_external_tools(base_dir: Path | None = None) -> ToolPaths:
     """Valida os quatro executáveis e informa cada ausência em português."""
-    tools = locate_tools(base_dir)
+    from component_runtime import verified_executables
+
+    base = base_dir or get_app_dir()
+    try:
+        (yt_dlp,) = verified_executables(base, "yt-dlp")
+        ffmpeg, ffprobe = verified_executables(base, "ffmpeg-ffprobe")
+        (deno,) = verified_executables(base, "deno")
+        tools = ToolPaths(yt_dlp, ffmpeg, ffprobe, deno)
+    except (OSError, ValueError) as error:
+        tools = locate_tools(base_dir)
+        failure = error
+    else:
+        failure = None
     tool_paths = (tools.yt_dlp, tools.ffmpeg, tools.ffprobe, tools.deno)
     missing = [path.name for path in tool_paths if not path.is_file()]
     if missing:
@@ -493,19 +506,12 @@ def validate_external_tools(base_dir: Path | None = None) -> ToolPaths:
             for filename in missing
         ]
         raise MissingToolsError("\n".join(messages), ", ".join(missing))
-    from component_runtime import verified_executables
-
-    base = base_dir or get_app_dir()
-    try:
-        (yt_dlp,) = verified_executables(base, "yt-dlp")
-        ffmpeg, ffprobe = verified_executables(base, "ffmpeg-ffprobe")
-        (deno,) = verified_executables(base, "deno")
-    except (OSError, ValueError) as error:
+    if failure is not None:
         raise MissingToolsError(
             "A integridade dos componentes de download não pôde ser confirmada.",
             "component_integrity_failed",
-        ) from error
-    return ToolPaths(yt_dlp, ffmpeg, ffprobe, deno)
+        ) from failure
+    return tools
 
 
 def _probe_destination_writable(destination_dir: Path) -> None:
@@ -1858,7 +1864,13 @@ class DownloadService:
         if os.name == "nt":
             try:
                 subprocess.run(
-                    ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                    [
+                        str(windows_system_directory() / "taskkill.exe"),
+                        "/PID",
+                        str(process.pid),
+                        "/T",
+                        "/F",
+                    ],
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                     check=False,

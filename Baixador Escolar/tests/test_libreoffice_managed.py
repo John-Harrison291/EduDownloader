@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import subprocess
 import tempfile
 import threading
@@ -343,7 +342,9 @@ class ManagedLibreOfficeTests(unittest.TestCase):
 
     def test_installer_runner_prefills_destination_without_silent_switch(self) -> None:
         fake = SimpleNamespace(wait=lambda **kwargs: 0)
-        msiexec = Path(os.environ["SystemRoot"]) / "System32" / "msiexec.exe"
+        from paths import windows_system_directory
+
+        msiexec = windows_system_directory() / "msiexec.exe"
         payload = self.base / "installer.msi"
         with patch("libreoffice_managed.subprocess.Popen", return_value=fake) as popen:
             opened = []

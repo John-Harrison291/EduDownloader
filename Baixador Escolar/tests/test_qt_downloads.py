@@ -87,6 +87,17 @@ class FunctionalTests(unittest.TestCase):
         self.page.add.click()
         return self.queue.items()[-1].id
 
+    def test_admission_notice_is_accessible_without_disclosing_the_address(self):
+        self.start()
+        self.w.navigate("downloads")
+        self.assertIn("automaticamente", self.page.add.accessibleDescription())
+        self.page.entry.setText("privado-inválido")
+        with patch("ui_qt.functional.downloads.announce") as announcement:
+            self.page.add.click()
+        announcement.assert_called_once()
+        self.assertNotIn("privado", announcement.call_args.args[1])
+        self.assertIn("Confira o link", announcement.call_args.args[1])
+
     def test_clipboard_validation_single_forward_and_preserved_drafts(self):
         with patch.object(QApplication, "clipboard") as clipboard:
             self.start()

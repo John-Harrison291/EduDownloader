@@ -37,25 +37,25 @@ EXTERNAL_DISTRIBUTION_MODEL: Final = "EXTERNAL_PREREQUISITE"
 SUPPORTED_BASELINE: Final = "WINDOWS_10_OR_NEWER_X64"
 EXPECTED_RUNTIME_FILES: Final = frozenset({"vcruntime140.dll", "vcruntime140_1.dll"})
 # PyInstaller discovers these app-local inputs in the approved PySide6 Essentials
-# 6.12.0 Windows wheel. Only their exact bytes may appear in pre-filter Analysis.
+# 6.12.1 Windows wheel. Only their exact bytes may appear in pre-filter Analysis.
 # No member of the VC++ family is permitted in the resulting distribution.
 QT_ANALYSIS_RUNTIME_HASHES: Final = {
     (
         "shiboken6",
         "msvcp140.dll",
-    ): "1BA4D7C0A95D375DA138A057A57593B33510AD5BDA6C5E2686AFD68FAA5B4231",
+    ): "2FB24E1C0F24B4F151A9B1675438050F5C7E5E7C136D00405B49E94F1DEEAD8A",
     (
         "pyside6",
         "msvcp140.dll",
-    ): "F6F1D55BFD64027820DDCE48F9CD8CF46D53BFA34047E6ACF4EF348D492A05CB",
+    ): "2869F84E6DE14C91502FDDDE24B2E5922BFFA7FC5BCF15148F062BD689C5BC78",
     (
         "pyside6",
         "msvcp140_1.dll",
-    ): "2BE87527C41E1BA8AFF48E326E0ADCD4743516E0BBCC9304986C726E27DE6ACA",
+    ): "BDA93874952535BD1E6A0D681F0858A1876C5ECCD5734B0B3AD6558A0009E682",
     (
         "pyside6",
         "msvcp140_2.dll",
-    ): "6A72ED8A87EAE1671640BD1CA98ECCB989F1772AE46AB84594E385BF6D4AC4FB",
+    ): "CE032EF5F4B479DCE9EC5535660957B77DDD17087038C8074A2CCE376CA34334",
 }
 FORBIDDEN_APPLICATION_LOCAL_NAMES: Final = frozenset({"ucrtbase.dll"})
 MICROSOFT_RUNTIME_NAME = re.compile(

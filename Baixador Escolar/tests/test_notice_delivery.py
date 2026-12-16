@@ -138,7 +138,95 @@ class NoticeDeliveryTests(unittest.TestCase):
             / "DENO_THIRD_PARTY_NOTICES.txt",
             deno_dir / "DENO_THIRD_PARTY_NOTICES.txt",
         )
+        base = Path("docs/compliance")
+        wheel = base / "python/PYTHON_WHEEL_PROVENANCE.json"
+        (root / wheel.parent).mkdir()
+        shutil.copyfile(self.project_root / wheel, root / wheel)
+        record = "DENO_THIRD_PARTY_INVENTORY.json"
+        shutil.copyfile(self.project_root / base / "deno" / record, deno_dir / record)
+        for name in ("DENO_CREDITS.json", "RUNTIME_INPUTS.json"):
+            shutil.copyfile(
+                self.project_root / base / "notices" / name, inventory_dir / name
+            )
+        shutil.copytree(self.project_root / base / "licenses", root / base / "licenses")
         return temporary, root
+
+    def test_deno_supplement_covers_all_fifteen_and_rejects_changes(self) -> None:
+        temp, root = self._temporary_project()
+        self.addCleanup(temp.cleanup)
+        base = root / "docs/compliance"
+        raw = notice_delivery._deno_supplement(base)
+        self.assertEqual(raw.count("Cargo license = "), 15)
+        self.assertEqual(raw.count("https://raw.githubusercontent.com/spdx/"), 4)
+        self.assertIn("Copyright 2018-2025 the Deno authors.", raw)
+        for path in (
+            base / "licenses/spdx-reference/text/MIT.txt",
+            base / "notices/DENO_CREDITS.json",
+            base / "deno/DENO_THIRD_PARTY_INVENTORY.json",
+        ):
+            before = path.read_bytes()
+            path.write_bytes(before + b" ")
+            self.assertIn(
+                "deno-notice-supplement-unavailable-or-modified",
+                notice_delivery.find_issues(root),
+            )
+            path.write_bytes(before)
+
+    def test_runtime_inputs_and_outputs_are_pinned(self) -> None:
+        temp, root = self._temporary_project()
+        self.addCleanup(temp.cleanup)
+        for name in (
+            "docs/compliance/notices/RUNTIME_INPUTS.json",
+            "Licencas/Qt/AVISOS.txt",
+            "Licencas/CPYTHON_RUNTIME_NOTICES.txt",
+            "Licencas/CRYPTOGRAPHY_CFFI_THIRD_PARTY_NOTICES.txt",
+        ):
+            path = root / name
+            raw = path.read_bytes()
+            path.write_bytes(raw + b" ")
+            self.assertIn(
+                "runtime-notice-or-authority-mismatch",
+                notice_delivery.find_issues(root),
+            )
+            path.write_bytes(raw)
+
+    def test_runtime_notices_reject_unrelated_locks(self) -> None:
+        temp, root = self._temporary_project()
+        self.addCleanup(temp.cleanup)
+        path = root / "docs/compliance/python/PYTHON_WHEEL_PROVENANCE.json"
+        original = json.loads(path.read_bytes())
+        for row in (
+            "cryptography",
+            "cffi",
+            "pyside6-essentials",
+            "shiboken6",
+            "CPython",
+        ):
+            data = copy.deepcopy(original)
+            if row == "CPython":
+                data["target"]["python_version"] = "3.14.6"
+            else:
+                next(x for x in data["packages"] if x["distribution"] == row)[
+                    "sha256"
+                ] = "0" * 64
+            path.write_bytes(notice_delivery.canonical_json_bytes(data))
+            with self.subTest(row=row), self.assertRaises(ValueError):
+                notice_delivery._check_runtime_notices(root)
+
+    def test_ijg_link_matches_vendor_text_only_in_source(self) -> None:
+        temp, root = self._temporary_project()
+        with temp:
+            original = root / "Licencas" / notice_delivery.IJG_ORIGINAL
+            readme = root / "Licencas" / notice_delivery.IJG_README
+            link = original.with_suffix(".md").read_text(encoding="utf-8")
+            self.assertIn("[README.ijg](README.ijg)", link)
+            self.assertEqual(readme.read_bytes(), original.read_bytes())
+            delivered = {item["path"] for item in self.inventory["delivery_artifacts"]}
+            self.assertIn(notice_delivery.IJG_ORIGINAL, delivered)
+            self.assertNotIn(notice_delivery.IJG_README, delivered)
+            self.assertEqual(notice_delivery.find_issues(root), [])
+            readme.write_bytes(b"!" + original.read_bytes()[1:])
+            self.assertIn("ijg-source-copy-mismatch", notice_delivery.find_issues(root))
 
     def test_current_delivery_tree_is_valid(self) -> None:
         self.assertEqual(notice_delivery.find_issues(), [])
@@ -236,7 +324,7 @@ class NoticeDeliveryTests(unittest.TestCase):
         self.assertEqual(
             families["Microsoft Visual C++ Runtime"]["distributed_material"], []
         )
-        self.assertEqual(families["Qt for Python"]["version"], "6.12.0")
+        self.assertEqual(families["Qt for Python"]["version"], "6.12.1")
         self.assertNotIn("CustomTkinter", families)
         self.assertIn(
             "pyinstaller-hooks-contrib",
@@ -301,7 +389,7 @@ class NoticeDeliveryTests(unittest.TestCase):
         family = next(
             f for f in self.inventory["families"] if f["component"] == "Qt for Python"
         )
-        self.assertEqual(family["version"], "6.12.0")
+        self.assertEqual(family["version"], "6.12.1")
         self.assertIn("Qt/LGPL-3.0.txt", family["delivery_artifacts"])
         notice = (self.project_root / "Licencas/Qt/AVISOS.txt").read_text("utf-8")
         self.assertIn("bibliotecas modificadas compatíveis", notice)

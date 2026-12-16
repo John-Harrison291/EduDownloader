@@ -16,7 +16,7 @@ from yt_dlp_update import UpdateCancelled, UpdateError
 
 def run_probe(
     command: list[str],
-    scratch: Path,
+    scratch: Path | None,
     cancel: threading.Event,
     timeout: float = 20,
     *,
@@ -24,14 +24,13 @@ def run_probe(
 ) -> bytes:
     if cancel.is_set():
         raise UpdateCancelled
-    environment = {
-        **os.environ,
-        "DENO_DIR": str(scratch / "deno-cache"),
-        "NO_COLOR": "1",
-    }
+    environment = {**os.environ, "NO_COLOR": "1"}
+    if scratch is not None:
+        environment["DENO_DIR"] = str(scratch / "deno-cache")
     with subprocess.Popen(
         command,
         cwd=scratch,
+        shell=False,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT if stderr else subprocess.DEVNULL,
@@ -39,24 +38,30 @@ def run_probe(
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     ) as process:
         end = time.monotonic() + timeout
-        while True:
-            try:
+        try:
+            while True:
+                if cancel.is_set():
+                    raise UpdateCancelled
+                remaining = end - time.monotonic()
+                if remaining <= 0:
+                    raise UpdateError("component_probe_timed_out")
+                try:
+                    output, _ = process.communicate(timeout=min(0.2, remaining))
+                except subprocess.TimeoutExpired:
+                    continue
                 if cancel.is_set():
                     raise UpdateCancelled
                 if time.monotonic() >= end:
                     raise UpdateError("component_probe_timed_out")
-                output, _ = process.communicate(timeout=0.2)
                 if process.returncode or len(output) > 1024 * 1024:
                     raise UpdateError("component_probe_failed")
                 return output
-            except subprocess.TimeoutExpired:
-                continue
-            finally:
-                if (
-                    cancel.is_set() or time.monotonic() >= end
-                ) and process.poll() is None:
-                    process.kill()
-                    process.wait()
+        finally:
+            if process.poll() is None:
+                # O launcher do yt-dlp pode criar outro processo no Windows.
+                from downloader import DownloadService
+
+                DownloadService._terminate_process_tree(process)
 
 
 def _version(binary: Path, command: str, scratch: Path, cancel: threading.Event):

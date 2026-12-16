@@ -763,6 +763,7 @@ class PdfToDocxService:
                                     self._ocr,
                                     store,
                                     lambda: _cancel(event),
+                                    native_segments=segments,
                                 )
                             except (OcrUnavailable, OcrFailure) as error:
                                 raise PdfToDocxError(
@@ -775,7 +776,8 @@ class PdfToDocxService:
                                 combined = chars + list(recognized.glyphs)
                                 rules = segments + list(recognized.segments)
                                 _limit(len(rules) <= layout.MAX_SEGMENTS)
-                                if chars:
+                                scene.frames.extend(recognized.frames)
+                                if chars or recognized.frames:
                                     scene.tables, outside = layout.ruled_tables(
                                         rules,
                                         combined,
@@ -793,7 +795,7 @@ class PdfToDocxService:
                                     budget,
                                     lambda: _cancel(event),
                                     _limit,
-                                    scene=scene if chars else None,
+                                    scene=scene if chars or recognized.frames else None,
                                 )
                             else:
                                 converted_page = _detached_page(

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import os
 import json
@@ -14,6 +15,7 @@ import zipfile
 from pathlib import Path
 
 from tests.git_fixture import clone_with_autocrlf, commit, git, new_repository
+from build_editions import verify_offline_inputs
 
 from validate_python_wheels import (
     RELATIONSHIPS,
@@ -33,13 +35,13 @@ PROJECT_DIR = Path(__file__).resolve().parents[1]
 REPOSITORY_ROOT = PROJECT_DIR.parent
 CANONICAL_ARTIFACTS = {
     "requirements-build.lock": (
-        "39A1BDC8FA15A2CEB227A2730566303F1B2D9E35C159CA21C580906D2F038221"
+        "A15B2ADA6352F2A6C221D583FA560F7AD16309EA9C8BEEDD826296A4EDA40E47"
     ),
     "requirements-build-hashes.lock": (
-        "0B864194F3A42949600D8422A3009A4A5121471F5C222A083CA8D5091B4CBE92"
+        "78F9699BBF3D40A7F050CADD65D79FD2C055DE3C1E5D86D421E37714C9235DED"
     ),
     "docs/compliance/python/PYTHON_WHEEL_PROVENANCE.json": (
-        "5002731ECBF20003C04BC988E62C6C5CF4F15B8F9029434EC15B2C76DF74EC24"
+        "5774E34ECBC172B5C2826E4FFF23ED227DDCEB9C5BD62F4C3BDB138167BC7529"
     ),
 }
 ADJACENT_TEXT_ARTIFACTS = (
@@ -71,6 +73,8 @@ class PythonWheelIntegrityTests(unittest.TestCase):
         *,
         metadata_name: str | None = None,
         native_file: str | None = None,
+        declared_tag: str | None = None,
+        record_error: str | None = None,
     ) -> Path:
         filename_distribution = distribution.replace("-", "_")
         filename = f"{filename_distribution}-{version}-{tag}.whl"
@@ -87,12 +91,15 @@ class PythonWheelIntegrityTests(unittest.TestCase):
             "Wheel-Version: 1.0\n"
             "Generator: synthetic-test\n"
             "Root-Is-Purelib: true\n"
-            f"Tag: {tag}\n"
+            f"Tag: {declared_tag or tag}\n"
         )
+        if record_error == "big-metadata":
+            metadata += "x" * (4 * 1024**2)
+        elif record_error == "big-wheel":
+            wheel_metadata += "x" * 65536
         with zipfile.ZipFile(path, "w") as archive:
             archive.writestr(f"{dist_info}/METADATA", metadata)
             archive.writestr(f"{dist_info}/WHEEL", wheel_metadata)
-            archive.writestr(f"{dist_info}/RECORD", "")
             archive.writestr(f"{dist_info}/LICENSE.txt", "Synthetic MIT text\n")
             archive.writestr(f"{distribution}/__init__.py", "")
             archive.writestr(
@@ -105,7 +112,69 @@ class PythonWheelIntegrityTests(unittest.TestCase):
             )
             if native_file is not None:
                 archive.writestr(native_file, b"synthetic-native-payload")
+            lines = []
+            for name in archive.namelist():
+                data = archive.read(name)
+                value = (
+                    base64.urlsafe_b64encode(hashlib.sha256(data).digest())
+                    .decode()
+                    .rstrip("=")
+                )
+                lines.append(f"{name},sha256={value},{len(data)}\n")
+            if record_error == "omission":
+                lines.pop()
+            elif record_error == "size":
+                lines[0] = lines[0].rsplit(",", 1)[0] + ",99999\n"
+            elif record_error == "duplicate":
+                lines.append(lines[0])
+            elif record_error == "hash":
+                lines[0] = lines[0].replace("sha256=", "sha256=bad")
+            lines.append(f"{dist_info}/RECORD,,\n")
+            archive.writestr(f"{dist_info}/RECORD", "".join(lines))
         return path
+
+    def test_record_and_internal_tags_must_describe_actual_members(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            lock = self._write_lock(root, {"package-a": "1.0"})
+            locked, _ = read_locked_packages(lock)
+            folder = root / "wheels"
+            folder.mkdir()
+            for issue in (
+                "omission",
+                "duplicate",
+                "size",
+                "hash",
+                "tags",
+                "big-wheel",
+                "big-metadata",
+            ):
+                with self.subTest(issue=issue):
+                    self._write_wheel(
+                        folder,
+                        "package_a",
+                        "1.0",
+                        record_error=issue,
+                        declared_tag="cp311-none-win32" if issue == "tags" else None,
+                    )
+                    _, errors = inspect_wheelhouse(folder, locked)
+                    needle = "Tags internas" if issue == "tags" else "RECORD"
+                    self.assertTrue(any(needle in msg for msg in errors), errors)
+
+    def test_build_rejects_replaced_wheel_before_pip(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            _, _, manifest, folder = self._complete_fixture(root)
+            verify_offline_inputs(folder, manifest)
+            path = next(folder.glob("*.whl"))
+            data = path.read_bytes()
+            path.write_bytes(bytes([data[0] ^ 1]) + data[1:])
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                verify_offline_inputs(folder, manifest)
+            path.write_bytes(data)
+            (folder / "other.whl").write_bytes(data)
+            with self.assertRaisesRegex(ValueError, "Conjunto"):
+                verify_offline_inputs(folder, manifest)
 
     def _two_package_fixture(
         self,

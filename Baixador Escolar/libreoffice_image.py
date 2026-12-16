@@ -99,11 +99,9 @@ class OfficeImageMismatch(ValueError):
 
 
 def _execution_inventory(path, version, msi_digest):
-    from component_transactions import ordinary_component_path
+    from component_transactions import verified_builtin
 
-    if not ordinary_component_path(path) or path.stat().st_size > 24 * 1024 * 1024:
-        raise OfficeInventoryUnavailable
-    payload = json.loads(path.read_bytes())
+    payload = json.loads(verified_builtin(path, 24 * 1024 * 1024))
     if (
         payload["engine_version"] != version
         or payload["source_msi_sha256"] != msi_digest

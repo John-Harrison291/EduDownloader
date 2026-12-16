@@ -30,7 +30,12 @@ from paths import (
     probe_managed_root as probe_managed_root,
 )
 from pdf_ocr_runtime import OcrRuntime, bundled_ocr_directory
-from yt_dlp_update import recover_pending_activation, resolve_active_yt_dlp
+from yt_dlp_update import (
+    VERSION_ARGUMENTS,
+    _probe_version as probe_yt_dlp_version,
+    recover_pending_activation,
+    resolve_active_yt_dlp,
+)
 
 LOGGER = logging.getLogger(__name__)
 _VERSION_PATTERN = re.compile(r"[0-9]+(?:\.[0-9]+){1,3}")
@@ -165,6 +170,9 @@ def _component_key(value: ComponentId | str) -> ComponentId:
 
 
 def _local_version(path: Path, *arguments: str) -> str:
+    # A tela e o atualizador devem aplicar a mesma prova ao yt-dlp autocontido.
+    if arguments == VERSION_ARGUMENTS:
+        return probe_yt_dlp_version(path)
     result = subprocess.run(
         [str(path), *arguments],
         shell=False,
@@ -332,7 +340,7 @@ class ComponentManager:
                 "Falha de integridade do componente",
             )
         arguments = {
-            ComponentId.YT_DLP: ("--version",),
+            ComponentId.YT_DLP: VERSION_ARGUMENTS,
             ComponentId.DENO: ("--version",),
             ComponentId.FFMPEG: ("-version",),
             ComponentId.FFPROBE: ("-version",),

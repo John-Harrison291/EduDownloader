@@ -1,0 +1,15 @@
+# Manutenção no Windows x64
+
+Use o ambiente descrito em [Compilação](COMPILACAO.md) e execute os comandos na pasta Baixador Escolar. Para experimentar com dados separados, use python main.py --perfil PASTA_NOVA e confirme os destinos antes de salvar. A entrada oficial passa por bootstrap e ApplicationFactory. O portátil usa frozen_community.py para despachar a manutenção antes de abrir a janela Qt Widgets. As demonstrações não representam o perfil oficial.
+
+A navegação preserva seleção, rolagem e foco. Mantenha objetos gráficos na thread da janela e I/O nos serviços, com filas limitadas, descarte de resultados antigos, cancelamento e coleta dos processos ao fechar. Verifique a janela mínima, os dois temas, teclado, foco, DPI e escala de texto de 100% a 150%. A fonte Nunito Sans e suas condições ficam em ui_qt/fonts. As cores e métricas estão em DESIGN_TOKENS.json. Preserve as licenças dos recursos e [avisos](../Licencas/THIRD_PARTY_NOTICES.txt).
+
+Execute python -B run_test_suite.py com QT_QPA_PLATFORM=offscreen. No Windows, repita os módulos tests.test_qt_* separadamente com QT_QPA_PLATFORM=windows. As provas Git usam repositórios temporários sem remoto. Mantenha TEMP fora do checkout. Confira os casos pulados e rode os testes nativos de mídia com o par verificado. Use somente arquivos sintéticos e pastas descartáveis. Teste recusa de substituição, cancelamento e encerramento durante a operação.
+
+Para PDF para Word, confira as células de uma tabela digitalizada e uma moldura de parágrafo. Edite o rótulo, os números e inclua quebras antes dele. Salve, reabra e compare o texto e as posições. OCR pode errar números. Ilustrações complexas podem permanecer como imagens. Confira as páginas e a orientação nas demais conversões. A compressão sem perdas pode dispensar uma cópia quando não há economia.
+
+A instalação é por usuário. Preserve AppId, caminhos de versões anteriores, marcadores, nomes persistentes e verificação do catálogo. Um recibo de compilação não demonstra instalação, atualização ou desinstalação. O catálogo embutido tem hash fixado. A data `expires` de 20/02/2027 às 00h UTC não desativa as cinco aprovações locais da versão 3.1.0. A consulta de catálogo remoto está desativada nesta versão. O prazo limita a aceitação e o uso de um catálogo assinado em cache para novas aquisições. A seleção para execução preserva as aprovações anteriores compatíveis e as revogações verificadas. Revise versões, alertas e origens antes dessa data. Atualizar as aprovações embutidas exige uma nova composição validada. Confira também as assinaturas e os hashes dos componentes obtidos à parte.
+
+## Licença IJG do PDFium
+
+O [aviso do libjpeg-turbo](../Licencas/PYPDFIUM2_LICENSES/data/windows_x64/BUILD_LICENSES/libjpeg_turbo.md) usa o nome original `README.ijg`. O pacote pypdfium2 fornece esse texto como [libjpeg_turbo.ijg](../Licencas/PYPDFIUM2_LICENSES/data/windows_x64/BUILD_LICENSES/libjpeg_turbo.ijg) na mesma pasta. No portátil, abra esse arquivo em `Licencas/PYPDFIUM2_LICENSES/data/windows_x64/BUILD_LICENSES`. Preserve os dois originais do fornecedor.

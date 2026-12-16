@@ -2,8 +2,8 @@
 
 ## Resultado e fronteira
 
-Registro de 2026-09-08, iniciado em `b230fdb3d80f6008b8ccfe499ee87b40af91ec51`,
-branch `codex/v0.9.5`, upstream alinhado 0/0 e árvore limpa.
+O registro de 2026-09-08 começou na revisão `b230fdb3d80f6008b8ccfe499ee87b40af91ec51`,
+com a árvore limpa e sem divergência em relação ao remoto (0/0).
 **SOURCE CORRESPONDENCE: PARTIAL. NÃO PUBLICAR.**
 
 O parent CustomTkinter e o parent Digsby estão preservados e verificados.

@@ -31,6 +31,7 @@ from validate_edition_distribution import (
     payload_issues,
     QT_VENDOR_PATH_HASHES,
     UPSTREAM_PATH_BINARIES,
+    write_portable_zip,
     zip_issues,
 )
 
@@ -236,7 +237,7 @@ class EditionBuildTests(unittest.TestCase):
                 "constants.py",
             )
         )
-        changed = source.replace("3.0.0", "9.0.0")
+        changed = source.replace("3.1.0", "9.0.0")
         self.assertFalse(
             matching_code(
                 compile(changed, "constants.py", "exec"), source, "constants.py"
@@ -325,7 +326,7 @@ class EditionBuildTests(unittest.TestCase):
         for name, valid in (
             (profile.output_directory, True),
             (profile.legacy_output_directory, True),
-            ("EduDownloader-3.0.0-Commercial", False),
+            ("EduDownloader-3.1.0-Commercial", False),
         ):
             with (
                 self.subTest(name=name),
@@ -353,18 +354,66 @@ class EditionBuildTests(unittest.TestCase):
                 self.assertIn("frozen-archive-unreadable-or-incomplete", issues)
                 self.assertEqual("edition-output-name-mismatch" not in issues, valid)
 
-    def test_zip_must_equal_validated_tree_exactly(self):
+    def test_zip_extracts_required_empty_folders_and_preserves_files(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / select_build_profile("community").output_directory
             root.mkdir()
+            (root / "Downloads").mkdir()
+            (root / "Logs").mkdir()
             root.joinpath("data.txt").write_bytes(b"synthetic")
             archive = Path(temp) / "probe.zip"
-            with zipfile.ZipFile(archive, "w") as z:
-                z.write(root / "data.txt", root.name + "/data.txt")
+            write_portable_zip(archive, root)
             self.assertEqual(zip_issues(archive, root), [])
+            with zipfile.ZipFile(archive) as z:
+                z.extractall(Path(temp) / "extracted")
+            extracted = Path(temp) / "extracted" / root.name
+            self.assertEqual((extracted / "data.txt").read_bytes(), b"synthetic")
+            for name in ("Downloads", "Logs"):
+                self.assertEqual(list((extracted / name).iterdir()), [])
             with zipfile.ZipFile(archive, "a") as z:
                 z.writestr("private/admin.db", json.dumps({"synthetic": True}))
             self.assertEqual(zip_issues(archive, root), ["zip-members-mismatch"])
+
+    def test_zip_requires_both_empty_entries_except_for_explicit_legacy_format(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "Program"
+            (root / "Downloads").mkdir(parents=True)
+            (root / "Logs").mkdir()
+            (root / "data.txt").write_bytes(b"synthetic")
+            archive = Path(temp) / "probe.zip"
+            with zipfile.ZipFile(archive, "w") as z:
+                z.write(root / "data.txt", "Program/data.txt")
+            self.assertEqual(zip_issues(archive, root), ["zip-members-mismatch"])
+            self.assertEqual(zip_issues(archive, root, legacy_file_only=True), [])
+            with zipfile.ZipFile(archive, "a") as z:
+                z.mkdir("Program/Downloads/")
+            self.assertEqual(zip_issues(archive, root), ["zip-members-mismatch"])
+            self.assertTrue(zip_issues(archive, root, legacy_file_only=True))
+            with zipfile.ZipFile(archive, "a") as z:
+                z.writestr("Program/Logs/", b"unexpected")
+            self.assertEqual(zip_issues(archive, root), ["zip-directory-not-empty"])
+            redirected = Path(temp) / "redirected.zip"
+            with zipfile.ZipFile(redirected, "x") as z:
+                z.mkdir("Program/Downloads/")
+                z.mkdir("Program/Logs/")
+                entry = zipfile.ZipInfo("Program/data.txt")
+                entry.create_system = 3
+                entry.external_attr = 0o120777 << 16
+                z.writestr(entry, b"synthetic")
+            self.assertEqual(zip_issues(redirected, root), ["zip-symlink"])
+
+    def test_zip_refuses_missing_or_occupied_user_directories_before_writing(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "Program"
+            (root / "Downloads").mkdir(parents=True)
+            archive = Path(temp) / "probe.zip"
+            with self.assertRaises(ValueError):
+                write_portable_zip(archive, root)
+            (root / "Logs").mkdir()
+            (root / "Logs/user.txt").write_bytes(b"synthetic")
+            with self.assertRaises(ValueError):
+                write_portable_zip(archive, root)
+            self.assertFalse(archive.exists())
 
 
 if __name__ == "__main__":

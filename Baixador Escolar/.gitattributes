@@ -16,6 +16,8 @@ docs/compliance/ffmpeg/BTBN_SOURCE_PROVENANCE.json -text whitespace=cr-at-eol,-b
 docs/compliance/python/CPYTHON_RUNTIME_SOURCE_PROVENANCE.json -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
 docs/compliance/microsoft/MICROSOFT_RUNTIME_PACKAGING.json -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
 docs/compliance/microsoft/MICROSOFT_EXTERNAL_RUNTIME_POLICY.json -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
+docs/compliance/notices/DENO_CREDITS.json -text
+docs/compliance/notices/RUNTIME_INPUTS.json -text
 docs/compliance/notices/NOTICE_DELIVERY_INVENTORY.json -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
 docs/compliance/deno/DENO_THIRD_PARTY_NOTICES.txt -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
 Licencas/CPYTHON_RUNTIME_NOTICES.txt -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof

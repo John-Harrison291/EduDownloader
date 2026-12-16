@@ -43,7 +43,7 @@ PURPOSE = {
     ),
     ComponentId.LIBREOFFICE: (
         "Conversão de documentos",
-        "Converte documentos Word e OpenDocument em PDF.",
+        "O LibreOffice é opcional. Converte documentos, apresentações e planilhas em PDF. TXT funciona sem ele.",
     ),
     ComponentId.OCR: (
         "Reconhecimento de texto",

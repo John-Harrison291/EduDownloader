@@ -1,8 +1,8 @@
 # CFFI/cryptography — corresponding source open-source (D6)
 
-Data: 2026-09-03. Baseline Git: `bfec4d2d71ff489f30dd03a15a83b4eb8617fe65`,
-`codex/v0.9.5`. Escopo: somente material open-source incorporado ao candidato
-Windows x64 já analisado na D5. Não é aprovação jurídica, produção ou release.
+A análise de 2026-09-03 partiu da revisão `bfec4d2d71ff489f30dd03a15a83b4eb8617fe65`.
+Abrange somente o material de código aberto incorporado ao candidato Windows x64
+já analisado na D5. Não é aprovação jurídica, produção ou release.
 
 ## Resultado e limites
 

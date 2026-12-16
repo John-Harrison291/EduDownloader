@@ -4,7 +4,7 @@ from pathlib import Path
 
 root = Path(SPECPATH)
 resources = [
-    ("docs/GOAL_05_DESIGN_TOKENS.json", "docs"),
+    ("docs/DESIGN_TOKENS.json", "docs"),
     ("ui_qt/fonts", "ui_qt/fonts"),
     ("installer/community-components-v1.json", "installer"),
     ("installer/libreoffice-image.json", "installer"),

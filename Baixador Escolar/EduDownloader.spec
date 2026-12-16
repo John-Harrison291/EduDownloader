@@ -8,7 +8,7 @@ analysis = Analysis(
         ("installer/libreoffice-preview-dictionaries.json", "installer"),
         ("branding/edudownloader-logo-original.png", "branding"),
         ("ui_qt/fonts", "ui_qt/fonts"),
-        ("docs/GOAL_05_DESIGN_TOKENS.json", "docs"),
+        ("docs/DESIGN_TOKENS.json", "docs"),
         ("installer/libreoffice-execution-26.8.3.1-complete.json", "installer"),
         ("installer/libreoffice-execution-26.8.3.1-managed.json", "installer"),
         ("installer/libreoffice-image.json", "installer"),

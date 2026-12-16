@@ -1,10 +1,39 @@
 # Compilação no Windows x64
 
-Use CPython 3.14.6 x64 e os wheels Qt fixados no lock da composição. Execute os comandos de Python a partir de `Baixador Escolar`. O [guia do pip](https://pip.pypa.io/en/stable/topics/secure-installs/) explica a validação de hashes das dependências. O PyInstaller deve ser executado no Windows para gerar o pacote Windows.
+Use CPython 3.14.11 x64 e os wheels Qt fixados no lock da composição. Execute os comandos de Python a partir de `Baixador Escolar`. O [guia do pip](https://pip.pypa.io/en/stable/topics/secure-installs/) explica a validação de hashes das dependências. O PyInstaller deve ser executado no Windows para gerar o pacote Windows.
+
+## Compilação verificável
+
+Use o [ZIP oficial da PSF](https://www.python.org/ftp/python/3.14.11/python-3.14.11-amd64.zip) com SHA-256 `3cc72b5a42e613a1927f9fcf8c595760164fb488ec86db37bda4d6c6f0e75d6e` conferido no [índice da PSF](https://www.python.org/ftp/python/3.14.11/windows-3.14.11.json). Confira a assinatura da Python Software Foundation antes de executar. O runtime anterior de laboratório 3.14.6 apresentou caminhos de depuração reprovados. Mantenha o validador ativo. Nenhum arquivo de terceiros deve ser editado para passar nele.
+
+Para repetir a recuperação sem instalar globalmente, defina `$python` com o caminho do interpretador oficial em ambiente com o lock instalado. Defina `$trabalho` como pasta nova de homologação. A pasta filha `inputs` deve estar ausente. Use o portátil **original** da versão 3.0.0 arquivado com o hash fixado em `prepare_release_inputs.py` em `$arquivo`. O script valida o tamanho, o SHA-256 completo, os quatro executáveis, o OCR, os modelos e os avisos. Extrai apenas os itens autorizados, sem executar o aplicativo antigo.
+
+```powershell
+$insumos = Join-Path $trabalho 'inputs'
+& $python prepare_release_inputs.py $arquivo $insumos
+if ($LASTEXITCODE) { throw 'Insumos recusados' }
+$wheels = Join-Path $insumos 'build-compliance-wheels/wheelhouse'
+New-Item -ItemType Directory -Path $wheels
+& $python -m pip --isolated download --no-deps --no-cache-dir --index-url https://pypi.org/simple --only-binary=:all: --require-hashes -r requirements-build-hashes.lock -d $wheels
+& $python validate_python_wheels.py --wheelhouse $wheels
+& $python build_editions.py community --expected-version 3.1.0 --inputs $insumos --output-root (Join-Path $trabalho 'build')
+```
+
+Pare na primeira falha. A criação do ambiente interno usa os arquivos locais e hashes do lock. Preserve o diretório retornado em `$portatil`, a pasta irmã `evidence` do diretório `dist` e o ZIP. Não reordene nem modifique os bytes. Use o Inno Setup 7.1.1 portátil com licença aceita e assinatura do fornecedor válida. O script de [CI](../../tools/ci.ps1) fixa os hashes do instalador e do compilador. Defina `$saida` como caminho novo e rode a partir desta mesma pasta.
+
+```powershell
+& $python build_community_installer.py --iscc $iscc --portable $portatil --output $saida
+if ($LASTEXITCODE) { throw 'Setup recusado' }
+$setup = Join-Path $saida 'EduDownloader-3.1.0-Setup-Windows-x64.exe'
+& $python ../tools/trust_inventory.py (Join-Path $trabalho 'relatorio') --portable $portatil --installer $setup
+& $python -m unittest discover -s ../tools -v
+```
+
+O verificador confronta fontes, arquivos, ZIP, recibo do instalador e composição. A declaração local inclui o SHA Git e o indicador de árvore modificada. A identidade dos resultados depende de guardar as evidências dessa execução com segurança. Não foi demonstrada reprodução byte a byte. Os [workflows](../../.github/workflows/) separam testes, build e validação de artefatos. O build de QA não publica release. O setup solicita consentimento separado para atualizações após instalar e respeita `/OFFLINE`. A instalação de pré-requisitos e opcionais tem condições próprias. Ver [política de assinatura](../../CODE_SIGNING.md).
 
 ## Insumos separados
 
-A composição local do GOAL 05.9 usa PySide6 Essentials e Shiboken6 6.12.0. A especificação inclui os inventários de execução do LibreOffice, o índice linguístico da prévia e os avisos da interface. O portátil de homologação foi exercitado no Windows com a identidade Community e os quatro executáveis auxiliares verificados. A publicação exige o ambiente CPython de distribuição, as evidências de proveniência dos wheels e a aprovação dos validadores de privacidade e redistribuição. O ambiente de laboratório contém caminhos de depuração do fornecedor em binários do runtime. A reprodução e os artefatos históricos da versão pública 3.0.0 correspondem à composição anterior.
+A composição de referência usa PySide6 Essentials e Shiboken6 6.12.1. A especificação inclui os inventários de execução do LibreOffice, o índice linguístico da prévia e os avisos da interface. O portátil de homologação foi exercitado no Windows com o identificador interno de compatibilidade e os quatro executáveis auxiliares verificados. A publicação exige o ambiente CPython de distribuição, as evidências de proveniência dos wheels e a aprovação dos validadores de privacidade e redistribuição. O ambiente de laboratório contém caminhos de depuração do fornecedor em binários do runtime. A reprodução e os artefatos históricos da versão pública 3.0.0 correspondem à composição anterior.
 
 A partir de `Baixador Escolar`, escolha uma pasta de trabalho fora do repositório. O exemplo usa uma pasta nova ao lado dele.
 
@@ -17,7 +46,11 @@ py -3.14 -m pip download --require-hashes --only-binary=:all: -r requirements-bu
 
 Coloque os quatro executáveis abaixo diretamente em `$insumos`. Preserve as versões exatas dos pares compatíveis. O par histórico FFmpeg/FFprobe exige uma cópia arquivada até haver uma fonte pública verificável ou a homologação de outro par. As receitas e revisões registradas no manifesto permitem investigar a reconstrução. A equivalência byte a byte de uma reconstrução ainda não foi demonstrada.
 
-A reprodução integral da compilação por terceiros permanece temporariamente pendente porque o ZIP original não está mais disponível no canal do fornecedor. O instalador e a versão portátil do EduDownloader 3.0.0 já publicados incluem o par homologado e funcionam sem esse download. As fontes correspondentes dos executáveis redistribuídos seguem as licenças e os avisos dos respectivos componentes.
+Para compilar sem nenhum portátil anterior, forneça a `--inputs` os quatro executáveis da tabela, os 13 arquivos de `Componentes/OCR-Community` e, separadamente, os 17 wheels fixados em `build-compliance-wheels/wheelhouse`. Execute os validadores de integridade antes de usar a pasta. Preserve também o CPython e o compilador do instalador nas versões indicadas acima. O setup usa o diretório portátil recém-gerado com seu recibo de composição.
+
+O script de [CI](../../tools/ci.ps1) recupera os quatro executáveis e o OCR a partir do ZIP 3.0.0. Essa dependência é do preparo automatizado. Antes de retirar a versão antiga, valide a recuperação com uma fonte de insumos já disponível e com hashes fixados. Usar um ZIP futuro como única origem dos próprios insumos impediria a primeira compilação.
+
+A recuperação direta do ZIP original do fornecedor permanece indisponível. A alternativa acima preserva os bytes pela release do projeto. O instalador e a versão portátil do EduDownloader 3.0.0 já publicados incluem o par homologado e funcionam sem esse download. As fontes correspondentes dos executáveis redistribuídos seguem as licenças e os avisos dos respectivos componentes.
 
 | Arquivo | Origem |
 | --- | --- |
@@ -52,18 +85,27 @@ $python = '.\.venv\Scripts\python.exe'
 & $python -m compileall -q -x '[/\\](\.venv|build-[^/\\]+|Componentes)[/\\]' .
 & $python -m pip check
 & $python notice_delivery.py validate
-& $python build_editions.py community --expected-version 3.0.0 --inputs $insumos.FullName
+& $python build_editions.py community --expected-version 3.1.0 --inputs $insumos.FullName
 ```
 
-O último comando imprime o caminho do portátil verificado e gera a evidência de composição e o ZIP local. A pasta e o ZIP dos próximos candidatos usam o nome `EduDownloader-3.0.0-Portable-Windows-x64`. O argumento `community` continua sendo o identificador aceito pela CLI de compilação e validação. Mantenha o caminho impresso para a etapa do instalador. Use o `ISCC.exe` do [Inno Setup](https://jrsoftware.org/isinfo.php) 7.1.1, obtido no canal do fornecedor.
+O último comando imprime o caminho do portátil verificado e gera a evidência de composição e o ZIP local. A pasta e o ZIP dos próximos candidatos usam o nome `EduDownloader-3.1.0-Portable-Windows-x64`. O argumento `community` continua sendo o identificador aceito pela CLI de compilação e validação. Mantenha o caminho impresso para a etapa do instalador. Use o `ISCC.exe` do [Inno Setup](https://jrsoftware.org/isinfo.php) 7.1.1, obtido no canal do fornecedor.
 
 ```powershell
 & $python build_community_installer.py --iscc $iscc --portable $portatil --output $saida
 ```
 
-Defina `$iscc` com o caminho do compilador, `$portatil` com o diretório impresso pelo build e `$saida` com um diretório dedicado para a saída. A compilação gera o candidato local `EduDownloader-3.0.0-Setup-Windows-x64.exe`. A distribuição de binários requer verificação dos avisos e fontes correspondentes, além da homologação do pacote resultante.
+Defina `$iscc` com o caminho do compilador, `$portatil` com o diretório impresso pelo build e `$saida` com um diretório dedicado para a saída. A compilação gera o candidato local `EduDownloader-3.1.0-Setup-Windows-x64.exe`. A distribuição de binários requer verificação dos avisos e fontes correspondentes, além da homologação do pacote resultante.
 
 O nome de entrega é independente da identificação interna de uma instalação. O `AppId`, o marcador `EduDownloader.Community.installed` e o perfil `%LOCALAPPDATA%\EduDownloader\Community2\Runtime` continuam sendo os mesmos das instalações publicadas. A identificação `community` nos manifestos e no catálogo de componentes também é preservada. O validador aceita o nome histórico do portátil da mesma versão e continua exigindo a validação do conteúdo, da composição e do ZIP correspondente.
+
+O ZIP deve recriar as pastas vazias `Downloads` e `Logs` na extração. O inventário canônico conta apenas os arquivos. Confira o tamanho e o SHA-256 do ZIP em `evidence/composition.json`, extraia em uma pasta nova e valide antes de abrir o programa. Com o ambiente verificado ativo, defina `$extraido` como a pasta que contém o EXE e `$zip` como o arquivo original.
+
+```powershell
+python -B validate_distribution.py $extraido
+if ($LASTEXITCODE) { throw 'Árvore extraída inválida' }
+python -B validate_edition_distribution.py --edition community --dist $extraido --zip $zip
+if ($LASTEXITCODE) { throw 'Distribuição ou ZIP inválido' }
+```
 
 ### Evidência de código-fonte de terceiros
 

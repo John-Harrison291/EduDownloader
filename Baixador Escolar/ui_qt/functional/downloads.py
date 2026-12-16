@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..components import label
+from ..components import announce, label
 from .queue_view import QueuePanel
 from .session import (
     AUDIO,
@@ -60,7 +60,7 @@ class DownloadsPage(LinkPage):
             heading(
                 appearance,
                 "Adicionar novo download",
-                "Escolha o formato e onde deseja salvar o material.",
+                "A fila começa automaticamente. Baixe apenas materiais autorizados.",
                 "downloads",
             )
         )
@@ -113,6 +113,9 @@ class DownloadsPage(LinkPage):
         path_row.addWidget(self.change)
         self.destination_field = group(appearance, "Destino", dest, self.path)
         self.add = action("Adicionar à fila", "downloads", primary=True)
+        self.add.setAccessibleDescription(
+            "A fila começa automaticamente. Baixe apenas materiais autorizados."
+        )
         self.add.setMinimumHeight(40)
         self.add.clicked.connect(self.admit)
         self.add.setEnabled(False)
@@ -257,6 +260,11 @@ class DownloadsPage(LinkPage):
             self.notice_timer.start()
         except ValueError as error:
             self.feedback.setText(str(error))
+            self.entry.setFocus()
+            announce(
+                self.entry,
+                "Não foi possível adicionar o material. Confira o link e as opções de download.",
+            )
         else:
             self.entry.clear()
             self.feedback.setText("Material adicionado à fila.")

@@ -70,7 +70,12 @@ PYPDFIUM2_ARTIFACTS = (
     "PYPDFIUM2_LICENSES/data/windows_x64/BUILD_LICENSES/zlib.txt",
 )
 
+# O aviso original do PDFium referencia README.ijg. Mantenha a cópia só nas fontes.
+IJG_ORIGINAL = "PYPDFIUM2_LICENSES/data/windows_x64/BUILD_LICENSES/libjpeg_turbo.ijg"
+IJG_README = "PYPDFIUM2_LICENSES/data/windows_x64/BUILD_LICENSES/README.ijg"
+
 SOURCE_ONLY_LICENSE_ARTIFACTS = (
+    IJG_README,
     "CUSTOMTKINTER_LICENSE.txt",
     "CUSTOMTKINTER_THIRD_PARTY_NOTICES.txt",
     "DARKDETECT_LICENSE.txt",
@@ -100,7 +105,7 @@ def _family_specs() -> tuple[dict[str, Any], ...]:
         },
         {
             "component": "CPython runtime",
-            "version": "3.14.6",
+            "version": "3.14.11",
             "runtime_components": ["CPython"],
             "distributed_material": [
                 "python314.dll",
@@ -110,7 +115,7 @@ def _family_specs() -> tuple[dict[str, Any], ...]:
             "license_identity": "Python-2.0 and exact bundled-component texts",
             "notice_identity": "RESOLVED",
             "delivery_artifacts": ["CPYTHON_RUNTIME_NOTICES.txt"],
-            "source_authority": "CPython 3.14.6 source correspondence D3",
+            "source_authority": "PSF Windows 3.14.11 SPDX and RUNTIME_INPUTS.json",
             "delivery_status": "PREPARED_NOT_DELIVERED",
             "review_status": "P3_REQUIRED",
         },
@@ -132,13 +137,13 @@ def _family_specs() -> tuple[dict[str, Any], ...]:
         },
         {
             "component": "cffi and cryptography closure",
-            "version": "cffi 2.1.1 / cryptography 49.0.0 / OpenSSL 4.0.1 / Rust 1.96.0",
+            "version": "cffi 2.1.1 / cryptography 51.0.1 / OpenSSL 4.1.1 / Rust 1.100.1",
             "runtime_components": ["cffi", "cryptography"],
             "distributed_material": ["_cffi_backend.pyd", "cryptography _rust.pyd"],
             "license_identity": "cffi MIT-0; cryptography Apache-2.0 OR BSD-3-Clause; OpenSSL Apache-2.0; Rust/crates per exact closure notices (alternative licenses and exceptions retained)",
             "notice_identity": "RESOLVED",
             "delivery_artifacts": ["CRYPTOGRAPHY_CFFI_THIRD_PARTY_NOTICES.txt"],
-            "source_authority": "cffi/cryptography source correspondence D6",
+            "source_authority": "cffi 2.1.1 D6 and cryptography wheel SBOM, Cargo.lock, RUNTIME_INPUTS.json",
             "delivery_status": "PREPARED_NOT_DELIVERED",
             "review_status": "P3_REQUIRED",
         },
@@ -159,7 +164,7 @@ def _family_specs() -> tuple[dict[str, Any], ...]:
         },
         {
             "component": "Qt for Python",
-            "version": "6.12.0",
+            "version": "6.12.1",
             "runtime_components": [
                 "PySide6-Essentials",
                 "shiboken6",
@@ -180,7 +185,7 @@ def _family_specs() -> tuple[dict[str, Any], ...]:
                 "yt-dlp/GPL-3.0.txt",
                 "Qt/Nunito-Sans-OFL.txt",
             ],
-            "source_authority": "Qt Project v6.12.0, PyPI 6.12.0 and Nunito Sans OFL",
+            "source_authority": "Qt Project v6.12.1, PyPI 6.12.1 and Nunito Sans OFL",
             "delivery_status": "PREPARED_NOT_DELIVERED",
             "review_status": "P3_REQUIRED",
         },
@@ -504,6 +509,10 @@ def find_issues(
         issues.append("r2-composition-unavailable-or-invalid")
         return sorted(set(issues))
     issues.extend(_deno_inventory_issues(project_root))
+    try:
+        _check_runtime_notices(project_root)
+    except (ValueError, OSError, KeyError):
+        issues.append("runtime-notice-or-authority-mismatch")
 
     try:
         expected = build_inventory(project_root)
@@ -519,6 +528,18 @@ def find_issues(
         | set(inventory.get("global_delivery_artifacts", []))
         | set(inventory.get("source_only_license_artifacts", []))
     )
+    original = license_root / IJG_ORIGINAL
+    readme = license_root / IJG_README
+    try:
+        if (
+            any(p.is_symlink() or not p.is_file() for p in (original, readme))
+            or readme.stat().st_size != original.stat().st_size
+            or readme.read_bytes() != original.read_bytes()
+        ):
+            issues.append("ijg-source-copy-mismatch")
+    except OSError:
+        issues.append("ijg-source-copy-unavailable")
+
     actual = _actual_license_files(license_root)
     for path in sorted(actual - classified, key=str.casefold):
         issues.append(f"unexpected-license-artifact:{path}")
@@ -602,8 +623,11 @@ def find_issues(
     source_deno_notice = (
         project_root / "docs" / "compliance" / "deno" / "DENO_THIRD_PARTY_NOTICES.txt"
     )
-    if deno_notice.read_bytes() != _render_deno_delivery(source_deno_notice):
-        issues.append("deno-delivery-notice-diverges-from-tracked-inventory-render")
+    try:
+        if deno_notice.read_bytes() != _render_deno_delivery(source_deno_notice):
+            issues.append("deno-delivery-notice-diverges-from-tracked-inventory-render")
+    except (ValueError, OSError, KeyError):
+        issues.append("deno-notice-supplement-unavailable-or-modified")
     deno_text = deno_notice.read_text(encoding="utf-8")
     if "SPDX_CANONICAL_REFERENCE_TEXT" not in deno_text:
         issues.append("deno-spdx-reference-distinction-missing")
@@ -763,11 +787,97 @@ def render_consolidated_notice(
     return ("\n".join(lines) + "\n").encode("utf-8")
 
 
+def _checked_bytes(path: Path, expected: str) -> bytes:
+    data = path.read_bytes()
+    if sha256_bytes(data) != expected.upper():
+        raise ValueError(f"notice authority digest mismatch: {path.name}")
+    return data
+
+
+def _deno_supplement(compliance: Path) -> str:
+    """Pair exact Cargo evidence with complementary references, preserving OR."""
+    inventory = json.loads(
+        _checked_bytes(
+            compliance / "deno/DENO_THIRD_PARTY_INVENTORY.json",
+            "155D6C10D7021108ED27BCEE928C436742E9EC91F9910382C3FE76D743F210CF",
+        )
+    )
+    credits = json.loads(
+        _checked_bytes(
+            compliance / "notices/DENO_CREDITS.json",
+            "3C9B00FF7BBFA07C93A7583937B017F81CD94932A69676BA6CF4B489D72F5ED3",
+        )
+    )
+    policy = inventory["spdx_canonical_reference_policy"]
+    manifest = json.loads(
+        _checked_bytes(
+            compliance / "licenses/spdx-reference/SPDX_CANONICAL_REFERENCES.json",
+            policy["manifest_sha256"],
+        )
+    )
+    rows = [
+        "COMPLEMENTO DE DISTRIBUIÇÃO • Deno 2.9.5",
+        "Créditos conforme Cargo e cabeçalhos originais. Autoria declarada não presume titularidade.",
+        "Cada alternativa OR foi preservada. As referências SPDX não preenchem titulares ou datas.",
+        "A revisão P3 continua pendente. A fonte exata acompanha o inventário D11I.",
+    ]
+    missing = {
+        c["checksum"]: c
+        for c in inventory["components"]
+        if c["license_text_status"] == "TEXT_PENDING"
+    }
+    for record in credits:
+        item = missing.pop(record["sha256"])
+        evidence = item["d11h_license_policy"]
+        if (
+            record["license"] != item["license_expression"]
+            or record["role"] != item["materiality"]
+            or record["crate"] != f"{item['component']}-{item['version']}"
+        ):
+            raise ValueError("deno-credit-mismatch")
+        rows.extend(
+            [
+                "",
+                "Cargo • " + record["crate"],
+                record["revision"],
+                "SHA-256 " + record["sha256"],
+                record["role"],
+                "Cargo license = " + record["license"],
+                "Cargo authors = " + (", ".join(record["authors"]) or "—"),
+                "upstream_license_text: " + evidence["upstream_license_text"],
+                "SPDX_CANONICAL_REFERENCE_TEXT • "
+                + ", ".join(evidence["canonical_reference_set"]),
+            ]
+        )
+        headers: dict[str, list[str]] = defaultdict(list)
+        for h in record["headers"]:
+            headers[h["notice"]].append(f"{h['name']}:{h['line']}")
+        for header, files in headers.items():
+            rows.extend([header, *files])
+    if missing:
+        raise ValueError("deno-incomplete-supplement")
+    for ref in manifest["references"]:
+        label = ref["identifier"]
+        raw = _checked_bytes(
+            compliance / f"licenses/spdx-reference/text/{label}.txt", ref["sha256"]
+        )
+        rows.extend(
+            [
+                "",
+                f"SPDX_CANONICAL_REFERENCE_TEXT • {label}",
+                ref["source_url"],
+                ref["sha256"],
+                raw.decode("utf-8").rstrip(),
+            ]
+        )
+    return "\n".join(rows) + "\n"
+
+
 def _render_deno_delivery(source_notice: Path) -> bytes:
     source = _normalized_text(source_notice)
     preface = """DENO 2.9.5 — THIRD-PARTY NOTICE DELIVERY
 
-Este artifact preserva o inventário técnico rastreado da composição material.
+Este arquivo preserva o inventário técnico rastreado da composição material.
 As marcações abaixo são distintas e não são intercambiáveis:
 
 - UPSTREAM_LICENSE_TEXT: texto publicado pelo upstream exato;
@@ -776,10 +886,13 @@ As marcações abaixo são distintas e não são intercambiáveis:
 - P3_REQUIRED: revisão jurídica continua necessária.
 
 Quinze componentes permanecem com upstream_license_text ABSENT ou PARTIAL.
-Por isso, esta família e o conjunto do próximo candidato permanecem PARTIAL.
+O complemento ao final entrega os créditos disponíveis e quatro referências integrais.
+O inventário histórico mantém suas marcações originais. A revisão permanece PARTIAL.
 
 """
-    return (preface + source + "\n").encode("utf-8")
+    return (
+        preface + source + "\n\n" + _deno_supplement(source_notice.parents[1])
+    ).encode("utf-8")
 
 
 def _write(path: Path, data: bytes) -> None:
@@ -787,77 +900,35 @@ def _write(path: Path, data: bytes) -> None:
     path.write_bytes(data)
 
 
-def _prepare_cpython(project_root: Path) -> None:
-    evidence = (
-        project_root / "build-compliance-python-runtime" / "evidence" / "licenses"
-    )
-    sections = []
-    for relative in (
-        "cpython/LICENSE",
-        "cpython/Modules/expat/COPYING",
-        "bzip2/LICENSE",
-        "libffi/LICENSE",
-        "mpdecimal/COPYRIGHT.txt",
-        "openssl/ACKNOWLEDGEMENTS.md",
-        "openssl/LICENSE.txt",
-        "xz/COPYING",
-        "xz/COPYING.GPLv2",
-        "xz/COPYING.GPLv3",
-        "xz/COPYING.LGPLv2.1",
-        "zlib-ng/LICENSE.md",
-        "zstandard/LICENSE",
-        "zstandard/COPYING",
-    ):
-        sections.append((relative, _normalized_text(evidence / relative)))
-    _write(
-        project_root / "Licencas" / "CPYTHON_RUNTIME_NOTICES.txt",
-        render_consolidated_notice(
-            "CPYTHON 3.14.6 — RUNTIME LICENSES AND NOTICES", sections
-        ),
-    )
-
-
-def _component_label(relative: str) -> str:
-    parts = relative.split("/")
-    if parts[0] == "metadata":
-        return "cffi/libffi"
-    return parts[1] if len(parts) > 1 else relative
-
-
-def _prepare_cryptography(project_root: Path) -> None:
-    provenance = _read_json(
-        project_root
-        / "docs"
-        / "compliance"
-        / "python"
-        / "CRYPTOGRAPHY_CFFI_RUNTIME_SOURCE_PROVENANCE.json"
-    )
-    staging = project_root / "build-compliance-cryptography-cffi" / "staging"
-    grouped: dict[str, list[str]] = defaultdict(list)
-    contents: dict[str, str] = {}
-    for relative, expected_hash in sorted(provenance["licenses"].items()):
-        path = staging / Path(relative)
-        data = path.read_bytes()
-        if sha256_bytes(data) != expected_hash:
-            raise ValueError(f"crypto license evidence hash mismatch: {relative}")
-        grouped[expected_hash].append(_component_label(relative))
-        contents[expected_hash] = _normalized_text(path)
-    sections = []
-    for digest in sorted(grouped):
-        components = ", ".join(sorted(set(grouped[digest]), key=str.casefold))
-        sections.append(
-            (
-                f"Aplica-se a: {components} | evidence SHA-256: {digest}",
-                contents[digest],
-            )
+def _check_runtime_notices(project_root: Path) -> None:
+    """D3 and D6 describe older releases. Never restore their texts over this set."""
+    manifest = json.loads(
+        _checked_bytes(
+            project_root / "docs/compliance/notices/RUNTIME_INPUTS.json",
+            "04CF8B4B0E6EC6EA297D1D9F72B8BFCE50DC53CB5ECEA1BCF170E6941B702CFB",
         )
-    _write(
-        project_root / "Licencas" / "CRYPTOGRAPHY_CFFI_THIRD_PARTY_NOTICES.txt",
-        render_consolidated_notice(
-            "CFFI 2.1.1 / CRYPTOGRAPHY 49.0.0 / OPENSSL 4.0.1 / RUST 1.96.0",
-            sections,
-        ),
     )
+    proof = _read_json(
+        project_root / "docs/compliance/python/PYTHON_WHEEL_PROVENANCE.json"
+    )
+    psf = f"python-{proof['target']['python_version']}-amd64.zip"
+    if psf not in manifest["inputs"]:
+        raise ValueError("CPython runtime notice version mismatch")
+    wheels = {
+        name: row["sha256"]
+        for name, row in manifest["inputs"].items()
+        if name.endswith(".whl")
+    }
+    active = {
+        row["filename"]: row["sha256"].lower()
+        for row in proof["packages"]
+        if row["distribution"]
+        in {"cffi", "cryptography", "pyside6-essentials", "shiboken6"}
+    }
+    if wheels != active:
+        raise ValueError("Active wheels do not match runtime notices")
+    for relative, digest in manifest["outputs"].items():
+        _checked_bytes(project_root / "Licencas" / relative, digest)
 
 
 def _prepare_packaging(project_root: Path) -> None:
@@ -925,16 +996,14 @@ O bundle foi preservado localmente; nenhum asset público foi criado nesta etapa
 """
     _write(license_root / "FFMPEG_BTBN_NOTICE.txt", ffmpeg.encode("utf-8"))
 
-    source_information = """INFORMAÇÃO DE FONTE DE TERCEIROS — COMMUNITY 1.4.0
+    source_information = """INFORMAÇÃO DE FONTE DE TERCEIROS — EDUDOWNLOADER
 
-Os três bundles abaixo foram verificados e preservados fora do aplicativo.
-Na futura distribuição pública, cada asset de fonte deve acompanhar o pacote
-binário da mesma release. Procure pelo nome exato na página dessa release e
-confira seu SHA-256 antes de usar. Se algum asset não estiver acessível, a
-entrega pública não está completa. Nenhum asset público existe por esta nota.
-
-PACOTE BINÁRIO PREVISTO
-EduDownloader-1.4.0-Community.zip
+O código próprio é MIT. Os três pacotes de fontes abaixo correspondem
+aos executáveis de terceiros identificados por versão e SHA-256.
+Localize os arquivos pelos nomes e hashes no índice de fontes do projeto em
+https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md
+Confira os hashes. A entrega deve preservar acesso às fontes correspondentes
+a cada versão efetivamente distribuída, inclusive em canais futuros.
 
 YT-DLP
 Versão: 2026.08.19, win_exe
@@ -979,10 +1048,8 @@ Tamanho do bundle: 646861654 bytes
 SHA-256 do bundle: DD7DBBE3BACA3B164D73CC6C09C2200967C77E7FA25FCBAA88A1E67EAF58870E
 SHA-256 do inventário interno: 7BD8141C14BBF777F97C3B6E219BA438045B7F8988DCCE0306316634B9C99D1E
 
-O bundle de fonte correspondente está preservado e verificado localmente, fora
-do aplicativo. A futura publicação deve entregar esse asset junto ao binário,
-com o mesmo nome/hash e instrução de download na página da release. Esta nota
-não afirma que o asset já foi publicado nem fornece URL fictícia.
+Este aviso não afirma que o asset já foi publicado para outra versão.
+Confira a versão e os hashes no índice antes de usar uma cópia.
 """
     _write(
         license_root / "THIRD_PARTY_SOURCE_INFORMATION.txt",
@@ -991,32 +1058,32 @@ não afirma que o asset já foi publicado nem fornece URL fictícia.
 
     index = """AVISOS E LICENÇAS DE COMPONENTES DE TERCEIROS
 
-Este arquivo é o índice humano do conjunto preparado para o próximo candidato
-Community. Ele não declara revisão jurídica concluída, produção pronta ou
+Este arquivo é o índice humano do conjunto preparado para o candidato do
+EduDownloader. Ele não declara revisão jurídica concluída, produção pronta ou
 publicação autorizada.
 
 Microsoft Visual C++ Runtime x64 (pré-requisito externo)
   MICROSOFT_RUNTIME_NOTICE.txt — nenhuma DLL Microsoft app-local incluída;
   material transitivo upstream permanece risco registrado.
 
-CPython 3.14.6
+CPython 3.14.11
   CPYTHON_RUNTIME_NOTICES.txt.
 
 PyInstaller 6.21.0 e pyinstaller-hooks-contrib 2026.6
   PyInstaller/ e pyinstaller-hooks-contrib/. O conjunto preserva a associação
   da Bootloader Exception, zlib e hooks sem duplicar textos.
 
-cffi 2.1.1, cryptography 49.0.0, OpenSSL 4.0.1 e Rust 1.96.0
+cffi 2.1.1, cryptography 51.0.1, OpenSSL 4.1.1 e Rust 1.100.1
   CRYPTOGRAPHY_CFFI_THIRD_PARTY_NOTICES.txt.
 
 Deno 2.9.5
   DENO_LICENSE.txt e deno/DENO_THIRD_PARTY_NOTICES.txt. O notice mantém
   explicitamente a diferença entre texto upstream e referência canônica SPDX.
-  Quinze componentes continuam com texto upstream ausente/parcial como risco
-  registrado; a fonte preservada e seu asset previsto são identificados em
+  O complemento inclui 15 fichas, créditos disponíveis e quatro textos SPDX.
+  Consulte a identificação da fonte e os limites da revisão em
   THIRD_PARTY_SOURCE_INFORMATION.txt.
 
-Qt, PySide6 Essentials e Shiboken6 6.12.0
+Qt, PySide6 Essentials e Shiboken6 6.12.1
   Qt/AVISOS.txt, Qt/LGPL-3.0.txt, yt-dlp/GPL-3.0.txt e Qt/Nunito-Sans-OFL.txt.
 
 Pillow 13.0.0 e pypdfium2/PDFium 5.12.1
@@ -1034,22 +1101,19 @@ yt-dlp 2026.08.19
 
 FFmpeg/FFprobe BtbN n8.1.2-44-g7c533d0f86-20260825
   FFMPEG_BTBN_NOTICE.txt, FFMPEG_BTBN_LICENSE.txt e
-  THIRD_PARTY_SOURCE_INFORMATION.txt. A fonte completa está preservada
-  localmente; a publicação do asset está reservada à futura release.
+  THIRD_PARTY_SOURCE_INFORMATION.txt. Confira a fonte correspondente
+  na página da release e compare o SHA-256 antes do uso.
 
 Outros módulos runtime
   PACKAGING_LICENSES.txt e PYPDF_LICENSE.txt.
 
-Relatórios de provenance, bundles de source, wheelhouse, staging, inventários
-internos, P2 e P3 não pertencem à árvore de notices entregue ao usuário. O R2
-permanece historicamente inalterado com seus statuses anteriores.
+Consulte THIRD_PARTY_SOURCE_INFORMATION.txt para localizar os arquivos de fontes.
 """
     _write(license_root / "THIRD_PARTY_NOTICES.txt", index.encode("utf-8"))
 
 
 def prepare(project_root: Path = PROJECT_ROOT) -> None:
-    _prepare_cpython(project_root)
-    _prepare_cryptography(project_root)
+    _check_runtime_notices(project_root)
     _prepare_packaging(project_root)
     _prepare_static_notices(project_root)
     deno_target = project_root / "Licencas" / "deno" / "DENO_THIRD_PARTY_NOTICES.txt"

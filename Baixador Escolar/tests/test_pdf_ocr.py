@@ -44,6 +44,43 @@ def text_image():
 
 
 class VisionTests(unittest.TestCase):
+    def test_short_values_in_ruled_cells_reach_ocr_without_rescuing_noise(self):
+        with Image.new("L", (820, 480), 255) as image:
+            draw = ImageDraw.Draw(image)
+            font = ImageFont.truetype("arial.ttf", 26)
+            for y in (50, 120, 190, 260, 330):
+                draw.line((40, y, 680, y), fill=0, width=2)
+            for x in (40, 360, 680):
+                draw.line((x, 50, x, 330), fill=0, width=2)
+            for i, (label, value) in enumerate(
+                (("Material", "Quantidade"), ("Milho", "24"), ("Feijão", "7"))
+            ):
+                draw.text((65, 70 + 70 * i), label, font=font, fill=0)
+                draw.text((390, 70 + 70 * i), value, font=font, fill=0)
+            draw.text((390, 375), "24", font=font, fill=0)
+
+            def covered(analysis, x, y):
+                return any(
+                    a <= x < b and top <= y < bottom
+                    for a, top, b, bottom in (r.box for r in analysis.regions)
+                )
+
+            result = analyze(image)
+            self.assertTrue(covered(result, 403, 155))
+            self.assertTrue(covered(result, 396, 225))
+            self.assertFalse(covered(result, 396, 295))  # empty cell
+            self.assertFalse(covered(result, 403, 390))  # outside the grid
+            masked = analyze(image, [(370, 127, 520, 184)])
+            self.assertFalse(covered(masked, 403, 155))
+            self.assertTrue(covered(masked, 396, 225))
+
+            draw.text((339, 280), "4", font=font, fill=0)
+            draw.text((366, 280), "7", font=font, fill=0)
+            adjacent = analyze(image)
+            self.assertTrue(covered(adjacent, 346, 295))
+            self.assertTrue(covered(adjacent, 373, 295))
+            self.assertFalse(covered(adjacent, 360, 295))  # divider
+
     def test_text_candidates_and_existing_layer_coverage(self):
         with text_image() as image:
             result = analyze(image)
@@ -356,6 +393,112 @@ class NativeGeometryTests(unittest.TestCase):
 
 
 class RegionalIntegrationTests(unittest.TestCase):
+    def test_scanned_outline_moves_with_its_editable_label(self):
+        with tempfile.TemporaryDirectory() as root:
+            source, output = Path(root) / "folha.pdf", Path(root) / "folha.docx"
+            with Image.new("RGB", (800, 1000), "white") as image:
+                draw = ImageDraw.Draw(image)
+                draw.rectangle((100, 310, 560, 530), outline="#246c36", width=6)
+                font = ImageFont.truetype("arial.ttf", 28)
+                boxes = []
+                for x, y, text in ((80, 120, "Enunciado"), (135, 390, "Planta")):
+                    draw.text((x, y), text, fill="black", font=font)
+                    boxes.append((text, draw.textbbox((x, y), text, font=font)))
+                image.save(source, resolution=144, quality=100, subsampling=0)
+
+            def engine(raster, *args, **kwargs):
+                sx, sy = raster.width / 800, raster.height / 1000
+                words = tuple(
+                    OcrWord(
+                        text,
+                        int((x - 2) * sx),
+                        int((y - 2) * sy),
+                        round((r - x + 4) * sx),
+                        round((t - y + 4) * sy),
+                        None,
+                        1,
+                        1,
+                        i,
+                    )
+                    for i, (text, (x, y, r, t)) in enumerate(boxes, 1)
+                )
+                return OcrBatch((words,), 0.01, 1000)
+
+            runtime = Mock(
+                available=lambda: True,
+                orientation=Mock(return_value=None),
+                recognize_windows=engine,
+            )
+            service.PdfToDocxService(runtime).convert(source, output)
+            info = w.validate(output)
+            self.assertEqual(info["text"].count("Planta"), 1)
+            with zipfile.ZipFile(output) as archive:
+                tree = ET.fromstring(archive.read("word/document.xml"))
+            label = next(
+                p
+                for p in tree.findall(".//w:p", w.NS)
+                if any(t.text == "Planta" for t in p.findall(".//w:t", w.NS))
+            )
+            self.assertEqual(len(label.findall("w:pPr/w:pBdr/*", w.NS)), 4)
+            self.assertEqual(info["images"], 0)
+
+    def test_ocr_keeps_ambiguous_or_illustrated_crops_as_pictures(self):
+        for kind in (
+            "diagram",
+            "broken",
+            "unframed",
+            "side",
+            "multiline",
+            "pale",
+            "adjacent",
+            "mixed",
+        ):
+            with (
+                self.subTest(kind=kind),
+                Image.new("RGB", (520, 380), "white") as image,
+                closing(w.ImageStore()) as store,
+            ):
+                draw = ImageDraw.Draw(image)
+                if kind != "unframed":
+                    draw.rectangle((50, 60, 350, 260), outline="#803030", width=5)
+                if kind in ("diagram", "unframed"):
+                    draw.ellipse((210, 110, 310, 200), fill="green")
+                if kind == "pale":
+                    draw.ellipse((210, 110, 310, 200), fill=(225, 225, 225))
+                if kind == "adjacent":
+                    draw.ellipse((390, 110, 480, 200), fill="green")
+                if kind == "broken":
+                    draw.rectangle((87, 57, 110, 70), fill="white")
+                words = [OcrWord("Mapa", 95, 110, 80, 26, 98, 1, 1, 1)]
+                if kind in ("side", "multiline"):
+                    x, y = (380, 110) if kind == "side" else (95, 180)
+                    words.append(OcrWord("Norte", x, y, 80, 26, 98, 1, 1, 2))
+                for word in words:
+                    draw.text((word.left + 2, word.top + 2), word.text, fill="black")
+                analysis = replace(
+                    analyze(image), regions=(TextRegion((0, 0, *image.size), 10),)
+                )
+                runtime = Mock(
+                    recognize=Mock(return_value=OcrBatch((words,), 0.01, 1000))
+                )
+                result = reconstruction.recognize_page(
+                    image,
+                    (260, 190),
+                    [],
+                    analysis,
+                    runtime,
+                    store,
+                    lambda: None,
+                    native_segments=((10, 40, 10, 175), (190, 40, 190, 175))
+                    if kind == "mixed"
+                    else (),
+                )
+                self.assertFalse(result.frames)
+                self.assertEqual(len(result.graphics), 2 if kind == "adjacent" else 1)
+                self.assertEqual(
+                    [g.text for g in result.glyphs], [word.text for word in words]
+                )
+
     def test_isolated_printed_numbers_remain_recoverable_in_cells(self):
         for text in ("1", "12", "2002"):
             for confidence in (98, None):

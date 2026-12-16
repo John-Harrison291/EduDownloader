@@ -1,31 +1,31 @@
 AVISOS E LICENÇAS DE COMPONENTES DE TERCEIROS
 
-Este arquivo é o índice humano do conjunto preparado para o próximo candidato
-Community. Ele não declara revisão jurídica concluída, produção pronta ou
+Este arquivo é o índice humano do conjunto preparado para o candidato do
+EduDownloader. Ele não declara revisão jurídica concluída, produção pronta ou
 publicação autorizada.
 
 Microsoft Visual C++ Runtime x64 (pré-requisito externo)
   MICROSOFT_RUNTIME_NOTICE.txt — nenhuma DLL Microsoft app-local incluída;
   material transitivo upstream permanece risco registrado.
 
-CPython 3.14.6
+CPython 3.14.11
   CPYTHON_RUNTIME_NOTICES.txt.
 
 PyInstaller 6.21.0 e pyinstaller-hooks-contrib 2026.6
   PyInstaller/ e pyinstaller-hooks-contrib/. O conjunto preserva a associação
   da Bootloader Exception, zlib e hooks sem duplicar textos.
 
-cffi 2.1.1, cryptography 49.0.0, OpenSSL 4.0.1 e Rust 1.96.0
+cffi 2.1.1, cryptography 51.0.1, OpenSSL 4.1.1 e Rust 1.100.1
   CRYPTOGRAPHY_CFFI_THIRD_PARTY_NOTICES.txt.
 
 Deno 2.9.5
   DENO_LICENSE.txt e deno/DENO_THIRD_PARTY_NOTICES.txt. O notice mantém
   explicitamente a diferença entre texto upstream e referência canônica SPDX.
-  Quinze componentes continuam com texto upstream ausente/parcial como risco
-  registrado; a fonte preservada e seu asset previsto são identificados em
+  O complemento inclui 15 fichas, créditos disponíveis e quatro textos SPDX.
+  Consulte a identificação da fonte e os limites da revisão em
   THIRD_PARTY_SOURCE_INFORMATION.txt.
 
-Qt, PySide6 Essentials e Shiboken6 6.12.0
+Qt, PySide6 Essentials e Shiboken6 6.12.1
   Qt/AVISOS.txt, Qt/LGPL-3.0.txt, yt-dlp/GPL-3.0.txt e Qt/Nunito-Sans-OFL.txt.
 
 Pillow 13.0.0 e pypdfium2/PDFium 5.12.1
@@ -43,12 +43,10 @@ yt-dlp 2026.08.19
 
 FFmpeg/FFprobe BtbN n8.1.2-44-g7c533d0f86-20260825
   FFMPEG_BTBN_NOTICE.txt, FFMPEG_BTBN_LICENSE.txt e
-  THIRD_PARTY_SOURCE_INFORMATION.txt. A fonte completa está preservada
-  localmente; a publicação do asset está reservada à futura release.
+  THIRD_PARTY_SOURCE_INFORMATION.txt. Confira a fonte correspondente
+  na página da release e compare o SHA-256 antes do uso.
 
 Outros módulos runtime
   PACKAGING_LICENSES.txt e PYPDF_LICENSE.txt.
 
-Relatórios de provenance, bundles de source, wheelhouse, staging, inventários
-internos, P2 e P3 não pertencem à árvore de notices entregue ao usuário. O R2
-permanece historicamente inalterado com seus statuses anteriores.
+Consulte THIRD_PARTY_SOURCE_INFORMATION.txt para localizar os arquivos de fontes.

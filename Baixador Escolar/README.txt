@@ -1,4 +1,4 @@
-EduDownloader 3.0.0
+EduDownloader
 Windows x64
 
 O aplicativo reúne downloads, ferramentas PDF, conversões de documentos,
@@ -6,5 +6,5 @@ pré-visualização de arquivos e processamento de mídia. Use somente conteúdo
 próprios ou autorizados. Os arquivos locais são processados no computador.
 
 O portátil deve ser mantido em uma pasta com todos os seus arquivos.
-DOCX e ODT para PDF requerem o LibreOffice compatível, obtido separadamente.
+TXT funciona sem o LibreOffice. Outros documentos exigem o componente opcional.
 Consulte LICENSE e a pasta Licencas para os termos e avisos de terceiros.

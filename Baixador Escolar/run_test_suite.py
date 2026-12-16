@@ -52,7 +52,7 @@ def main() -> int:
         for module in _test_modules():
             print(f"RUN tests.{module}", flush=True)
             completed = _run(
-                [sys.executable, "-m", "unittest", f"tests.{module}", "-q"],
+                [sys.executable, "-m", "unittest", f"tests.{module}", "-v"],
                 cwd=PROJECT_DIR,
             )
             output = completed.stdout.decode(errors="replace")
@@ -60,6 +60,10 @@ def main() -> int:
             skip_match = SKIP_SUMMARY_PATTERN.search(output)
             count = int(count_match.group(1)) if count_match else 0
             skipped = int(skip_match.group(1)) if skip_match else 0
+            if skipped:
+                for line in output.splitlines():
+                    if " ... skipped " in line:
+                        print(f"SKIP {line}", flush=True)
             total += count
             skips += skipped
             if completed.returncode:

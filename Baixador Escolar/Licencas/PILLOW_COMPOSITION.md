@@ -2,7 +2,7 @@
 
 ## Wheel do build ativo
 
-- Pillow 13.0.0, CPython 3.14.6 x64, tag cp314-cp314-win_amd64.
+- Pillow 13.0.0, CPython 3.14.11 x64, tag cp314-cp314-win_amd64.
 - Wheel oficial pillow-13.0.0-cp314-cp314-win_amd64.whl, SHA-256
   F7CBB7A64E7EC664775195E4F81923BC8A93D9451B963F844E59118F63147A7A.
 - Publicação autenticada pelo PyPI para python-pillow/Pillow, workflow wheels.yml

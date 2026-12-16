@@ -29,6 +29,7 @@ from component_transactions import (
     component_lock,
     create_stage,
     ordinary_component_path,
+    publish_component_directory,
 )
 from paths import (
     ManagedRootState,
@@ -342,21 +343,31 @@ def _version_tuple(value: str) -> tuple[int, ...]:
     return tuple(map(int, value.split(".")))
 
 
-def _probe_version(path: Path) -> str:
+VERSION_ARGUMENTS = (
+    "--ignore-config",
+    "--no-plugin-dirs",
+    "--no-remote-components",
+    "--version",
+)
+
+
+def _probe_version(path: Path, cancel: threading.Event | None = None) -> str:
+    from component_smoke import run_probe
+
     try:
-        result = subprocess.run(
-            [str(path), "--version"],
-            shell=False,
-            capture_output=True,
-            text=True,
-            timeout=5,
-            check=False,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        # O primeiro arranque do executável autocontido pode exceder 5 s.
+        raw = run_probe(
+            [str(path), *VERSION_ARGUMENTS],
+            None,
+            cancel or threading.Event(),
+            timeout=15,
         )
-    except (OSError, subprocess.SubprocessError, UnicodeError):
+        version = raw.decode("ascii").strip()
+    except UpdateCancelled:
+        raise
+    except (OSError, subprocess.SubprocessError, UnicodeError, UpdateError):
         raise UpdateError("version_probe_failed") from None
-    version = result.stdout.strip()
-    if result.returncode != 0 or not _VERSION.fullmatch(version):
+    if not _VERSION.fullmatch(version):
         raise UpdateError("version_probe_failed")
     return version
 
@@ -373,10 +384,18 @@ def _is_link(path: Path) -> bool:
     return path.is_symlink() or path.is_junction()
 
 
-def _read_json(path: Path, limit: int = 16 * 1024) -> dict:
-    if _is_link(path) or path.stat().st_size > limit:
+def _read_metadata(path: Path, limit: int = 16 * 1024) -> bytes:
+    if _is_link(path) or not path.is_file():
         raise UpdateError("invalid_managed_metadata")
-    data = json.loads(path.read_text(encoding="utf-8"))
+    with path.open("rb") as stream:
+        raw = stream.read(limit + 1)
+    if len(raw) > limit:
+        raise UpdateError("invalid_managed_metadata")
+    return raw
+
+
+def _read_json(path: Path, limit: int = 16 * 1024) -> dict:
+    data = json.loads(_read_metadata(path, limit).decode("utf-8"))
     if not isinstance(data, dict):
         raise UpdateError("invalid_managed_metadata")
     return data
@@ -501,7 +520,8 @@ def recover_pending_activation(base_dir: Path) -> bool:
     if not lock.acquire():
         return False
     try:
-        data = _read_json(journal)
+        # O ponteiro anterior de até 16 KiB está em Base64 no diário.
+        data = _read_json(journal, 24 * 1024)
         previous = data.get("previous")
         new_digest = data.get("new_sha256")
         if (
@@ -525,7 +545,7 @@ def recover_pending_activation(base_dir: Path) -> bool:
         pointer = component / "active.json"
         if _is_link(pointer):
             return False
-        current = pointer.read_bytes() if pointer.exists() else None
+        current = _read_metadata(pointer) if pointer.exists() else None
         if current != old_bytes and (
             current is None or hashlib.sha256(current).hexdigest() != new_digest
         ):
@@ -708,11 +728,6 @@ class YtDlpUpdateService:
                 raise UpdateError("invalid_release")
             from component_runtime import verified_executables
 
-            current_version = _probe_version(
-                verified_executables(self.base_dir, "yt-dlp")[0]
-            )
-            if _version_tuple(release.version) <= _version_tuple(current_version):
-                raise UpdateError("not_newer")
             required_free = release.binary_size * 2 + MIN_FREE_RESERVE_BYTES
             storage_volume = next(
                 folder
@@ -730,6 +745,13 @@ class YtDlpUpdateService:
                 return UpdateResult(UpdateStatus.BUSY, None, "operation_busy")
             if (component_dir / _PENDING_ACTIVATION).exists():
                 raise UpdateError("recovery_required")
+            current_version = _probe_version(
+                verified_executables(self.base_dir, "yt-dlp")[0], cancel
+            )
+            if _version_tuple(release.version) <= _version_tuple(current_version):
+                raise UpdateError("not_newer")
+            if self._approval is not None and not self._approval(release):
+                raise UpdateError("not_approved")
             stage = create_stage(storage.path, "yt-dlp", release.version)
             operation_id = stage.path.name
             sums = self.transport.read_bytes(
@@ -761,7 +783,9 @@ class YtDlpUpdateService:
                 raise UpdateCancelled
             binary = stage.path / "yt-dlp.exe"
             os.replace(downloaded, binary)
-            if _probe_version(binary) != release.version:
+            if self._approval is not None and not self._approval(release):
+                raise UpdateError("not_approved")
+            if _probe_version(binary, cancel) != release.version:
                 raise UpdateError("version_mismatch")
             stage.set_stage("verified")
             operation_stage = "verified"
@@ -803,7 +827,7 @@ class YtDlpUpdateService:
                     or existing.get("sha256") != actual_hash
                     or existing.get("notices") != metadata.get("notices")
                     or _sha256_file(existing_binary) != actual_hash
-                    or _probe_version(existing_binary) != release.version
+                    or _probe_version(existing_binary, cancel) != release.version
                 ):
                     raise UpdateError("existing_version_conflict")
                 stage.cleanup()
@@ -812,8 +836,36 @@ class YtDlpUpdateService:
                 stage.set_stage("prepared")
                 operation_stage = "prepared"
                 stage.close()
-                os.replace(stage.path, target)
+
+                def verify_copy(directory: Path) -> None:
+                    expected = {
+                        "yt-dlp.exe",
+                        "metadata.json",
+                        "operation.json",
+                        ".owner.lock",
+                        *metadata.get("notices", {}),
+                    }
+                    if any(item.name not in expected for item in directory.iterdir()):
+                        raise UpdateError("existing_version_conflict")
+                    if (
+                        not ordinary_component_path(directory / "yt-dlp.exe")
+                        or _sha256_file(directory / "yt-dlp.exe") != actual_hash
+                        or not ordinary_component_path(directory / "metadata.json")
+                        or _read_json(directory / "metadata.json") != metadata
+                        or any(
+                            not ordinary_component_path(directory / name)
+                            or _sha256_file(directory / name) != expected
+                            for name, expected in metadata.get("notices", {}).items()
+                        )
+                    ):
+                        raise UpdateError("existing_version_conflict")
+
+                if not publish_component_directory(
+                    stage.path, target, cancel, verify_copy
+                ):
+                    raise UpdateCancelled
                 stage = None
+                verify_copy(target)
                 (target / "operation.json").unlink(missing_ok=True)
                 (target / ".owner.lock").unlink(missing_ok=True)
             if cancel.is_set():
@@ -821,15 +873,17 @@ class YtDlpUpdateService:
             active_path = component_dir / "active.json"
             if _is_link(active_path):
                 raise UpdateError("invalid_managed_metadata")
-            old_pointer = active_path.read_bytes() if active_path.exists() else None
-            if old_pointer is not None and len(old_pointer) > 16 * 1024:
-                raise UpdateError("invalid_managed_metadata")
+            old_pointer = _read_metadata(active_path) if active_path.exists() else None
+            if self._approval is not None and not self._approval(release):
+                raise UpdateError("not_approved")
             pointer = {
                 key: metadata[key]
                 for key in ("component", "version", "relative_path", "sha256")
             }
             new_pointer = _canonical_json(pointer)
             journal = component_dir / _PENDING_ACTIVATION
+            if cancel.is_set():
+                raise UpdateCancelled
             _atomic_bytes(
                 journal,
                 _canonical_json(
@@ -857,12 +911,12 @@ class YtDlpUpdateService:
                         not active.managed
                         or active.path != target / "yt-dlp.exe"
                         or locate_tools(self.base_dir).yt_dlp != active.path
-                        or _probe_version(active.path) != release.version
+                        or _probe_version(active.path, cancel) != release.version
                     ):
                         raise UpdateError("post_activation_failure")
                 finally:
                     _LOCAL_ACTIVATION.allow_pending = False
-            except Exception:
+            except Exception as activation_error:
                 try:
                     if old_pointer is None:
                         active_path.unlink(missing_ok=True)
@@ -872,7 +926,7 @@ class YtDlpUpdateService:
                         rollback_result = "previous"
                     if (
                         old_pointer is not None
-                        and active_path.read_bytes() != old_pointer
+                        and _read_metadata(active_path) != old_pointer
                     ):
                         raise UpdateError("rollback_mismatch")
                 except Exception:
@@ -885,6 +939,8 @@ class YtDlpUpdateService:
                         rollback_result = "pending-journal-fallback"
                         raise UpdateError("rollback_failed") from None
                 journal.unlink(missing_ok=True)
+                if isinstance(activation_error, UpdateCancelled):
+                    raise
                 raise UpdateError("post_activation_failure") from None
             journal.unlink()
             return UpdateResult(UpdateStatus.UPDATED, release.version, "updated")

@@ -7,8 +7,8 @@ Este documento não autoriza publicação nem substitui parecer jurídico.
 
 ## Autoridade e recorte
 
-Baseline inicial: `codex/v0.9.5`, HEAD
-`00a0f15e587339117b3e11ca055b94da4ab86ecf`, upstream alinhado, árvore limpa.
+A análise começou na revisão `00a0f15e587339117b3e11ca055b94da4ab86ecf`,
+com a árvore limpa e sincronizada com o repositório remoto.
 APP_VERSION 0.9.5, edição Community. A D4 reutiliza a materialidade identificada
 na D3, sem repetir a auditoria inteira nem reabrir blocos fechados.
 

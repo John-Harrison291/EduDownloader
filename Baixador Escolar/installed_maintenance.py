@@ -10,10 +10,15 @@ from pathlib import Path, PurePosixPath
 
 from component_transactions import component_lock, recover_staging
 from component_release_policy import YTDLP_NOTICE_NAMES
-from constants import LOG_FILENAME
+from constants import LOG_BACKUP_COUNT, LOG_FILENAME
 from libreoffice_image import OWNERSHIP_FILE, file_hash, is_redirected
 from libreoffice_managed import AcquisitionError, documents_data_root
-from paths import get_app_dir, get_community_install_root, get_runtime_state_dir
+from paths import (
+    COMMUNITY_INSTALL_MARKER,
+    get_app_dir,
+    get_community_install_root,
+    get_runtime_state_dir,
+)
 
 
 _YTDLP_VERSION = re.compile(r"20[0-9]{2}\.[0-9]{2}\.[0-9]{2}(?:\.[0-9]+)?")
@@ -192,19 +197,45 @@ def cleanup_user_installation(
             runtime / "settings.json",
             runtime / "JanelaQt.ini",
             runtime / "Logs" / LOG_FILENAME,
+            *(
+                runtime / "Logs" / f"{LOG_FILENAME}.{n}"
+                for n in range(1, LOG_BACKUP_COUNT + 1)
+            ),
         ):
             if _ordinary(file) and file.is_file():
                 file.unlink()
         _remove_empty(runtime / "Logs", runtime)
 
 
+def _maintenance_installation() -> Path | None:
+    """Exige a revisão física e o marcador exato antes de modificar o perfil."""
+    root = get_community_install_root()
+    if root is None or os.name != "nt":
+        return None
+    app = get_app_dir()
+    marker = app / COMMUNITY_INSTALL_MARKER
+    try:
+        if (
+            app.parent != root / "Programa"
+            or not re.fullmatch(r"[0-9a-f]{24}", app.name)
+            or not _ordinary(marker)
+            or not marker.is_file()
+            or marker.stat().st_size != 51
+            or file_hash(marker).lower()
+            != "4104c810318e46e1f531af32f6e116003df58f415b7bd60b2a3295c3bfc1bd66"
+        ):
+            return None
+    except OSError:
+        return None
+    return root
+
+
 def uninstall_current_user(remove_preferences: bool) -> int:
-    installation = get_community_install_root()
-    if installation is None or os.name != "nt" or not _ordinary(installation):
+    installation = _maintenance_installation()
+    if installation is None:
         return 2
     try:
         from component_updates import remove_owned_components
-        from paths import get_app_dir
 
         remove_owned_components(get_app_dir())
         cleanup_user_installation(
@@ -220,7 +251,7 @@ def uninstall_current_user(remove_preferences: bool) -> int:
 
 def update_installed_components() -> int:
     """Consulta durante o Setup, no perfil do usuário, com o mesmo caminho da UI."""
-    if os.name != "nt" or get_community_install_root() is None:
+    if _maintenance_installation() is None:
         return 2
     import ctypes
 
@@ -236,10 +267,12 @@ def update_installed_components() -> int:
     packages = ComponentUpdateService(base)
     cancel = threading.Event()
     updated = False
+    incomplete = False
+    successes = (UpdateStatus.UPDATED, UpdateStatus.REPAIRED)
     try:
         packages.refresh_catalogue()
     except (OSError, ValueError, RuntimeError):
-        pass
+        incomplete = True
     for component in (ComponentId.DENO, ComponentId.FFMPEG_FFPROBE, ComponentId.OCR):
         try:
             candidate = packages.available(
@@ -247,9 +280,10 @@ def update_installed_components() -> int:
             )
             if candidate is not None:
                 result, _ = packages.update(candidate, cancel=cancel)
-                updated |= result is UpdateStatus.UPDATED
+                updated |= result in successes
+                incomplete |= result not in successes
         except (OSError, ValueError, RuntimeError):
-            continue
+            incomplete = True
     gate = DownloadService(base)
     try:
         service = YtDlpUpdateService(
@@ -260,16 +294,16 @@ def update_installed_components() -> int:
         )
         check = service.check()
         if check.status is UpdateCheckStatus.UP_TO_DATE:
-            return 3 if updated else 0
+            return 8 if incomplete else (3 if updated else 0)
         if check.status is UpdateCheckStatus.NOT_APPROVED:
-            return 3 if updated else 4
+            return 8 if incomplete else (3 if updated else 4)
         if check.status is UpdateCheckStatus.CHECK_FAILED or check.release is None:
-            return (
-                3
-                if updated
-                else (5 if check.diagnostic_code == "connection_unavailable" else 6)
-            )
+            if updated or incomplete:
+                return 8
+            return 5 if check.diagnostic_code == "connection_unavailable" else 6
         result = service.update(check.release, cancel=cancel)
-        return 3 if updated or result.status is UpdateStatus.UPDATED else 7
+        if result.status not in successes:
+            return 8 if updated or incomplete else 7
+        return 8 if incomplete else 3
     finally:
         gate.close()

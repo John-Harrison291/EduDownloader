@@ -1,0 +1,2792 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "altgraph",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/altgraph/0.17.5/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f3a22400bce1b0c701683820ac4f3b159cd301acab067c51c653e06961600597"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "altgraph",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "build"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "altgraph-0.17.5-py2.py3-none-any.whl"
+        }
+      ],
+      "purl": "pkg:pypi/altgraph@0.17.5",
+      "type": "library",
+      "version": "0.17.5"
+    },
+    {
+      "bom-ref": "cffi",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/cffi/2.1.1/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3222ba5d678f80a030e6afbcc33dc1ae5cb45facabb61cee2c7016b8432fde48"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT-0"
+          }
+        }
+      ],
+      "name": "cffi",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "runtime dependency"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "cffi-2.1.1-cp314-cp314-win_amd64.whl"
+        }
+      ],
+      "purl": "pkg:pypi/cffi@2.1.1",
+      "type": "library",
+      "version": "2.1.1"
+    },
+    {
+      "bom-ref": "cryptography",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/cryptography/51.0.1/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4cff43c6fde29acf0466adca952a9be5832e08fc4486d2e2bc500578b15c4854"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "cryptography",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "runtime dependency"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "cryptography-51.0.1-cp311-abi3-win_amd64.whl"
+        }
+      ],
+      "purl": "pkg:pypi/cryptography@51.0.1",
+      "type": "library",
+      "version": "51.0.1"
+    },
+    {
+      "bom-ref": "packaging",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/packaging/26.3/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR BSD-2-Clause"
+          }
+        }
+      ],
+      "name": "packaging",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "build"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "packaging-26.3-py3-none-any.whl"
+        }
+      ],
+      "purl": "pkg:pypi/packaging@26.3",
+      "type": "library",
+      "version": "26.3"
+    },
+    {
+      "bom-ref": "pefile",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/pefile/2024.8.26/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "76f8b485dcd3b1bb8166f1128d395fa3d87af26360c2358fb75b80019b957c6f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "pefile",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "build"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "pefile-2024.8.26-py3-none-any.whl"
+        }
+      ],
+      "purl": "pkg:pypi/pefile@2024.8.26",
+      "type": "library",
+      "version": "2024.8.26"
+    },
+    {
+      "bom-ref": "pillow",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/pillow/13.0.0/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f7cbb7a64e7ec664775195e4f81923bc8a93d9451b963f844e59118f63147a7a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT-CMU"
+          }
+        }
+      ],
+      "name": "pillow",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "runtime dependency"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "pillow-13.0.0-cp314-cp314-win_amd64.whl"
+        }
+      ],
+      "purl": "pkg:pypi/pillow@13.0.0",
+      "type": "library",
+      "version": "13.0.0"
+    },
+    {
+      "bom-ref": "pip",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/pip/26.3.1/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "pip",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "build"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "pip-26.3.1-py3-none-any.whl"
+        }
+      ],
+      "purl": "pkg:pypi/pip@26.3.1",
+      "type": "library",
+      "version": "26.3.1"
+    },
+    {
+      "bom-ref": "pycparser",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/pycparser/3.0/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b727414169a36b7d524c1c3e31839a521725078d7b2ff038656844266160a992"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "pycparser",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "runtime dependency"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "pycparser-3.0-py3-none-any.whl"
+        }
+      ],
+      "purl": "pkg:pypi/pycparser@3.0",
+      "type": "library",
+      "version": "3.0"
+    },
+    {
+      "bom-ref": "pyinstaller",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/pyinstaller/6.21.0/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7fae06c494ce0ebfe6bd3055c0e409def884f63af2e3705d06bd431ad9237fc7"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-2.0-or-later with PyInstaller exception"
+          }
+        }
+      ],
+      "name": "pyinstaller",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "build"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "pyinstaller-6.21.0-py3-none-win_amd64.whl"
+        }
+      ],
+      "purl": "pkg:pypi/pyinstaller@6.21.0",
+      "type": "library",
+      "version": "6.21.0"
+    },
+    {
+      "bom-ref": "pyinstaller-hooks-contrib",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/pyinstaller-hooks-contrib/2026.6/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fd13b8ac126b35361175edacd41a0d97080b75dd5f4b594ecefefff969509dd3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "See Licencas/pyinstaller-hooks-contrib/LICENSE"
+          }
+        }
+      ],
+      "name": "pyinstaller-hooks-contrib",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "build"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "pyinstaller_hooks_contrib-2026.6-py3-none-any.whl"
+        }
+      ],
+      "purl": "pkg:pypi/pyinstaller-hooks-contrib@2026.6",
+      "type": "library",
+      "version": "2026.6"
+    },
+    {
+      "bom-ref": "pypdf",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/pypdf/7.1.1/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "04c5680d4b4cfa04ab505b09393fc949860c34a4dad6565284d11a2f5c3ce8b1"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "pypdf",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "runtime dependency"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "pypdf-7.1.1-py3-none-any.whl"
+        }
+      ],
+      "purl": "pkg:pypi/pypdf@7.1.1",
+      "type": "library",
+      "version": "7.1.1"
+    },
+    {
+      "bom-ref": "pypdfium2",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/pypdfium2/5.12.1/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9609be73a6701a68f29dffe0335f7a2e4b3ba581542ed65d35d49f761a4600ca"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause, Apache-2.0, dependency licenses"
+          }
+        }
+      ],
+      "name": "pypdfium2",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "runtime dependency"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "pypdfium2-5.12.1-py3-none-win_amd64.whl"
+        }
+      ],
+      "purl": "pkg:pypi/pypdfium2@5.12.1",
+      "type": "library",
+      "version": "5.12.1"
+    },
+    {
+      "bom-ref": "pyside6-essentials",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/pyside6-essentials/6.12.1/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b5b31abbf2d5c64e8b756d81b198744ef62b0a3c47f0e33ca87523fdd369a9ea"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only"
+          }
+        }
+      ],
+      "name": "pyside6-essentials",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "runtime dependency"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "pyside6_essentials-6.12.1-cp310-abi3-win_amd64.whl"
+        }
+      ],
+      "purl": "pkg:pypi/pyside6-essentials@6.12.1",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "pywin32-ctypes",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/pywin32-ctypes/0.2.3/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8a1513379d709975552d202d942d9837758905c8d01eb82b8bcc30918929e7b8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "pywin32-ctypes",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "build"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "pywin32_ctypes-0.2.3-py3-none-any.whl"
+        }
+      ],
+      "purl": "pkg:pypi/pywin32-ctypes@0.2.3",
+      "type": "library",
+      "version": "0.2.3"
+    },
+    {
+      "bom-ref": "ruff",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/ruff/0.15.21/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d4b8d9a2f0f12b816b50447f6eccb9f4bb01a6b82c86b50fb3b5354b458dc6d3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "ruff",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "development"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "ruff-0.15.21-py3-none-win_amd64.whl"
+        }
+      ],
+      "purl": "pkg:pypi/ruff@0.15.21",
+      "type": "library",
+      "version": "0.15.21"
+    },
+    {
+      "bom-ref": "setuptools",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/setuptools/84.2.1/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "setuptools",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "build"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "setuptools-84.2.1-py3-none-any.whl"
+        }
+      ],
+      "purl": "pkg:pypi/setuptools@84.2.1",
+      "type": "library",
+      "version": "84.2.1"
+    },
+    {
+      "bom-ref": "shiboken6",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/shiboken6/6.12.1/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2f1946526681a6b18c5cb9bc3dd40c30d1eb1e074d5ae092ab05ecdd9b50b8ff"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only"
+          }
+        }
+      ],
+      "name": "shiboken6",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "runtime dependency"
+        },
+        {
+          "name": "edu:wheel",
+          "value": "shiboken6-6.12.1-cp310-abi3-win_amd64.whl"
+        }
+      ],
+      "purl": "pkg:pypi/shiboken6@6.12.1",
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "CPython",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://www.python.org/ftp/python/3.14.11/python-3.14.11-amd64.zip"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3cc72b5a42e613a1927f9fcf8c595760164fb488ec86db37bda4d6c6f0e75d6e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "PSF-2.0 and third-party notices"
+          }
+        }
+      ],
+      "name": "CPython",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "runtime"
+        }
+      ],
+      "type": "library",
+      "version": "3.14.11"
+    },
+    {
+      "bom-ref": "Qt",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "runtime"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "OpenSSL/CPython",
+      "externalReferences": [
+        {
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/openssl/openssl/openssl-3.5.10/LICENSE.txt"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "OpenSSL/CPython",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "embedded runtime"
+        }
+      ],
+      "type": "library",
+      "version": "3.5.10"
+    },
+    {
+      "bom-ref": "OpenSSL/cryptography",
+      "externalReferences": [
+        {
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/openssl/openssl/openssl-4.1.1/LICENSE.txt"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "OpenSSL/cryptography",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "embedded runtime"
+        }
+      ],
+      "type": "library",
+      "version": "4.1.1"
+    },
+    {
+      "bom-ref": "Expat",
+      "externalReferences": [
+        {
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/python/cpython/v3.14.11/Modules/expat/COPYING"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "Expat",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "embedded runtime"
+        }
+      ],
+      "type": "library",
+      "version": "2.11.0"
+    },
+    {
+      "bom-ref": "Rust/cryptography",
+      "externalReferences": [
+        {
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1"
+            }
+          ],
+          "type": "license",
+          "url": "https://raw.githubusercontent.com/rust-lang/rust/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/LICENSE-MIT"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "name": "Rust/cryptography",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "embedded runtime"
+        }
+      ],
+      "type": "library",
+      "version": "1.100.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/asn1@0.25.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/asn1/asn1-0.25.1.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c8c471698abfbafd1307fa726d63fad5a01c4c44328fb35ae5e7f9d1d0b0713a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "cargo/asn1",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/asn1@0.25.1",
+      "type": "library",
+      "version": "0.25.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/asn1_derive@0.25.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/asn1_derive/asn1_derive-0.25.1.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "80e0938b96e7b7a78214c6367ade497f507b157cd45df7ed384a5afc795272c1"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "cargo/asn1_derive",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/asn1_derive@0.25.1",
+      "type": "library",
+      "version": "0.25.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/base64@0.23.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/base64/base64-0.23.1.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/base64",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/base64@0.23.1",
+      "type": "library",
+      "version": "0.23.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/bitflags@2.13.2",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/bitflags/bitflags-2.13.2.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/bitflags",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/bitflags@2.13.2",
+      "type": "library",
+      "version": "2.13.2"
+    },
+    {
+      "bom-ref": "pkg:cargo/cc@1.12.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/cc/cc-1.12.0.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "95e45cf2980b2d467be49a9ed942c9179b701063a7ca3d037de7ee9bd67f8d66"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/cc",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/cc@1.12.0",
+      "type": "library",
+      "version": "1.12.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/cfg-if@1.0.5",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/cfg-if/cfg-if-1.0.5.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/cfg-if",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/cfg-if@1.0.5",
+      "type": "library",
+      "version": "1.0.5"
+    },
+    {
+      "bom-ref": "pkg:cargo/find-msvc-tools@0.1.16",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/find-msvc-tools/find-msvc-tools-0.1.16.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3e44f110d1777dc6559a51e7d45083945ded4f1bf3305494350f693b6d20b9c8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/find-msvc-tools",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/find-msvc-tools@0.1.16",
+      "type": "library",
+      "version": "0.1.16"
+    },
+    {
+      "bom-ref": "pkg:cargo/foreign-types@0.3.2",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/foreign-types/foreign-types-0.3.2.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f6f339eb8adc052cd2ca78910fda869aefa38d22d5cb648e6485e4d3fc06f3b1"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT/Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/foreign-types",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/foreign-types@0.3.2",
+      "type": "library",
+      "version": "0.3.2"
+    },
+    {
+      "bom-ref": "pkg:cargo/foreign-types-shared@0.1.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/foreign-types-shared/foreign-types-shared-0.1.1.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "00b0228411908ca8685dba7fc2cdd70ec9990a6e753e89b6ac91a84c40fbaf4b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT/Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/foreign-types-shared",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/foreign-types-shared@0.1.1",
+      "type": "library",
+      "version": "0.1.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/heck@0.5.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/heck/heck-0.5.0.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/heck",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/heck@0.5.0",
+      "type": "library",
+      "version": "0.5.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/itoa@1.0.19",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/itoa/itoa-1.0.19.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/itoa",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/itoa@1.0.19",
+      "type": "library",
+      "version": "1.0.19"
+    },
+    {
+      "bom-ref": "pkg:cargo/libc@0.2.191",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/libc/libc-0.2.191.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/libc",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/libc@0.2.191",
+      "type": "library",
+      "version": "0.2.191"
+    },
+    {
+      "bom-ref": "pkg:cargo/once_cell@1.21.4",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/once_cell/once_cell-1.21.4.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/once_cell",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/once_cell@1.21.4",
+      "type": "library",
+      "version": "1.21.4"
+    },
+    {
+      "bom-ref": "pkg:cargo/openssl@0.10.82",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/openssl/openssl-0.10.82.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4de8111e94a56adca7ebfe6c365b6d42f99deb69b74b6becacd4204e2f193aa2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/openssl",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/openssl@0.10.82",
+      "type": "library",
+      "version": "0.10.82"
+    },
+    {
+      "bom-ref": "pkg:cargo/openssl-macros@0.1.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/openssl-macros/openssl-macros-0.1.1.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a948666b637a0f465e8564c73e89d4dde00d72d4d473cc972f390fc3dcee7d9c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT/Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/openssl-macros",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/openssl-macros@0.1.1",
+      "type": "library",
+      "version": "0.1.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/openssl-sys@0.9.118",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/openssl-sys/openssl-sys-0.9.118.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "19c413d6ec9ebaf5e1c829d355cb3e9f783778d700f135be0921d52fce3c60ae"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "cargo/openssl-sys",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/openssl-sys@0.9.118",
+      "type": "library",
+      "version": "0.9.118"
+    },
+    {
+      "bom-ref": "pkg:cargo/pem@4.0.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/pem/pem-4.0.0.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d354a98a3d1251555de99e8fdd8afda05573c31b82f59063a7b0a29b5527f120"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "cargo/pem",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/pem@4.0.0",
+      "type": "library",
+      "version": "4.0.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/pkg-config@0.3.34",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/pkg-config/pkg-config-0.3.34.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/pkg-config",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/pkg-config@0.3.34",
+      "type": "library",
+      "version": "0.3.34"
+    },
+    {
+      "bom-ref": "pkg:cargo/portable-atomic@1.15.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/portable-atomic/portable-atomic-1.15.0.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR MIT"
+          }
+        }
+      ],
+      "name": "cargo/portable-atomic",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/portable-atomic@1.15.0",
+      "type": "library",
+      "version": "1.15.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/proc-macro2@1.0.107",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/proc-macro2/proc-macro2-1.0.107.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/proc-macro2",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/proc-macro2@1.0.107",
+      "type": "library",
+      "version": "1.0.107"
+    },
+    {
+      "bom-ref": "pkg:cargo/pyo3@0.30.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/pyo3/pyo3-0.30.1.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "229ca13b8a15bb0d1487b81ab975bfcd97513416499a8312011b6036e42e0de4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/pyo3",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/pyo3@0.30.1",
+      "type": "library",
+      "version": "0.30.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/pyo3-build-config@0.30.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/pyo3-build-config/pyo3-build-config-0.30.1.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "70130e2b6dd1ee589a8788026a429561ca5c40fa7a2fa7914c2282eddae24700"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/pyo3-build-config",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/pyo3-build-config@0.30.1",
+      "type": "library",
+      "version": "0.30.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/pyo3-ffi@0.30.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/pyo3-ffi/pyo3-ffi-0.30.1.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5e7ff73c555c286d212d4ce7e5fbda845a973c4f61bd5f160f5f2c3c2a04d1c4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/pyo3-ffi",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/pyo3-ffi@0.30.1",
+      "type": "library",
+      "version": "0.30.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/pyo3-macros@0.30.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/pyo3-macros/pyo3-macros-0.30.1.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c46d2e5862c7bb8207e3b639f713dda3c499933444784154c11d013c5a691b60"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/pyo3-macros",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/pyo3-macros@0.30.1",
+      "type": "library",
+      "version": "0.30.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/pyo3-macros-backend@0.30.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/pyo3-macros-backend/pyo3-macros-backend-0.30.1.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "38b89f066f2ae72a2aef52d1537ca2fcd104440ebfadee06e97aa90738a25b9b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/pyo3-macros-backend",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/pyo3-macros-backend@0.30.1",
+      "type": "library",
+      "version": "0.30.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/quote@1.0.47",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/quote/quote-1.0.47.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/quote",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/quote@1.0.47",
+      "type": "library",
+      "version": "1.0.47"
+    },
+    {
+      "bom-ref": "pkg:cargo/self_cell@1.3.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/self_cell/self_cell-1.3.0.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2ab42ca02749e120097e328d91d415325bdf43b1c72c4c8badf37375fe40a813"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR GPL-2.0-only"
+          }
+        }
+      ],
+      "name": "cargo/self_cell",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/self_cell@1.3.0",
+      "type": "library",
+      "version": "1.3.0"
+    },
+    {
+      "bom-ref": "pkg:cargo/shlex@2.0.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/shlex/shlex-2.0.1.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/shlex",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/shlex@2.0.1",
+      "type": "library",
+      "version": "2.0.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/syn@2.0.119",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/syn/syn-2.0.119.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "872831b642d1a07999a962a351ed35b955ea2cfc8f3862091e2a240a84f17297"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/syn",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/syn@2.0.119",
+      "type": "library",
+      "version": "2.0.119"
+    },
+    {
+      "bom-ref": "pkg:cargo/syn@3.0.10",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/syn/syn-3.0.10.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT OR Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/syn",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/syn@3.0.10",
+      "type": "library",
+      "version": "3.0.10"
+    },
+    {
+      "bom-ref": "pkg:cargo/target-lexicon@0.13.6",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/target-lexicon/target-lexicon-0.13.6.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8c447be3a2abfa84b2d91680c56600bd6b2873866de27b36ec911be705e291da"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 WITH LLVM-exception"
+          }
+        }
+      ],
+      "name": "cargo/target-lexicon",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/target-lexicon@0.13.6",
+      "type": "library",
+      "version": "0.13.6"
+    },
+    {
+      "bom-ref": "pkg:cargo/unicode-ident@1.0.27",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/unicode-ident/unicode-ident-1.0.27.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "(MIT OR Apache-2.0) AND Unicode-3.0"
+          }
+        }
+      ],
+      "name": "cargo/unicode-ident",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/unicode-ident@1.0.27",
+      "type": "library",
+      "version": "1.0.27"
+    },
+    {
+      "bom-ref": "pkg:cargo/vcpkg@0.2.15",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://static.crates.io/crates/vcpkg/vcpkg-0.2.15.crate"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT/Apache-2.0"
+          }
+        }
+      ],
+      "name": "cargo/vcpkg",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "cryptography Cargo.lock input"
+        },
+        {
+          "name": "edu:in-wheel-sbom",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:cargo/vcpkg@0.2.15",
+      "type": "library",
+      "version": "0.2.15"
+    },
+    {
+      "bom-ref": "PDFium",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/pypdfium2/5.12.1/"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD and PDFium third-party notices"
+          }
+        }
+      ],
+      "name": "PDFium",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "runtime"
+        }
+      ],
+      "type": "library",
+      "version": "152.0.7947.0"
+    },
+    {
+      "bom-ref": "Inno Setup",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/jrsoftware/issrc/releases/tag/is-7_1_1"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Inno Setup License"
+          }
+        }
+      ],
+      "name": "Inno Setup",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "installer tool"
+        }
+      ],
+      "type": "application",
+      "version": "7.1.1"
+    },
+    {
+      "bom-ref": "Nunito Sans",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/google/fonts/tree/main/ofl/nunitosans"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f934d7142fb4784bf828da485b7dcbd90c0c80d514e9d49a5da0ed3a1ae2491d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "OFL-1.1"
+          }
+        }
+      ],
+      "name": "Nunito Sans",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "font"
+        }
+      ],
+      "type": "file",
+      "version": "variable"
+    },
+    {
+      "bom-ref": "deno.exe",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "98f8c2a2d470e4ccb04c935c86ff8050817d877762aec5eaeeb9e409ccb3b9fd"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT and third-party notices"
+          }
+        }
+      ],
+      "name": "deno.exe",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "application",
+      "version": "2.9.5 x86_64-pc-windows-msvc"
+    },
+    {
+      "bom-ref": "ffmpeg.exe",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "88f0453c46dbf83d3da583a3ececcba6f2b82169c89a9b4254c481267e7135f8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-or-later and codec notices"
+          }
+        }
+      ],
+      "name": "ffmpeg.exe",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "application",
+      "version": "n8.1.2-44-g7c533d0f86-20260825 win64-lgpl-8.1"
+    },
+    {
+      "bom-ref": "ffprobe.exe",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "07a26215e0c482407412eeba88fd169caa97c8cbcd0c567cf9c6cfba6f2843c7"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-or-later and codec notices"
+          }
+        }
+      ],
+      "name": "ffprobe.exe",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "application",
+      "version": "n8.1.2-44-g7c533d0f86-20260825 win64-lgpl-8.1"
+    },
+    {
+      "bom-ref": "yt-dlp.exe",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "66674953fe251b89f4d08c5f0e35e0728679bd67ab3d7d05c0562af101dd3e7a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-3.0-or-later (combined binary)"
+          }
+        }
+      ],
+      "name": "yt-dlp.exe",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "application",
+      "version": "2026.08.19"
+    },
+    {
+      "bom-ref": "Leptonica",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://codeload.github.com/DanBloomberg/leptonica/zip/13275a278eb55b5746e33f95fbf5a2c8f604b3ab"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0febcd4fc5cdc9c52d59509b45483d107f9f40922899e3f134ea615094ecbc77"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-2-Clause"
+          }
+        }
+      ],
+      "name": "Leptonica",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "OCR source"
+        }
+      ],
+      "type": "library",
+      "version": "1.87.0"
+    },
+    {
+      "bom-ref": "Tesseract",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://codeload.github.com/tesseract-ocr/tesseract/zip/7e548e6eff172f38f97664afe7f7ce40db36c8d6"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ef082fa5b1ddf469e8e5174298242afdc7605b278470693badf2dbf50e17721b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "Tesseract",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "OCR source"
+        }
+      ],
+      "type": "library",
+      "version": "5.5.4"
+    },
+    {
+      "bom-ref": "tessdata_fast/por.traineddata",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/por.traineddata"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c4932b937207a9514b7514d518b931a99938c02a28a5a5a553f8599ed58b7deb"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "tessdata_fast/por.traineddata",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "OCR data"
+        }
+      ],
+      "type": "file",
+      "version": "87416418657359cb625c412a48b6e1d6d41c29bd"
+    },
+    {
+      "bom-ref": "tessdata_best/por.traineddata",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/e12c65a915945e4c28e237a9b52bc4a8f39a0cec/por.traineddata"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "711de9dbb8052067bd42f16b9119967f30bada80d57e2ef24f65d09f531adb04"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "tessdata_best/por.traineddata",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "OCR data"
+        }
+      ],
+      "type": "file",
+      "version": "e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+    },
+    {
+      "bom-ref": "tessdata_fast/osd.traineddata",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/osd.traineddata"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9cf5d576fcc47564f11265841e5ca839001e7e6f38ff7f7aacf46d15a96b00ff"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "tessdata_fast/osd.traineddata",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "OCR data"
+        }
+      ],
+      "type": "file",
+      "version": "87416418657359cb625c412a48b6e1d6d41c29bd"
+    },
+    {
+      "bom-ref": "catalog/yt-dlp",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/yt-dlp/yt-dlp/releases/tag/2026.11.23"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "name": "catalog/yt-dlp",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "optional"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "622ed48023cac1daa52a3bf3a6ac38f03514de214b5f0fa069389fd0f6d17e5c"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "40cbeef6bd7c0377479fe87e41add10488a511a1001519b7d4ba2ff67fba618c"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "510233b06ab5222b087d3384ac82ee3f369fde9991fb71e08175d88b72383584"
+        }
+      ],
+      "scope": "optional",
+      "type": "application",
+      "version": "2026.11.23"
+    },
+    {
+      "bom-ref": "catalog/deno",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/denoland/deno/releases/tag/v2.9.8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT and third-party notices"
+          }
+        }
+      ],
+      "name": "catalog/deno",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "optional"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "cba84b26e0df5ae7f74fc66b86a95b866872a86292ebd84fa1e959927edd93bf"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "f62497fffecc0852960c8d3e6934b9db86d16396e9b604072e923892cae3a588"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "5dce768cb069d3cf0a73f4f2dc3308fe6b0786fd2a4dff602aca6e36e5532347"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "b5f6a1e4841b26a4e3a92a094e6e52f0bc40dfee18d946343b81b8172b69450f"
+        }
+      ],
+      "scope": "optional",
+      "type": "application",
+      "version": "2.9.8"
+    },
+    {
+      "bom-ref": "catalog/ffmpeg-ffprobe",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/BtbN/FFmpeg-Builds/releases/tag/autobuild-2026-08-25-13-06"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-or-later"
+          }
+        }
+      ],
+      "name": "catalog/ffmpeg-ffprobe",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "optional"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "88f0453c46dbf83d3da583a3ececcba6f2b82169c89a9b4254c481267e7135f8"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "07a26215e0c482407412eeba88fd169caa97c8cbcd0c567cf9c6cfba6f2843c7"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "b2610f994f7cade5a3e70a9639b424f9f48c030806cadae3e2d684c37035fb56"
+        }
+      ],
+      "scope": "optional",
+      "type": "application",
+      "version": "8.1.2"
+    },
+    {
+      "bom-ref": "catalog/ocr",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/tesseract-ocr/tesseract/releases/tag/5.5.4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 and third-party notices"
+          }
+        }
+      ],
+      "name": "catalog/ocr",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "optional"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "89efd4aac9fd26a1d0433518b3f610cd89c4d56fcfebdec25d0039071c80c0bb"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "1db8da07b436c68833c0673ffee3d9fcb2526047f3820b81661865dfedc79a1f"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "f38e6194bd3bfa1b654f118e5acefe0aead437bbe669eee43957ccc65a7127f1"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "63263614cdd29f2f93cba85e992f041b31f9fc7b4033692f31269489a8a1b177"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "87829abb5bbb00b55a107365da89e9a33f86c4250169e5a1e5588505be7d5806"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "8d85c1057d742e597985c7d4e6320b015a9139385cff4cbae06ffc0ebe89afee"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "711de9dbb8052067bd42f16b9119967f30bada80d57e2ef24f65d09f531adb04"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "9cf5d576fcc47564f11265841e5ca839001e7e6f38ff7f7aacf46d15a96b00ff"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "c4932b937207a9514b7514d518b931a99938c02a28a5a5a553f8599ed58b7deb"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "95b889b9e5000d6f362348508b961a9be282c7f2facaf280b6ff8c9826188572"
+        }
+      ],
+      "scope": "optional",
+      "type": "application",
+      "version": "5.5.4"
+    },
+    {
+      "bom-ref": "catalog/libreoffice",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://download.documentfoundation.org/libreoffice/stable/26.8.3/"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MPL-2.0 and third-party notices"
+          }
+        }
+      ],
+      "name": "catalog/libreoffice",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "optional"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "0e6918c273eabbdbbd800ee0dacbbf130a14c13c2e4cec861b06dd59e015bf94"
+        }
+      ],
+      "scope": "optional",
+      "type": "application",
+      "version": "26.8.3.1"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "EduDownloader"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [
+        "altgraph",
+        "cffi",
+        "cryptography",
+        "packaging",
+        "pefile",
+        "pillow",
+        "pip",
+        "pycparser",
+        "pyinstaller",
+        "pyinstaller-hooks-contrib",
+        "pypdf",
+        "pypdfium2",
+        "pyside6-essentials",
+        "pywin32-ctypes",
+        "ruff",
+        "setuptools",
+        "shiboken6",
+        "CPython",
+        "Qt",
+        "OpenSSL/CPython",
+        "OpenSSL/cryptography",
+        "Expat",
+        "Rust/cryptography",
+        "pkg:cargo/asn1@0.25.1",
+        "pkg:cargo/asn1_derive@0.25.1",
+        "pkg:cargo/base64@0.23.1",
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/cc@1.12.0",
+        "pkg:cargo/cfg-if@1.0.5",
+        "pkg:cargo/find-msvc-tools@0.1.16",
+        "pkg:cargo/foreign-types@0.3.2",
+        "pkg:cargo/foreign-types-shared@0.1.1",
+        "pkg:cargo/heck@0.5.0",
+        "pkg:cargo/itoa@1.0.19",
+        "pkg:cargo/libc@0.2.191",
+        "pkg:cargo/once_cell@1.21.4",
+        "pkg:cargo/openssl@0.10.82",
+        "pkg:cargo/openssl-macros@0.1.1",
+        "pkg:cargo/openssl-sys@0.9.118",
+        "pkg:cargo/pem@4.0.0",
+        "pkg:cargo/pkg-config@0.3.34",
+        "pkg:cargo/portable-atomic@1.15.0",
+        "pkg:cargo/proc-macro2@1.0.107",
+        "pkg:cargo/pyo3@0.30.1",
+        "pkg:cargo/pyo3-build-config@0.30.1",
+        "pkg:cargo/pyo3-ffi@0.30.1",
+        "pkg:cargo/pyo3-macros@0.30.1",
+        "pkg:cargo/pyo3-macros-backend@0.30.1",
+        "pkg:cargo/quote@1.0.47",
+        "pkg:cargo/self_cell@1.3.0",
+        "pkg:cargo/shlex@2.0.1",
+        "pkg:cargo/syn@2.0.119",
+        "pkg:cargo/syn@3.0.10",
+        "pkg:cargo/target-lexicon@0.13.6",
+        "pkg:cargo/unicode-ident@1.0.27",
+        "pkg:cargo/vcpkg@0.2.15",
+        "PDFium",
+        "Inno Setup",
+        "Nunito Sans",
+        "deno.exe",
+        "ffmpeg.exe",
+        "ffprobe.exe",
+        "yt-dlp.exe",
+        "Leptonica",
+        "Tesseract",
+        "tessdata_fast/por.traineddata",
+        "tessdata_best/por.traineddata",
+        "tessdata_fast/osd.traineddata",
+        "catalog/yt-dlp",
+        "catalog/deno",
+        "catalog/ffmpeg-ffprobe",
+        "catalog/ocr",
+        "catalog/libreoffice"
+      ],
+      "ref": "EduDownloader"
+    },
+    {
+      "dependsOn": [
+        "altgraph",
+        "packaging",
+        "pefile",
+        "pyinstaller-hooks-contrib",
+        "pywin32-ctypes",
+        "setuptools"
+      ],
+      "ref": "pyinstaller"
+    },
+    {
+      "dependsOn": [
+        "OpenSSL/CPython",
+        "Expat"
+      ],
+      "ref": "CPython"
+    },
+    {
+      "dependsOn": [
+        "cffi",
+        "OpenSSL/cryptography",
+        "Rust/cryptography",
+        "pkg:cargo/asn1@0.25.1",
+        "pkg:cargo/asn1_derive@0.25.1",
+        "pkg:cargo/base64@0.23.1",
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/cc@1.12.0",
+        "pkg:cargo/cfg-if@1.0.5",
+        "pkg:cargo/find-msvc-tools@0.1.16",
+        "pkg:cargo/foreign-types@0.3.2",
+        "pkg:cargo/foreign-types-shared@0.1.1",
+        "pkg:cargo/heck@0.5.0",
+        "pkg:cargo/itoa@1.0.19",
+        "pkg:cargo/libc@0.2.191",
+        "pkg:cargo/once_cell@1.21.4",
+        "pkg:cargo/openssl@0.10.82",
+        "pkg:cargo/openssl-macros@0.1.1",
+        "pkg:cargo/openssl-sys@0.9.118",
+        "pkg:cargo/pem@4.0.0",
+        "pkg:cargo/pkg-config@0.3.34",
+        "pkg:cargo/portable-atomic@1.15.0",
+        "pkg:cargo/proc-macro2@1.0.107",
+        "pkg:cargo/pyo3@0.30.1",
+        "pkg:cargo/pyo3-build-config@0.30.1",
+        "pkg:cargo/pyo3-ffi@0.30.1",
+        "pkg:cargo/pyo3-macros@0.30.1",
+        "pkg:cargo/pyo3-macros-backend@0.30.1",
+        "pkg:cargo/quote@1.0.47",
+        "pkg:cargo/self_cell@1.3.0",
+        "pkg:cargo/shlex@2.0.1",
+        "pkg:cargo/syn@2.0.119",
+        "pkg:cargo/syn@3.0.10",
+        "pkg:cargo/target-lexicon@0.13.6",
+        "pkg:cargo/unicode-ident@1.0.27",
+        "pkg:cargo/vcpkg@0.2.15"
+      ],
+      "ref": "cryptography"
+    },
+    {
+      "dependsOn": [
+        "pycparser"
+      ],
+      "ref": "cffi"
+    },
+    {
+      "dependsOn": [
+        "PDFium"
+      ],
+      "ref": "pypdfium2"
+    },
+    {
+      "dependsOn": [
+        "shiboken6",
+        "Qt"
+      ],
+      "ref": "pyside6-essentials"
+    },
+    {
+      "dependsOn": [
+        "Leptonica"
+      ],
+      "ref": "Tesseract"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "EduDownloader",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT (own code)"
+          }
+        }
+      ],
+      "name": "EduDownloader",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "Source and build inputs. Includes optional approvals. Partial embedded dependency graph."
+        }
+      ],
+      "type": "application",
+      "version": "3.1.0"
+    },
+    "properties": [
+      {
+        "name": "edu:coverage",
+        "value": "Source and build inputs. Includes optional approvals. Partial embedded dependency graph."
+      }
+    ]
+  },
+  "specVersion": "1.6",
+  "version": 1
+}

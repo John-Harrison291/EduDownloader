@@ -1,0 +1,507 @@
+[
+  {
+    "authors": [
+      "Divy Srivastava"
+    ],
+    "crate": "aead-gcm-stream-0.4.0",
+    "crate_vcs_confirmed": true,
+    "files": 11,
+    "headers": [],
+    "license": "MIT",
+    "license_filenames": [],
+    "revision": "https://github.com/littledivy/aead-stream/tree/2737345ddbccd5b3e1ae41060b136cfc3e0cb610",
+    "role": "MATERIAL_RUNTIME",
+    "sha256": "e70c8dec860340effb00f6945c49c0daaa6dac963602750db862eabb74bf7886",
+    "upstream_license": []
+  },
+  {
+    "authors": [
+      "David Purdum"
+    ],
+    "crate": "convert_case-0.4.0",
+    "crate_vcs_confirmed": true,
+    "files": 8,
+    "headers": [],
+    "license": "MIT",
+    "license_filenames": [],
+    "revision": "https://github.com/rutrum/convert-case/tree/300d9eef9e8c970e15f324afbc3df8b6a4ebbf71",
+    "role": "MATERIAL_CODEGEN",
+    "sha256": "6245d59a3e82a7fc217c5828a6692dbc6dfb63a0c8c90495621f7b9d79704a0e",
+    "upstream_license": []
+  },
+  {
+    "authors": [
+      "Divy Srivastava"
+    ],
+    "crate": "deno_native_certs-0.3.0",
+    "crate_vcs_confirmed": true,
+    "files": 12,
+    "headers": [],
+    "license": "MIT",
+    "license_filenames": [],
+    "revision": "https://github.com/denoland/deno_native_certs/tree/700f235fe029ea839f5a64eea251abf8116ddb4c",
+    "role": "MATERIAL_RUNTIME",
+    "sha256": "c867603d2a5dfea31f55cecebb572554caa395437786d058faa9a2814c8d6eb9",
+    "upstream_license": []
+  },
+  {
+    "authors": [
+      "the Deno authors"
+    ],
+    "crate": "deno_tunnel-0.8.1",
+    "crate_vcs_confirmed": true,
+    "files": 14,
+    "headers": [
+      {
+        "file_sha256": "1648ad52284e7cd89d0a52520a513c4140cd3e7d3428006b294d2e2bc19d8b0f",
+        "line": 1,
+        "name": "deno_tunnel-0.8.1/Cargo.toml.orig",
+        "notice": "# Copyright 2018-2025 the Deno authors. MIT license."
+      },
+      {
+        "file_sha256": "22054033456965390f64d02f91433160169f2cd6022bc448b1d8a66ab4cf0b05",
+        "line": 1,
+        "name": "deno_tunnel-0.8.1/src/lib.rs",
+        "notice": "// Copyright 2018-2025 the Deno authors. MIT license."
+      }
+    ],
+    "license": "MIT",
+    "license_filenames": [],
+    "revision": "https://github.com/denoland/deno_tunnel/tree/c0572b46beac220e105e69317ff9e207babc7f09",
+    "role": "MATERIAL_RUNTIME",
+    "sha256": "e432929e0c167f2a003b963ee406c714fcd947a87d4f9edc7b3255e87be9881d",
+    "upstream_license": []
+  },
+  {
+    "authors": [
+      "Matt Mastracci"
+    ],
+    "crate": "derive-io-0.4.1",
+    "crate_vcs_confirmed": true,
+    "files": 6,
+    "headers": [],
+    "license": "MIT OR Apache-2.0",
+    "license_filenames": [],
+    "revision": "https://github.com/mmastrac/derive-io/tree/69a023098378b66e8f8852173b65ca5762b201e2",
+    "role": "MATERIAL_RUNTIME",
+    "sha256": "58cc7f4740088458993d183a200fe56e62378736f94bf0e2dd45807407e7bb94",
+    "upstream_license": []
+  },
+  {
+    "authors": [
+      "Matt Mastracci"
+    ],
+    "crate": "derive-io-macros-0.4.1",
+    "crate_vcs_confirmed": true,
+    "files": 5,
+    "headers": [],
+    "license": "MIT OR Apache-2.0",
+    "license_filenames": [],
+    "revision": "https://github.com/mmastrac/derive-io/tree/69a023098378b66e8f8852173b65ca5762b201e2",
+    "role": "MATERIAL_CODEGEN",
+    "sha256": "8d0a1bd7eeab72097740967d03d53db5fbaf8e3c0dd471ebdefa43ce445a20a6",
+    "upstream_license": []
+  },
+  {
+    "authors": [
+      "Xophe"
+    ],
+    "crate": "fqdn-0.5.2",
+    "crate_vcs_confirmed": true,
+    "files": 16,
+    "headers": [],
+    "license": "MIT",
+    "license_filenames": [],
+    "revision": "https://github.com/Orange-OpenSource/fqdn/tree/a23fef8570522a3b98a79afc45322d6487166cd9",
+    "role": "MATERIAL_RUNTIME",
+    "sha256": "886ac788f62d16d6b0f26b2fa762b34ef16ebfb4b624c2c15fbcadc9173c0f72",
+    "upstream_license": []
+  },
+  {
+    "authors": [
+      "Kang Seonghoon"
+    ],
+    "crate": "hexf-parse-0.2.1",
+    "crate_vcs_confirmed": true,
+    "files": 4,
+    "headers": [],
+    "license": "CC0-1.0",
+    "license_filenames": [],
+    "revision": "https://github.com/lifthrasiir/hexf/tree/4225763d744183d720f575ae96d04161b4d08ea0",
+    "role": "MATERIAL_RUNTIME",
+    "sha256": "dfa686283ad6dd069f105e5ab091b04c62850d3e4cf5d67debad1933f55023df",
+    "upstream_license": []
+  },
+  {
+    "authors": [],
+    "crate": "rustls-tokio-stream-0.8.0",
+    "crate_vcs_confirmed": true,
+    "files": 21,
+    "headers": [
+      {
+        "file_sha256": "ee0a0808273d760ab217ebc452f88038493aaf6c0de363ff313a6358b114424d",
+        "line": 1,
+        "name": "rustls-tokio-stream-0.8.0/src/adapter.rs",
+        "notice": "// Copyright 2018-2023 the Deno authors. All rights reserved. MIT license."
+      },
+      {
+        "file_sha256": "16141d1e3c79723686533e0c8ec29a677508d3ac5e172366b38337ab0b93bdd2",
+        "line": 1,
+        "name": "rustls-tokio-stream-0.8.0/src/connection_stream.rs",
+        "notice": "// Copyright 2018-2023 the Deno authors. All rights reserved. MIT license."
+      },
+      {
+        "file_sha256": "99bfffb53c9398d177354a01b7234c84308268d93599fad3697d9af86c07cc42",
+        "line": 1,
+        "name": "rustls-tokio-stream-0.8.0/src/handshake.rs",
+        "notice": "// Copyright 2018-2023 the Deno authors. All rights reserved. MIT license."
+      },
+      {
+        "file_sha256": "5af4e2448dfd66c5e1038507642e6e3d4249a04d8d6648380865057bfa087231",
+        "line": 1,
+        "name": "rustls-tokio-stream-0.8.0/src/lib.rs",
+        "notice": "// Copyright 2018-2023 the Deno authors. All rights reserved. MIT license."
+      },
+      {
+        "file_sha256": "3a1ed7f5e9253747918255e8dd3eb0edcf32d5db82d2b98ebbdbe57b8b97ffbc",
+        "line": 1,
+        "name": "rustls-tokio-stream-0.8.0/src/stream.rs",
+        "notice": "// Copyright 2018-2023 the Deno authors. All rights reserved. MIT license."
+      },
+      {
+        "file_sha256": "86ca1af4461cf6f2db9bb55c60f28e805429e3fd91acc3a2112164f99c369923",
+        "line": 1,
+        "name": "rustls-tokio-stream-0.8.0/src/system_test/fastwebsockets.rs",
+        "notice": "// Copyright 2018-2023 the Deno authors. All rights reserved. MIT license."
+      },
+      {
+        "file_sha256": "7303e9aa2e25ebf69901479394bb3224eafd7ad00cab1cb92533cdfef412519f",
+        "line": 1,
+        "name": "rustls-tokio-stream-0.8.0/src/system_test/mod.rs",
+        "notice": "// Copyright 2018-2023 the Deno authors. All rights reserved. MIT license."
+      }
+    ],
+    "license": "MIT",
+    "license_filenames": [],
+    "revision": "https://github.com/denoland/rustls-tokio-stream/tree/c8a9239c987dbfa7b1eaed78d27935fe8272319c",
+    "role": "MATERIAL_RUNTIME",
+    "sha256": "0560d12c0d8c672f849197de91b9ee61f5bf9aa024c97aaeeb112ec2f6c347fd",
+    "upstream_license": []
+  },
+  {
+    "authors": [
+      "Amos Wenger"
+    ],
+    "crate": "sacabase-2.0.0",
+    "crate_vcs_confirmed": true,
+    "files": 5,
+    "headers": [],
+    "license": "MIT",
+    "license_filenames": [],
+    "revision": "https://github.com/fasterthanlime/stringsearch/tree/acd5846b959884a1d24247038e9c52b5cf900f67",
+    "role": "MATERIAL_RUNTIME",
+    "sha256": "9883fc3d6ce3d78bb54d908602f8bc1f7b5f983afe601dabe083009d86267a84",
+    "upstream_license": []
+  },
+  {
+    "authors": [],
+    "crate": "sptr-0.3.2",
+    "crate_vcs_confirmed": true,
+    "files": 9,
+    "headers": [],
+    "license": "MIT OR Apache-2.0",
+    "license_filenames": [],
+    "revision": "https://github.com/Gankra/sptr/tree/e59792814876b4948279ec3121921fbe827b1077",
+    "role": "MATERIAL_RUNTIME",
+    "sha256": "3b9b39299b249ad65f3b7e96443bad61c02ca5cd3589f46cb6d610a0fd6c0d6a",
+    "upstream_license": []
+  },
+  {
+    "authors": [],
+    "crate": "sys_traits-0.1.28",
+    "crate_vcs_confirmed": true,
+    "files": 19,
+    "headers": [],
+    "license": "MIT",
+    "license_filenames": [],
+    "revision": "https://github.com/dsherret/sys_traits/tree/709e02e198721f81b485c078ccdf1835fa3e6a40",
+    "role": "MATERIAL_RUNTIME",
+    "sha256": "88826d6169418c98e8bc52a43f79d50907dfa3e87ba5161930d42c6f980b35ee",
+    "upstream_license": []
+  },
+  {
+    "authors": [],
+    "crate": "sys_traits_macros-0.1.0",
+    "crate_vcs_confirmed": true,
+    "files": 5,
+    "headers": [],
+    "license": "MIT",
+    "license_filenames": [],
+    "revision": "https://github.com/dsherret/sys_traits/tree/75cbf3ea478624cc78275b0264e78e9ae13ce3f5",
+    "role": "MATERIAL_CODEGEN",
+    "sha256": "181f22127402abcf8ee5c83ccd5b408933fec36a6095cf82cda545634692657e",
+    "upstream_license": []
+  },
+  {
+    "authors": [],
+    "crate": "zune-core-0.4.12",
+    "crate_vcs_confirmed": true,
+    "files": 18,
+    "headers": [
+      {
+        "file_sha256": "879b5b4b3ac99fc567f8d281662dc4125109f835b3944d023d038a084b2c0dd9",
+        "line": 2,
+        "name": "zune-core-0.4.12/src/bit_depth.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "ca798f96876670bd8bd2a915cafc0eefaef57a09543a2fd310b0b4c3d48ad84a",
+        "line": 2,
+        "name": "zune-core-0.4.12/src/bytestream/reader.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "fed12794c3bb7ee0fecc00ca96f96e96a6e3086407efb7b2b2aa10fbf2e01675",
+        "line": 2,
+        "name": "zune-core-0.4.12/src/bytestream/traits.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "96227f650b813f68e1fd805ed523bbce7bf97af558bbe02b940e6dc2821eaeab",
+        "line": 2,
+        "name": "zune-core-0.4.12/src/bytestream/writer.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "ec12a04b4e1cfe1e592877b5ddc12df1f913677727525b88bfce935fc631519b",
+        "line": 2,
+        "name": "zune-core-0.4.12/src/bytestream.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "070830c5f1056d3d0747f6cba1a12159379c192f5044584fb8d20b61abc338e7",
+        "line": 2,
+        "name": "zune-core-0.4.12/src/colorspace.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "a627136eedec33bdf69996a43f8e8885c065f94d7c450d1503576e5b5922f44c",
+        "line": 2,
+        "name": "zune-core-0.4.12/src/lib.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software; You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "1655ea004aee621e4a93e57b6787693348348d8bb23f06feffc1e49537ea7565",
+        "line": 2,
+        "name": "zune-core-0.4.12/src/log.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "f2c419e41c725319ebd777992e74dad19e4454869eed893145c882913ba26baf",
+        "line": 2,
+        "name": "zune-core-0.4.12/src/options/decoder.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "22f86e152392a6f1d97832873498c172da34985454a7a0f2d1cb86295c7c58d0",
+        "line": 2,
+        "name": "zune-core-0.4.12/src/options/encoder.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "92a098ba09ae4e5202da45a2d2165a6df804d3952e8c657950d064e4714afcaa",
+        "line": 2,
+        "name": "zune-core-0.4.12/src/result.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "23fe068415888dadb3daa1795f09214fb0d79e1a775fd7dce066386ee9334d59",
+        "line": 2,
+        "name": "zune-core-0.4.12/src/serde.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      }
+    ],
+    "license": "MIT OR Apache-2.0 OR Zlib",
+    "license_filenames": [],
+    "revision": "https://github.com/etemesi254/zune-image/tree/f8fbb123d5ed04441e8324a555bfcda0cb1bd28f",
+    "role": "MATERIAL_RUNTIME",
+    "sha256": "3f423a2c17029964870cfaabb1f13dfab7d092a62a29a89264f4d36990ca414a",
+    "upstream_license": [
+      {
+        "in_delivery": true,
+        "sha256": "7fa429541e55b1509909e058f2d21a37467e4958ec713b357f6e0cf9dc4ee352",
+        "url": "https://raw.githubusercontent.com/etemesi254/zune-image/f8fbb123d5ed04441e8324a555bfcda0cb1bd28f/LICENSE-ZLIB"
+      },
+      {
+        "in_delivery": true,
+        "sha256": "c6dff146a9f31848ac296faa5a08a4253caf2c384c86f906dc99e7fc0a39cc8c",
+        "url": "https://raw.githubusercontent.com/etemesi254/zune-image/f8fbb123d5ed04441e8324a555bfcda0cb1bd28f/LICENSE.md"
+      }
+    ]
+  },
+  {
+    "authors": [
+      "caleb"
+    ],
+    "crate": "zune-jpeg-0.4.13",
+    "crate_vcs_confirmed": true,
+    "files": 31,
+    "headers": [
+      {
+        "file_sha256": "41b25d002f2e3fa4e49cf5b82c4ce99e481f6f5a7754852bd100cf249c0b17b1",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/bitstream.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "649cd7b8ed573c983a1f0ed0f845373bfb1973890bd21d96c95e3306cdfcf638",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/color_convert/avx.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "ee678ac0d1d2f6405d3ffe5e3e3b944f7309f1840ab07e8c67f43530982cc62b",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/color_convert/scalar.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "e107e339c81d0022f0305839d90c8e8f7a6026c744b2bd499636a394925cca9d",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/color_convert.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "22d70b1cdd3e8c4c8995b65712a55ae5eb32e81acce3cb1f6030a19945ea10ff",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/components.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "835d2811af4f1e9b0d90973fcbbfb924b8a203f59692af8d39103b2851ee1860",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/decoder.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "6cffc17c3035860d33397bf7041c9a187352c9969181c717597e1a3a60907922",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/errors.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "ee379a0015c4a3a481fbba9af170b47ecac0e574b57e9ad572b533b8161b7852",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/headers.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "921649bd61aeeecb11bf91d7e76afad583e54717255824bf0c2d4bb6160d6b10",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/huffman.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "bbf165222bf4cde1cb7c851a0f5491e16fc300d20fc32f4e3b9e3619a7b546c2",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/idct/avx2.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "ce86eb0625b7bb643a8881753eac6a8e9b4674d1f88c46f6944408a1b27f10ef",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/idct/neon.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "cce96e80f13b475ad6a8a3b8a7276c2dd08c3295df76f1d09042e4c6c22c8375",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/idct/scalar.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "3f13bffcad917132be9521dd9e773cb1b5138e4fc62a652ecaa658e4528b191e",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/idct.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "eca06cb2978c6bbeadc611f75576252c1a7fd072756041e0cb6fa28e78b0dfbf",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/lib.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "7cea8c1142035700343e0d2790d08e81cf032b5c4295fc93336783912ddbfb06",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/marker.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "69f075c08e6b5f35c8ddd2552fe90c407fb9e2d8b24bc360b022f5d0b42c6864",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/mcu.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "702fb2fb3e482eda79c04c035f326f67f06076f0b2971d1ae063bc977b777498",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/mcu_prog.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "72f1f828ae9b20cf1effe45d5e57e1a4024844d9f198d97609d797c97fffc764",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/misc.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "2e2a8294a8c8c6ca3e92356b47a088090c2c62853b37cfcadeba4ab55f545721",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/unsafe_utils_avx2.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "48ef2c51183b28042c9ddad8ee9ea528ccd19a1e1e74d16a60285ceb3c006d91",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/unsafe_utils_neon.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "23172fe4c12a8852ff234789e8198a94213b78ce0e0af76f202850c949a0e165",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/upsampler/scalar.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "fbee404d1cfe7c51c14f43ba7574dc072b109a49257a2e6c479a7712078b4072",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/upsampler.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      },
+      {
+        "file_sha256": "9f65a0c41a139dae145555ef8b7a9e648de6fd07ce8ccb7225ae217fefb4dfb5",
+        "line": 2,
+        "name": "zune-jpeg-0.4.13/src/worker.rs",
+        "notice": "/*\n * Copyright (c) 2023.\n *\n * This software is free software;\n *\n * You can redistribute it or modify it under terms of the MIT, Apache License or Zlib license\n */"
+      }
+    ],
+    "license": "MIT OR Apache-2.0 OR Zlib",
+    "license_filenames": [],
+    "revision": "https://github.com/etemesi254/zune-image/tree/d45a0a0380530e164ac9a58d62ea330c95d74daf",
+    "role": "MATERIAL_RUNTIME",
+    "sha256": "16099418600b4d8f028622f73ff6e3deaabdff330fb9a2a131dea781ee8b0768",
+    "upstream_license": [
+      {
+        "in_delivery": true,
+        "sha256": "7fa429541e55b1509909e058f2d21a37467e4958ec713b357f6e0cf9dc4ee352",
+        "url": "https://raw.githubusercontent.com/etemesi254/zune-image/d45a0a0380530e164ac9a58d62ea330c95d74daf/LICENSE-ZLIB"
+      },
+      {
+        "in_delivery": true,
+        "sha256": "c6dff146a9f31848ac296faa5a08a4253caf2c384c86f906dc99e7fc0a39cc8c",
+        "url": "https://raw.githubusercontent.com/etemesi254/zune-image/d45a0a0380530e164ac9a58d62ea330c95d74daf/LICENSE.md"
+      }
+    ]
+  }
+]

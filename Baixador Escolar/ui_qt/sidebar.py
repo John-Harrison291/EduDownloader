@@ -98,7 +98,8 @@ class Sidebar(QWidget):
         self.column.setSpacing(6)
         self.identity = QWidget()
         row = QHBoxLayout(self.identity)
-        row.setContentsMargins(7, 0, 0, 0)
+        self.identity_inset = 7
+        row.setContentsMargins(self.identity_inset, 0, 0, 0)
         row.setSpacing(11)
         self.mark = QLabel("E")
         self.mark.setFixedSize(45, 45)
@@ -158,12 +159,15 @@ class Sidebar(QWidget):
         for control in self.buttons.values():
             control.setFixedHeight(height)
         self.toggle.setFixedHeight(max(36, metrics.height() + 10))
+        margins = self.column.contentsMargins()
         self.expanded_width = max(
             224,
-            28
-            + 45
-            + 8
-            + QFontMetrics(self.brand.font()).horizontalAdvance(self.brand.text()),
+            margins.left()
+            + margins.right()
+            + self.identity_inset
+            + self.mark.width()
+            + self.identity.layout().spacing()
+            + self.brand.sizeHint().width(),
         )
         self.rail_height = 22 + 56 + 18 + self.toggle.height() + 5 * height + 7 * 6 + 16
 
@@ -211,7 +215,9 @@ class Sidebar(QWidget):
             self._reveal(target)
         self.mode = mode
         self.brand.setVisible(full)
-        self.identity.layout().setContentsMargins(7 if full else 4, 0, 0, 0)
+        self.identity.layout().setContentsMargins(
+            self.identity_inset if full else 4, 0, 0, 0
+        )
         self.mark.setVisible(not full or not self.logo.isNull())
         self.toggle.setVisible(mode != "wide")
         title = "Recolher menu" if full else "Expandir menu"

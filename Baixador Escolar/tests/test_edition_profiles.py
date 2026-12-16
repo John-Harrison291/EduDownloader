@@ -20,16 +20,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class EditionProfileTests(unittest.TestCase):
     def test_version_and_default_identity(self) -> None:
-        self.assertEqual(APP_VERSION, "3.0.0")
+        self.assertEqual(APP_VERSION, "3.1.0")
         self.assertIs(PRODUCT_EDITION, ProductEdition.COMMUNITY)
 
     def test_community_output_entrypoint_and_packaging_contract_are_fixed(self):
         profile = select_build_profile("community")
         self.assertEqual(
-            profile.output_directory, "EduDownloader-3.0.0-Portable-Windows-x64"
+            profile.output_directory, "EduDownloader-3.1.0-Portable-Windows-x64"
         )
         self.assertEqual(
-            profile.legacy_output_directory, "EduDownloader-3.0.0-Community"
+            profile.legacy_output_directory, "EduDownloader-3.1.0-Community"
         )
         contract = profile.as_contract()
         self.assertEqual(contract["entrypoint"], "frozen_community.py")

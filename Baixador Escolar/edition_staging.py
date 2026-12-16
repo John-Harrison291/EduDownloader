@@ -105,7 +105,7 @@ COMPONENT_SOURCES = (
 )
 COMMUNITY_DATA = {
     "installer/libreoffice-preview-dictionaries.json": "installer/libreoffice-preview-dictionaries.json",
-    "docs/GOAL_05_DESIGN_TOKENS.json": "docs/GOAL_05_DESIGN_TOKENS.json",
+    "docs/DESIGN_TOKENS.json": "docs/DESIGN_TOKENS.json",
     "ui_qt/fonts/NunitoSans[YTLC,opsz,wdth,wght].ttf": "ui_qt/fonts/NunitoSans[YTLC,opsz,wdth,wght].ttf",
     "ui_qt/fonts/OFL.txt": "ui_qt/fonts/OFL.txt",
     "installer/libreoffice-execution-26.8.3.1-complete.json": "installer/libreoffice-execution-26.8.3.1-complete.json",

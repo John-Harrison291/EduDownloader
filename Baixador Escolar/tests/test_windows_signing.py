@@ -1,6 +1,7 @@
 """Signing gates with synthetic identities; never use a real private key."""
 
 from datetime import datetime, timedelta, timezone
+import hashlib
 from pathlib import Path
 import tempfile
 import unittest
@@ -41,7 +42,7 @@ class SigningTests(unittest.TestCase):
     def test_timestamp_credentials_or_malformed_urls_never_launch_tools(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            source = root / "source.exe"
+            source = root / "EduDownloader.exe"
             source.write_bytes(b"own synthetic input")
             for url in (
                 "https://user:secret@timestamp.example.test",
@@ -120,11 +121,54 @@ class SigningTests(unittest.TestCase):
                 "Valid",
             )
 
+    def test_never_sign_vendor_or_replaced_build(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for name, digest, product in (
+                ("deno.exe", hashlib.sha256(b"vendor").hexdigest(), "Deno"),
+                ("Qt6Core.dll", "0" * 64, "Qt"),
+                ("EduDownloader.exe", "0" * 64, w.APP_NAME),
+                ("EduDownloader.exe", hashlib.sha256(b"vendor").hexdigest(), "Deno"),
+            ):
+                source = root / name
+                source.write_bytes(b"vendor")
+                with (
+                    self.subTest(name=name, product=product),
+                    patch.object(
+                        w, "validate_signtool", return_value=root / "signtool.exe"
+                    ),
+                    patch.object(
+                        w, "certificate_preflight", return_value=certificate()
+                    ),
+                    patch.object(
+                        w,
+                        "inspect_signature",
+                        return_value={
+                            "status": "NotSigned",
+                            "product": product,
+                            "product_version": w.APP_VERSION,
+                        },
+                    ),
+                    patch.object(w, "_run_tool") as run,
+                    self.assertRaises(w.SigningError),
+                ):
+                    w.sign_copy(
+                        source,
+                        root / "target.exe",
+                        signtool=root / "signtool.exe",
+                        thumbprint=THUMBPRINT,
+                        expected_publisher=PUBLISHER,
+                        timestamp_url="https://timestamp.example.test",
+                        expected_sha256=digest,
+                    )
+                run.assert_not_called()
+                self.assertFalse((root / "target.exe").exists())
+
     def test_signs_only_copy_and_verifies_before_exclusive_publication(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             source, target, tool = (
-                root / "original.exe",
+                root / "EduDownloader.exe",
                 root / "signed.exe",
                 root / "signtool.exe",
             )
@@ -142,7 +186,13 @@ class SigningTests(unittest.TestCase):
                 patch.object(w, "validate_signtool", return_value=tool),
                 patch.object(w, "certificate_preflight", return_value=certificate()),
                 patch.object(
-                    w, "inspect_signature", return_value={"status": "NotSigned"}
+                    w,
+                    "inspect_signature",
+                    return_value={
+                        "status": "NotSigned",
+                        "product": w.APP_NAME,
+                        "product_version": w.APP_VERSION,
+                    },
                 ),
                 patch.object(w, "_run_tool", side_effect=run),
                 patch.object(w, "verify_signature", return_value=signature()) as verify,
@@ -154,6 +204,7 @@ class SigningTests(unittest.TestCase):
                     thumbprint=THUMBPRINT,
                     expected_publisher=PUBLISHER,
                     timestamp_url="https://timestamp.example.test",
+                    expected_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
                 )
             self.assertEqual(source.read_bytes(), b"synthetic unsigned PE stand-in")
             self.assertTrue(target.read_bytes().endswith(b" signature"))
@@ -168,7 +219,7 @@ class SigningTests(unittest.TestCase):
     def test_failed_post_sign_verification_never_publishes_or_changes_original(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            source, target = root / "source.exe", root / "target.exe"
+            source, target = root / "EduDownloader.exe", root / "target.exe"
             source.write_bytes(b"original")
             with (
                 patch.object(
@@ -176,7 +227,13 @@ class SigningTests(unittest.TestCase):
                 ),
                 patch.object(w, "certificate_preflight", return_value=certificate()),
                 patch.object(
-                    w, "inspect_signature", return_value={"status": "NotSigned"}
+                    w,
+                    "inspect_signature",
+                    return_value={
+                        "status": "NotSigned",
+                        "product": w.APP_NAME,
+                        "product_version": w.APP_VERSION,
+                    },
                 ),
                 patch.object(w, "_run_tool"),
                 patch.object(
@@ -191,6 +248,7 @@ class SigningTests(unittest.TestCase):
                     thumbprint=THUMBPRINT,
                     expected_publisher=PUBLISHER,
                     timestamp_url="https://timestamp.example.test",
+                    expected_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
                 )
             self.assertFalse(target.exists())
             self.assertEqual(source.read_bytes(), b"original")
@@ -199,7 +257,7 @@ class SigningTests(unittest.TestCase):
     def test_existing_output_and_existing_third_party_signature_are_preserved(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            source, target = root / "source.exe", root / "target.exe"
+            source, target = root / "EduDownloader.exe", root / "target.exe"
             source.write_bytes(b"vendor")
             target.write_bytes(b"keep")
             with self.assertRaises(w.SigningError):
@@ -210,6 +268,7 @@ class SigningTests(unittest.TestCase):
                     thumbprint=THUMBPRINT,
                     expected_publisher=PUBLISHER,
                     timestamp_url="https://timestamp.example.test",
+                    expected_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
                 )
             self.assertEqual(target.read_bytes(), b"keep")
             target.unlink()
@@ -228,6 +287,7 @@ class SigningTests(unittest.TestCase):
                     thumbprint=THUMBPRINT,
                     expected_publisher=PUBLISHER,
                     timestamp_url="https://timestamp.example.test",
+                    expected_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
                 )
             self.assertFalse(target.exists())
             self.assertEqual(source.read_bytes(), b"vendor")

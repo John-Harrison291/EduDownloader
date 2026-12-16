@@ -506,16 +506,16 @@ def classify_file(relative_path: str) -> tuple[str, str]:
     if lowered.startswith("_internal/_tcl_data/") or lowered.startswith(
         "_internal/_tk_data/"
     ):
-        return "python_tcl_tk_runtime", "Tcl/Tk from CPython 3.14.6"
+        return "python_tcl_tk_runtime", "Tcl/Tk from CPython 3.14.11"
     if any(
         marker in lowered
         for marker in ("/tcl8", "/tcl9", "/tk8", "/tk9", "tcl86", "tk86")
     ):
-        return "python_tcl_tk_runtime", "Tcl/Tk from CPython 3.14.6"
+        return "python_tcl_tk_runtime", "Tcl/Tk from CPython 3.14.11"
     if lowered.startswith("_internal/pil/"):
         return "third_party_python_native", "Pillow 12.3.0"
     if lowered.startswith("_internal/cryptography/"):
-        return "third_party_python_native", "cryptography 49.0.0"
+        return "third_party_python_native", "cryptography 51.0.1"
     if name.startswith("_cffi_backend"):
         return "third_party_python_native", "cffi 2.1.1"
     if lowered.startswith("_internal/pypdfium2") or name == "pdfium.dll":
@@ -525,13 +525,13 @@ def classify_file(relative_path: str) -> tuple[str, str]:
     if lowered == V1_7_BRANDING_PATH.casefold():
         return "assets_data", "EduDownloader branding"
     if name.startswith("python3") and name.endswith(".dll"):
-        return "python_runtime", "CPython 3.14.6"
+        return "python_runtime", "CPython 3.14.11"
     if name == "base_library.zip":
-        return "python_runtime", "CPython 3.14.6 standard library"
+        return "python_runtime", "CPython 3.14.11 standard library"
     if name.startswith(("vcruntime", "msvcp", "ucrtbase", "api-ms-win-")):
         return "microsoft_runtime", "Microsoft runtime"
     if lowered.startswith("_internal/") and path_suffix(lowered) == ".pyd":
-        return "python_runtime", "CPython 3.14.6 extension module"
+        return "python_runtime", "CPython 3.14.11 extension module"
     if lowered.startswith("_internal/") and path_suffix(lowered) == ".dll":
         return "python_pyinstaller_runtime", "CPython/PyInstaller runtime"
     if lowered.startswith("_internal/"):
@@ -1436,7 +1436,7 @@ def _compliance_gap_report(
         if record["classification"] in {"BUILD_ONLY", "BUILD_TOOL_ONLY"}
     )
     needs_source = [
-        "CPython 3.14.6 frozen runtime and standard library",
+        "CPython 3.14.11 frozen runtime and standard library",
         "PyInstaller 6.21.0 bootloader/runtime material",
         "Tcl/Tk runtime shipped with CPython",
     ]
@@ -1445,9 +1445,9 @@ def _compliance_gap_report(
     if components["cffi"]:
         needs_source.append("cffi 2.1.1 native _cffi_backend")
     if components["cryptography"]:
-        needs_source.append("cryptography 49.0.0 Rust/native extension")
+        needs_source.append("cryptography 51.0.1 Rust/native extension")
     needs_notice = [
-        "CPython 3.14.6 and Tcl/Tk notices",
+        "CPython 3.14.11 and Tcl/Tk notices",
         "CustomTkinter installed metadata versus local license discrepancy",
         "Deno third-party notices",
         "PyInstaller bootloader and runtime-hook notices",

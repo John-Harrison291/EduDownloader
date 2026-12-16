@@ -18,6 +18,7 @@ from .internal_services import (
     Maintenance,
     OFFICE_IMAGE_MESSAGES,
     ORIGINS,
+    PURPOSE,
     STATES,
     get_downloads_dir,
     license_text,
@@ -109,6 +110,7 @@ class InternalWorkspace(QObject):
         self._target = None
         self._install_folder = None
         self._opened = False
+        self._component_names = {}
         self._offers = {}
         self._stop_future = None
         self._picker = None
@@ -567,8 +569,13 @@ class InternalWorkspace(QObject):
             item, offer, detail = result
             self._draw_items((item,))
             if offer:
+                self._component_names[key] = item.display_name
                 self._offers[key] = offer
-                self.components.updates[key].setText(f"Aplicar versão {offer.version}")
+                update = self.components.updates[key]
+                update.setText(f"Aplicar versão {offer.version}")
+                update.setAccessibleName(
+                    f"Aplicar versão {offer.version} de {item.display_name} · {PURPOSE[key][0]}"
+                )
                 self.components.updates[key].show()
             self.components.message(f"{item.display_name} · {detail}")
 
@@ -582,7 +589,7 @@ class InternalWorkspace(QObject):
         if confirm(
             self.components,
             "Aplicar atualização?",
-            f"Aplicar a versão homologada {offer.version} de {key.value} no perfil desta candidata?",
+            f"Baixar e aplicar a versão homologada {offer.version} de {PURPOSE[key][0]} ({self._component_names[key]}) no seu perfil do EduDownloader?",
             "Aplicar atualização",
             "Manter versão",
         ):
@@ -614,6 +621,7 @@ class InternalWorkspace(QObject):
         for key in self._offers:
             self.components.updates[key].hide()
         self._offers.clear()
+        self._component_names.clear()
         if self.services.has_pending_installer:
             self.components.message(message)
             return
@@ -678,7 +686,7 @@ class InternalWorkspace(QObject):
         if self.busy or not confirm(
             self.components,
             "Preparar LibreOffice?",
-            "Baixar o instalador oficial verificado do LibreOffice para esta candidata? "
+            "Baixar o instalador oficial verificado do LibreOffice para o EduDownloader? "
             "A abertura do instalador será solicitada após o download.",
             "Preparar instalador",
             "Voltar",

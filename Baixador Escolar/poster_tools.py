@@ -235,7 +235,7 @@ class PosterService:
                     )
                     page, size = poster_pdf_page(reader, request.pdf_index)
                     plan = plan_poster(size, layout)
-                    resource = _pdf_resource(writer, page)
+                    resource = _pdf_resource(writer, page, request.cancel_event)
                 else:
                     with _load_normalized_image(source_path) as image:
                         plan = plan_poster(image.size, layout)
@@ -521,7 +521,7 @@ def poster_pdf_size(path, index):
         return size, len(reader.pages)
 
 
-def _pdf_resource(writer, page):
+def _pdf_resource(writer, page, cancel=None):
     # Um Form XObject mantém fontes, imagens e vetores da página em um único lugar.
     box = page.cropbox
     w, h = float(box.width), float(box.height)
@@ -540,6 +540,7 @@ def _pdf_resource(writer, page):
     data = BytesIO()
     remaining = 32 * 1024**2
     for ref in streams:
+        _raise_if_cancelled(cancel)
         stream = ref.get_object()
         if not isinstance(stream, StreamObject):
             raise PosterToolsError("O conteúdo da página PDF é inválido.")

@@ -8,7 +8,7 @@
 AppId={{{#ReleaseKey}}
 AppName={#ProductName}
 AppVersion={#AppVersion}
-AppVerName={#ProductName} {#AppVersion}
+AppVerName={#ProductName}
 AppPublisher=EduDownloader
 VersionInfoVersion={#AppVersion}.0
 VersionInfoProductVersion={#AppVersion}.0
@@ -18,7 +18,6 @@ ArchitecturesAllowed=x64os
 ArchitecturesInstallIn64BitMode=x64os
 MinVersion=10.0
 PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=dialog commandline
 DefaultDirName={autopf}\EduDownloader
 DefaultGroupName=EduDownloader
 DisableProgramGroupPage=yes
@@ -26,7 +25,8 @@ DisableWelcomePage=no
 DisableDirPage=no
 UsePreviousAppDir=yes
 UsePreviousGroup=no
-UsePreviousSetupType=yes
+UsePreviousSetupType=no
+UsePreviousTasks=no
 SetupIconFile=..\branding\edudownloader-symbol.ico
 WizardSmallImageFile={#LogoFile}
 WizardImageFile={#WizardPanel}
@@ -45,14 +45,27 @@ AllowRootDirectory=no
 AllowNoIcons=no
 ShowComponentSizes=no
 AppendDefaultDirName=no
-UsePreviousPrivileges=yes
+UsePreviousPrivileges=no
 
 [Languages]
 Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
+[Messages]
+ptbr.WelcomeLabel1=Instalar o EduDownloader
+ptbr.WelcomeLabel2=Você vai instalar o [name] só para sua conta do Windows.%n%nO aplicativo é gratuito e tem dez ferramentas. Seus materiais são processados neste computador.%n%nFeche o EduDownloader antes de continuar.
+ptbr.WizardSelectComponents=Conversão de documentos
+ptbr.SelectComponentsDesc=Você precisa converter arquivos de escritório em PDF?
+ptbr.SelectComponentsLabel2=TXT já funciona. O LibreOffice converte documentos (DOCX, ODT, RTF simples), apresentações (PPTX, ODP) e planilhas (XLSX, ODS) em PDF. Você pode adicioná-lo depois em Configurações.
+ptbr.WizardSelectTasks=Opções de instalação
+ptbr.SelectTasksDesc=Escolha o que deseja fazer.
+ptbr.SelectTasksLabel2=As opções são facultativas. Os atalhos existentes do EduDownloader serão atualizados.
+ptbr.ReadyLabel1=Confira as escolhas antes de instalar.
+ptbr.FinishedHeadingLabel=EduDownloader instalado
+ptbr.FinishedLabel=Você pode abrir o EduDownloader pelo menu Iniciar.
+
 [CustomMessages]
-ptbr.InstallCore=EduDownloader e ferramentas locais
-ptbr.InstallOffice=Preparar LibreOffice para converter DOCX e ODT em PDF
+ptbr.InstallCore=EduDownloader com as dez ferramentas
+ptbr.InstallOffice=LibreOffice para documentos, apresentações e planilhas
 ptbr.CoreOnly=Somente EduDownloader
 ptbr.WithOffice=EduDownloader com LibreOffice
 ptbr.Choose=Personalizada
@@ -68,7 +81,14 @@ ptbr.CheckComponents=Verificando os componentes disponíveis.
 ptbr.CoreFiles=Instalando os arquivos e as ferramentas do EduDownloader.
 ptbr.OfficeFiles=Copiando os componentes do LibreOffice.
 ptbr.CheckInstalled=Verificando os componentes instalados.
-ptbr.CheckUpdates=Consultando versões homologadas dos componentes.
+ptbr.OnlineReady=Falta o Visual C++ x64. O assistente pedirá sua autorização para baixá-lo da Microsoft.
+ptbr.VcConsent=Para abrir o EduDownloader, é preciso instalar o Visual C++ x64. Deseja baixá-lo da Microsoft agora? O Windows pedirá permissão de administrador.
+ptbr.VcCancelled=Instalação interrompida. Peça à equipe de TI que instale o Visual C++ x64 da Microsoft e tente novamente.
+ptbr.OfficeReady=Ao instalar, você autoriza baixar e verificar o LibreOffice. Seus arquivos ficam neste computador.
+ptbr.OfflineReady=Modo sem internet. Nenhum componente será baixado.
+ptbr.UpdateRetry=Atualizações incompletas. Tente novamente em Configurações > Componentes e atualizações.
+ptbr.CheckUpdates=Consultando, baixando e aplicando atualizações homologadas dos componentes.
+ptbr.UpdateOptIn=Buscar e instalar atualizações de componentes pela internet
 ptbr.Finalizing=Finalizando a instalação.
 ptbr.Finished=Instalação concluída.
 ptbr.ProgressSteps=Etapas concluídas: %1 de %2.
@@ -76,12 +96,10 @@ ptbr.TargetSpace=Arquivos da instalação em %1: até %2.
 ptbr.TemporarySpace=Área temporária em %1: até %2.
 ptbr.ReserveSpace=Margem adicional de 256 MiB por unidade utilizada.
 ptbr.ReuseSpace=O LibreOffice disponível será reutilizado.
-ptbr.CoreSpace=Não há espaço suficiente na unidade de destino para instalar o EduDownloader.
+ptbr.CoreSpace=Libere espaço na unidade de destino e tente novamente.
 ptbr.VcSpace=Não há espaço suficiente para obter o Visual C++ x64 necessário.
-ptbr.UninstallOptions=Dados do EduDownloader
-ptbr.UninstallDetails=Os componentes gerenciados serão removidos. Documentos, downloads e arquivos gerados serão preservados.
-ptbr.UninstallSettings=Remover também preferências e logs deste perfil do Windows
-ptbr.UninstallContinue=Continuar
+ptbr.UninstallDetails=Seus documentos, downloads e resultados serão mantidos. Os componentes gerenciados serão removidos.
+ptbr.UninstallSettings=Apagar também as preferências, os favoritos, a lista de pastas recentes e os registros de uso desta conta? Escolha Não para mantê-los.
 ptbr.UninstallDataFailure=Alguns dados internos não puderam ser removidos. Consulte o log da desinstalação.
 ptbr.VcFailed=Não foi possível preparar o Visual C++ x64 necessário. Verifique a conexão e confirme a permissão de administrador, ou instale o redistribuível oficial da Microsoft e tente novamente.
 ptbr.VcRecords=O registro do Visual C++ x64 contém informações inconsistentes. Verifique a instalação do runtime oficial antes de continuar.
@@ -91,32 +109,35 @@ ptbr.OfficeMissing=O LibreOffice não foi preparado. Você poderá prepará-lo d
 ptbr.OfficeSpace=Espaço insuficiente para preparar o LibreOffice. Prepare-o depois em Configurações ou use uma unidade com mais espaço.
 ptbr.OfficePath=O caminho temporário é longo demais para o LibreOffice. Você poderá prepará-lo depois em Configurações.
 ptbr.OfficeCancelled=A preparação do LibreOffice foi cancelada. Você poderá retomá-la em Configurações.
-ptbr.VcOffline=Não foi encontrado um Visual C++ x64 compatível. Conecte-se à internet ou instale o redistribuível oficial e execute o assistente novamente.
-ptbr.FolderOwned=Escolha uma pasta vazia ou o diretório da instalação já registrada.
-ptbr.ScopeConflict=Já há uma instalação do EduDownloader em outro modo. Execute o assistente no mesmo modo da instalação anterior.
+ptbr.VcOffline=Falta o Visual C++ x64. Peça à equipe de TI que instale o redistribuível da Microsoft (14.51 ou superior) e tente novamente.
+ptbr.FolderOwned=Essa pasta já contém arquivos. Escolha uma pasta vazia para instalar o EduDownloader.
+ptbr.RepairFolder=Para atualizar ou reparar, volte e use a pasta da instalação atual. Se não souber qual é, feche o assistente e abra-o novamente sem alterar a pasta sugerida.
+ptbr.ScopeConflict=Este instalador é para a sua conta. Para uma instalação de todos os usuários, peça ajuda à equipe de TI.
+ptbr.RevisionConflict=Não foi possível reconhecer os arquivos da instalação. Preserve a pasta e peça ajuda à equipe de TI antes de tentar novamente.
 ptbr.UnsafeFolder=Escolha uma pasta local em disco fixo, sem atalhos de diretório, com caminho mais curto.
 
 [Types]
-Name: "complete"; Description: "{cm:WithOffice}"
 Name: "core"; Description: "{cm:CoreOnly}"
+Name: "complete"; Description: "{cm:WithOffice}"; Check: OnlineInstall
 Name: "custom"; Description: "{cm:Choose}"; Flags: iscustom
 
 [Components]
 Name: "core"; Description: "{cm:InstallCore}"; Types: complete core custom; Flags: fixed
-Name: "libreoffice"; Description: "{cm:InstallOffice}"; Types: complete
+Name: "libreoffice"; Description: "{cm:InstallOffice}"; Types: complete; Check: OnlineInstall
 
 [Tasks]
+Name: "componentupdates"; Description: "{cm:UpdateOptIn}"; Flags: unchecked checkedonce; Check: OnlineInstall
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
 Source: "libreoffice-ui-resources.txt"; Flags: dontcopy noencryption
 Source: "{#Payload}\*"; DestDir: "{app}\{#VariantDir}"; Excludes: "\Downloads\*,\Logs\*"; Flags: recursesubdirs createallsubdirs ignoreversion; Components: core
 Source: "EduDownloader.Community.installed"; DestDir: "{app}\{#VariantDir}"; Flags: ignoreversion; Components: core; AfterInstall: CoreFilesDone
-Source: "{tmp}\lo-image\*"; DestDir: "{app}\{#OfficeDir}"; Excludes: "\LibreOffice*.msi,__pycache__\*"; Flags: external skipifsourcedoesntexist recursesubdirs createallsubdirs ignoreversion; ExternalSize: {#OfficeInstallSize}; Components: libreoffice; Check: CopyPreparedOffice; BeforeInstall: BeginOfficeCopy; AfterInstall: OfficeCopyDone
+Source: "{tmp}\lo-image\*"; DestDir: "{app}\{#OfficeDir}"; Excludes: "\LibreOffice*.msi,__pycache__\*"; Flags: external skipifsourcedoesntexist recursesubdirs createallsubdirs ignoreversion; ExternalSize: {#OfficeInstallSize}; Components: libreoffice; Check: CopyPreparedOffice
 
 [Icons]
 Name: "{autoprograms}\EduDownloader\EduDownloader"; Filename: "{app}\{#VariantDir}\EduDownloader.exe"; WorkingDir: "{app}\{#VariantDir}"; Flags: uninsneveruninstall; Check: AllowShortcut('{autoprograms}\EduDownloader\EduDownloader.lnk')
-Name: "{autodesktop}\EduDownloader"; Filename: "{app}\{#VariantDir}\EduDownloader.exe"; WorkingDir: "{app}\{#VariantDir}"; Tasks: desktopicon; Flags: uninsneveruninstall; Check: AllowShortcut('{autodesktop}\EduDownloader.lnk')
+Name: "{autodesktop}\EduDownloader"; Filename: "{app}\{#VariantDir}\EduDownloader.exe"; WorkingDir: "{app}\{#VariantDir}"; Flags: uninsneveruninstall; Check: UpdateDesktopShortcut
 
 [Run]
 Filename: "{app}\{#VariantDir}\EduDownloader.exe"; Description: "{cm:Launch}"; WorkingDir: "{app}\{#VariantDir}"; Flags: nowait postinstall skipifsilent runasoriginaluser
@@ -130,12 +151,11 @@ const
 var
   DownloadPage: TDownloadWizardPage;
   ActivityPage: TOutputMarqueeProgressWizardPage;
-  InstallProgress: TNewProgressBar;
-  InstallActivity: TNewProgressBar;
   InstallStageLabel, InstallStepsLabel, SpaceLabel: TNewStaticText;
   OriginalComponentClick, OriginalTypeChange: TNotifyEvent;
   OfficeStatus: String;
-  FinishedOfficeLabel: TNewStaticText;
+  UpdateWarning: Boolean;
+  RemainingEntries: Integer;
   OfficeImageOwned, OfficeProbeOwned: Boolean;
   OfficePrepared: Boolean;
   RestartAfterSetup: Boolean;
@@ -158,15 +178,25 @@ function GetTickCount64: UInt64;
 function SetEnvironmentVariableW(Name, Value: String): Boolean;
   external 'SetEnvironmentVariableW@kernel32.dll stdcall';
 
-function OfflineInstall: Boolean;
+function HasSwitch(Name: String): Boolean;
 var
   Index: Integer;
 begin
   Result := True;
   for Index := 1 to ParamCount do
-    if CompareText(ParamStr(Index), '/OFFLINE') = 0 then
+    if CompareText(ParamStr(Index), Name) = 0 then
       Exit;
   Result := False;
+end;
+
+function OfflineInstall: Boolean;
+begin
+  Result := HasSwitch('/OFFLINE');
+end;
+
+function OnlineInstall: Boolean;
+begin
+  Result := not OfflineInstall;
 end;
 
 function SafeLocalDirectory(PathName: String): Boolean;
@@ -236,6 +266,12 @@ begin
     Log('Atalho de outra origem preservado: ' + Link);
 end;
 
+function UpdateDesktopShortcut: Boolean;
+begin
+  Result := AllowShortcut('{autodesktop}\EduDownloader.lnk') and
+    (WizardIsTaskSelected('desktopicon') or OwnedShortcut(ExpandConstant('{autodesktop}\EduDownloader.lnk')));
+end;
+
 function RemoveLegacyShortcut(Link, Replacement: String): Boolean;
 begin
   Result := OwnedShortcut(Replacement) and OwnedShortcut(Link) and DeleteFile(Link);
@@ -251,12 +287,9 @@ end;
 function InitializeSetup: Boolean;
 var
   OtherFolder: String;
-  OtherKey: Integer;
 begin
-  OtherKey := HKLM64;
-  if IsAdminInstallMode then
-    OtherKey := HKCU64;
-  Result := not PreviousFolder(OtherKey, OtherFolder);
+  Result := not IsAdminInstallMode and not HasSwitch('/ALLUSERS') and
+    not PreviousFolder(HKLM64, OtherFolder);
   if not Result then
     SuppressibleMsgBox(CustomMessage('ScopeConflict'), mbError, MB_OK, IDOK);
 end;
@@ -299,6 +332,50 @@ begin
     DownloadPage.ProgressBar.Style := npbstNormal;
 end;
 
+function PhysicalTarget(PathName: String; Depth: Integer): Boolean;
+var
+  Entry: TFindRec;
+begin
+  Result := False;
+  if Depth > 32 then
+    Exit;
+  if not DirExists(PathName) then
+  begin
+    Result := GetFileAttributesW(PathName) = $FFFFFFFF;
+    Exit;
+  end;
+  if not FindFirst(AddBackslash(PathName) + '*', Entry) then
+    Exit;
+  try
+    repeat
+      if (Entry.Name <> '.') and (Entry.Name <> '..') then
+      begin
+        RemainingEntries := RemainingEntries - 1;
+        if (RemainingEntries < 0) or ((Entry.Attributes and $400) <> 0) then
+          Exit;
+        if (Entry.Attributes and $10) <> 0 then
+          if not PhysicalTarget(AddBackslash(PathName) + Entry.Name, Depth + 1) then
+            Exit;
+      end;
+    until not FindNext(Entry);
+    Result := True;
+  finally
+    FindClose(Entry);
+  end;
+end;
+
+function RecognizedRevision(Directory: String): Boolean;
+var
+  Marker: String;
+begin
+  Result := not DirExists(Directory);
+  if Result then
+    Exit;
+  Marker := AddBackslash(Directory) + 'EduDownloader.Community.installed';
+  Result := FileExists(Marker) and ((GetFileAttributesW(Marker) and $400) = 0) and
+    (CompareText(GetSHA256OfFile(Marker), '{#InstallMarkerSHA}') = 0);
+end;
+
 function DestinationError: String;
 var
   Directory, Previous: String;
@@ -307,7 +384,13 @@ var
 begin
   Result := '';
   Directory := RemoveBackslashUnlessRoot(ExpandConstant('{app}'));
-  if not SafeLocalDirectory(Directory) then
+  RemainingEntries := 50000;
+  if not SafeLocalDirectory(Directory) or
+    not SafeLocalDirectory(AddBackslash(Directory) + '{#VariantDir}') or
+    not SafeLocalDirectory(AddBackslash(Directory) + '{#OfficeDir}') or
+    not PhysicalTarget(AddBackslash(Directory) + '{#VariantDir}', 0) or
+    (WizardIsComponentSelected('libreoffice') and
+      not PhysicalTarget(AddBackslash(Directory) + '{#OfficeDir}', 0)) then
   begin
     Result := CustomMessage('UnsafeFolder');
     Exit;
@@ -318,7 +401,11 @@ begin
   if PreviousFolder(ThisKey, Previous) then
   begin
     if CompareText(Directory, RemoveBackslashUnlessRoot(Previous)) <> 0 then
-      Result := CustomMessage('FolderOwned');
+      Result := CustomMessage('RepairFolder')
+    else if not RecognizedRevision(AddBackslash(Directory) + '{#VariantDir}') then
+      Result := CustomMessage('RevisionConflict')
+    else if OfficePrepared and DirExists(AddBackslash(Directory) + '{#OfficeDir}') then
+      Result := CustomMessage('RevisionConflict');
     Exit;
   end;
   if FindFirst(AddBackslash(Directory) + '*', Entry) then
@@ -458,28 +545,30 @@ begin
     Log('Visual C++ x64 compatível detectado. Instalação ignorada.');
     Exit;
   end;
-  if OfflineInstall then
-  begin
-    Result := CustomMessage('VcOffline');
-    Exit;
-  end;
   if not Consistent then
   begin
     Result := CustomMessage('VcRecords');
     Exit;
   end;
-  Result := CustomMessage('VcFailed');
+  if OfflineInstall or WizardSilent then
+  begin
+    Result := CustomMessage('VcOffline');
+    Exit;
+  end;
+  Result := CustomMessage('VcCancelled');
+  if MsgBox(CustomMessage('VcConsent'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) <> IDYES then
+    Exit;
   if not FetchPackage(CustomMessage('VcTitle'), 'Microsoft Visual C++ x64', '{#VCURL}', 'vc-redist-x64.exe',
       '{#VCSHA}', '{#VCSigner}', Cancelled) then
+  begin
+    if not Cancelled then
+      Result := CustomMessage('VcFailed');
     Exit;
+  end;
+  Result := CustomMessage('VcFailed');
   FileName := ExpandConstant('{tmp}\vc-redist-x64.exe');
   Mode := '/install /passive /norestart';
-  if WizardSilent then
-    Mode := '/install /quiet /norestart';
-  if IsAdminInstallMode then
-    Ran := Exec(FileName, Mode, ExpandConstant('{sys}'), SW_SHOWNORMAL, ewWaitUntilTerminated, Code)
-  else
-    Ran := ShellExec('runas', FileName, Mode, ExpandConstant('{sys}'), SW_SHOWNORMAL, ewWaitUntilTerminated, Code);
+  Ran := ShellExec('runas', FileName, Mode, ExpandConstant('{sys}'), SW_SHOWNORMAL, ewWaitUntilTerminated, Code);
   if not Ran then
   begin
     Log('Visual C++ não iniciou. Código ' + IntToStr(Code));
@@ -517,6 +606,10 @@ begin
   Result := SafeLocalDirectory(Root) and SafeLocalDirectory(AddBackslash(Root) + 'program') and
     FileExists(AddBackslash(Root) + 'license.txt') and
     FileExists(AddBackslash(Root) + 'program\bootstrap.ini') and
+    FileExists(AddBackslash(Root) + 'program\mergedlo.dll') and
+    ((GetFileAttributesW(AddBackslash(Root) + 'program\mergedlo.dll') and $400) = 0) and
+    SafeLocalDirectory(AddBackslash(Root) + 'share\registry') and
+    DirExists(AddBackslash(Root) + 'share\registry') and
     VerifyOfficeBinary(Root, 'soffice.com', '{#OfficeSOFFICECOM}') and
     VerifyOfficeBinary(Root, 'soffice.exe', '{#OfficeSOFFICEEXE}') and
     VerifyOfficeBinary(Root, 'soffice.bin', '{#OfficeSOFFICEBIN}');
@@ -606,12 +699,6 @@ begin
   DownloadPage := CreateDownloadPage(CustomMessage('OfficeTitle'), CustomMessage('DownloadHint'), @ShowDownloadProgress);
   DownloadPage.ShowBaseNameInsteadOfUrl := True;
   ActivityPage := CreateOutputMarqueeProgressPage('Preparação da instalação', 'A instalação continuará ao terminar esta etapa.');
-  FinishedOfficeLabel := TNewStaticText.Create(WizardForm);
-  FinishedOfficeLabel.Parent := WizardForm.FinishedPage;
-  FinishedOfficeLabel.AutoSize := False;
-  FinishedOfficeLabel.WordWrap := True;
-  FinishedOfficeLabel.SetBounds(WizardForm.FinishedLabel.Left,
-    WizardForm.FinishedLabel.Top + ScaleY(105), WizardForm.FinishedLabel.Width, ScaleY(90));
   SpaceLabel := TNewStaticText.Create(WizardForm);
   SpaceLabel.Parent := WizardForm.SelectComponentsPage;
   SpaceLabel.AutoSize := False;
@@ -628,22 +715,14 @@ begin
   WizardForm.StatusLabel.Visible := False;
   WizardForm.FilenameLabel.Visible := False;
   Gauge := WizardForm.ProgressGauge;
-  Gauge.Visible := False;
   InstallStageLabel := TNewStaticText.Create(WizardForm);
   InstallStageLabel.Parent := WizardForm.InstallingPage;
   InstallStageLabel.AutoSize := False;
   InstallStageLabel.WordWrap := True;
   InstallStageLabel.SetBounds(Gauge.Left, WizardForm.StatusLabel.Top, Gauge.Width, ScaleY(36));
-  InstallProgress := TNewProgressBar.Create(WizardForm);
-  InstallProgress.Parent := WizardForm.InstallingPage;
-  InstallProgress.SetBounds(Gauge.Left, Gauge.Top, Gauge.Width, Gauge.Height);
   InstallStepsLabel := TNewStaticText.Create(WizardForm);
   InstallStepsLabel.Parent := WizardForm.InstallingPage;
   InstallStepsLabel.SetBounds(Gauge.Left, Gauge.Top + Gauge.Height + ScaleY(8), Gauge.Width, ScaleY(20));
-  InstallActivity := TNewProgressBar.Create(WizardForm);
-  InstallActivity.Parent := WizardForm.InstallingPage;
-  InstallActivity.SetBounds(Gauge.Left, Gauge.Top + Gauge.Height + ScaleY(35), Gauge.Width, ScaleY(7));
-  InstallActivity.Style := npbstMarquee;
 end;
 
 procedure ShowActivity(Text: String);
@@ -753,7 +832,8 @@ begin
     OfficeStatus := '';
     Exit;
   end;
-  if OfflineInstall then
+  { O resumo de reutilização não pediu autorização para baixar o pacote. }
+  if SpaceOfficeReused or OfflineInstall or DirExists(ExpandConstant('{app}\{#OfficeDir}')) then
     Exit;
   if Length(ExpandConstant('{tmp}')) > 120 then
   begin
@@ -832,7 +912,6 @@ end;
 
 procedure ShowInstallStage(Text: String);
 begin
-  InstallProgress.Position := InstallCompleted;
   InstallStageLabel.Caption := Text;
   InstallStepsLabel.Caption := FmtMessage(CustomMessage('ProgressSteps'), [
     IntToStr(InstallCompleted), IntToStr(InstallStageCount)]);
@@ -842,19 +921,34 @@ end;
 procedure CoreFilesDone;
 begin
   InstallCompleted := 1;
-  if not OfficePrepared then
+  if OfficePrepared then
+    ShowInstallStage(CustomMessage('OfficeFiles'))
+  else
     ShowInstallStage(CustomMessage('Finalizing'));
 end;
 
-procedure BeginOfficeCopy;
+function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo,
+  MemoTypeInfo, MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
 begin
-  ShowInstallStage(CustomMessage('OfficeFiles'));
-end;
-
-procedure OfficeCopyDone;
-begin
-  InstallCompleted := 2;
-  ShowInstallStage(CustomMessage('Finalizing'));
+  Result := MemoUserInfoInfo;
+  if MemoDirInfo <> '' then Result := Result + NewLine + MemoDirInfo;
+  if MemoTypeInfo <> '' then Result := Result + NewLine + MemoTypeInfo;
+  if MemoComponentsInfo <> '' then Result := Result + NewLine + MemoComponentsInfo;
+  if MemoGroupInfo <> '' then Result := Result + NewLine + MemoGroupInfo;
+  if MemoTasksInfo <> '' then Result := Result + NewLine + MemoTasksInfo;
+  if not OfflineInstall then
+  begin
+    if SpaceNeedsVC then Result := Result + NewLine + NewLine + CustomMessage('OnlineReady');
+    if WizardIsComponentSelected('libreoffice') then
+    begin
+      if SpaceOfficeReused then
+        Result := Result + NewLine + NewLine + CustomMessage('ReuseSpace')
+      else
+        Result := Result + NewLine + NewLine + CustomMessage('OfficeReady');
+    end;
+  end
+  else
+    Result := Result + NewLine + NewLine + CustomMessage('OfflineReady');
 end;
 
 procedure CheckForComponentUpdates;
@@ -862,11 +956,12 @@ var
   ApplicationPath: String;
   Code: Integer;
 begin
-  if OfflineInstall then
+  if OfflineInstall or not WizardIsTaskSelected('componentupdates') then
   begin
-    Log('Consulta online desativada pela opção /OFFLINE.');
+    Log('Atualizações online não solicitadas ou modo /OFFLINE.');
     Exit;
   end;
+  UpdateWarning := True;
   ApplicationPath := ExpandConstant('{app}\{#VariantDir}\EduDownloader.exe');
   if not FileExists(ApplicationPath) or ((GetFileAttributesW(ApplicationPath) and $400) <> 0) or
     (CompareText(GetSHA256OfFile(ApplicationPath), '{#AppExecutableSHA}') <> 0) then
@@ -874,7 +969,10 @@ begin
   ShowInstallStage(CustomMessage('CheckUpdates'));
   if ExecAsOriginalUser(ApplicationPath, '--setup-component-updates', ExpandConstant('{sys}'),
      SW_HIDE, ewWaitUntilTerminated, Code) then
-    Log('Consulta de componentes terminou com código ' + IntToStr(Code))
+  begin
+    UpdateWarning := (Code <> 0) and (Code <> 3) and (Code <> 4);
+    Log('Consulta de componentes terminou com código ' + IntToStr(Code));
+  end
   else
     Log('Consulta de componentes indisponível, serão usadas as cópias verificadas.');
 end;
@@ -885,15 +983,15 @@ var
 begin
   OfficePrepared := False;
   OfficeStatus := '';
-  Result := DestinationError;
-  if Result <> '' then
-    Exit;
   ShowActivity(CustomMessage('VerifyRequirements'));
   try
+    Result := DestinationError;
+    if Result <> '' then
+      Exit;
     NeedsVC := not CompatibleVC(Consistent) and Consistent;
     if not SpaceAvailable(False, False) then
       Result := CustomMessage('CoreSpace')
-    else if NeedsVC and not SpaceAvailable(False, True) then
+    else if NeedsVC and not OfflineInstall and not WizardSilent and not SpaceAvailable(False, True) then
       Result := CustomMessage('VcSpace');
   finally
     ActivityPage.Hide;
@@ -914,6 +1012,8 @@ begin
     end;
     Log(OfficeStatus);
   end;
+  { Revalidar após download, consentimento ou extração, antes da cópia. }
+  Result := DestinationError;
 end;
 
 function NeedRestart: Boolean;
@@ -931,11 +1031,12 @@ begin
     if OfficePrepared then
       InstallStageCount := 3;
     InstallCompleted := 0;
-    InstallProgress.Max := InstallStageCount;
     ShowInstallStage(CustomMessage('CoreFiles'));
   end
   else if CurStep = ssPostInstall then
   begin
+    if OfficePrepared then
+      InstallCompleted := 2;
     ShowInstallStage(CustomMessage('CheckInstalled'));
     if OfficePrepared and not VerifiedOffice(ExpandConstant('{app}\{#OfficeDir}')) then
     begin
@@ -954,13 +1055,13 @@ begin
       RemoveDir(LegacyGroup);
     InstallCompleted := InstallStageCount;
     ShowInstallStage(CustomMessage('Finished'));
-    InstallActivity.Visible := False;
   end;
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
 var
   Consistent: Boolean;
+  Warning: String;
 begin
   if (CurPageID = wpSelectComponents) and (SpaceCheckedAt <> WizardDirValue) then
   begin
@@ -974,47 +1075,26 @@ begin
       ActivityPage.Hide;
     end;
   end;
-  if CurPageID = wpFinished then
+  if (CurPageID = wpFinished) and not WizardSilent then
   begin
-    FinishedOfficeLabel.Caption := OfficeStatus;
-    FinishedOfficeLabel.Visible := OfficeStatus <> '';
+    Warning := OfficeStatus;
+    if UpdateWarning then
+    begin
+      if Warning <> '' then
+        Warning := Warning + #13#10#13#10;
+      Warning := Warning + CustomMessage('UpdateRetry');
+    end;
+    if Warning <> '' then
+      MsgBox(Warning, mbInformation, MB_OK);
   end;
 end;
 
 procedure InitializeUninstallProgressForm;
-var
-  Dialog: TSetupForm;
-  Details: TNewStaticText;
-  Settings: TNewCheckBox;
-  ContinueButton: TNewButton;
 begin
   if UninstallSilent or IsAdminInstallMode then
     Exit;
-  Dialog := CreateCustomForm(ScaleX(416), ScaleY(162), True, True);
-  try
-    Dialog.Caption := CustomMessage('UninstallOptions');
-    Dialog.Position := poScreenCenter;
-    Details := TNewStaticText.Create(Dialog);
-    Details.Parent := Dialog;
-    Details.AutoSize := False;
-    Details.WordWrap := True;
-    Details.SetBounds(ScaleX(16), ScaleY(16), Dialog.ClientWidth - ScaleX(32), ScaleY(50));
-    Details.Caption := CustomMessage('UninstallDetails');
-    Settings := TNewCheckBox.Create(Dialog);
-    Settings.Parent := Dialog;
-    Settings.SetBounds(ScaleX(16), ScaleY(76), Dialog.ClientWidth - ScaleX(32), ScaleY(24));
-    Settings.Caption := CustomMessage('UninstallSettings');
-    Settings.Checked := False;
-    ContinueButton := TNewButton.Create(Dialog);
-    ContinueButton.Parent := Dialog;
-    ContinueButton.SetBounds(Dialog.ClientWidth - ScaleX(115), ScaleY(116), ScaleX(99), ScaleY(29));
-    ContinueButton.Caption := CustomMessage('UninstallContinue');
-    ContinueButton.Default := True;
-    ContinueButton.ModalResult := mrOk;
-    RemoveUserSettings := (Dialog.ShowModal = mrOk) and Settings.Checked;
-  finally
-    Dialog.Free;
-  end;
+  RemoveUserSettings := MsgBox(CustomMessage('UninstallDetails') + #13#10#13#10 +
+    CustomMessage('UninstallSettings'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
