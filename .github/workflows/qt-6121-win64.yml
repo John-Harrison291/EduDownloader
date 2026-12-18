@@ -1,0 +1,268 @@
+name: Qt 6.12.1 Windows x64
+'on':
+  push:
+    branches: ['build/qt-6121-win64']
+    paths: ['.github/workflows/qt-6121-win64.yml']
+permissions: {}
+jobs:
+  qt:
+    if: github.repository == 'John-Harrison291/EduDownloader' && github.event.repository.private == false && github.repository_id == '1472327849'
+    runs-on: windows-2022
+    timeout-minutes: 350
+    steps:
+      - name: Build and exercise patched Qt with PySide6
+        shell: python
+        run: |
+          # Temporary Windows runner, public upstream inputs only.
+          import hashlib, json, os, shutil, subprocess, sys, tempfile
+          from pathlib import Path
+
+          def require(x, msg):
+              if not x:
+                  raise RuntimeError(str(msg))
+
+          def run(*args, **kw):
+              print('>', subprocess.list2cmdline(list(map(str,args))), flush=True)
+              return subprocess.run(list(map(str,args)), check=True, **kw)
+
+          def sha(p):
+              h = hashlib.sha256()
+              with p.open('rb') as f:
+                  for b in iter(lambda: f.read(1048576), b''):
+                      h.update(b)
+              return h.hexdigest()
+
+          def write(p,s):
+              p.write_text(s, encoding='utf-8', newline='\n')
+
+          def verify(p, expected):
+              require(sha(p) == expected, 'SHA-256 mismatch: ' + p.name)
+
+          def fix(source, patch):
+              before = {
+                  "src/gui/text/freetype/qfontengine_ft.cpp": "60c867794b9ef9e646e57b5a674c40a9f750b2c07744e665824962e74261be67",
+                  "src/gui/text/freetype/qfontengine_ft_p.h": "e6cd8e0a2f18c8d422df1734a4458be201ffc8e20df85246345cc9f18801b6d5",
+                  "src/gui/text/qfontengine_p.h": "80272200ad3228975005166fc70af30d8da2ce7466bfb5a49eb3a484df0452ac",
+                  "src/gui/text/windows/qwindowsfontenginedirectwrite.cpp": "30f1807511e818151bf4cdbd9924297e2306bdf1d4c2796e9c2f9668f8a96f21",
+                  "src/gui/text/windows/qwindowsfontenginedirectwrite_p.h": "9dd0876227a0a1fe1e286888c9f11a5fdb9bbc1bfa30f823dae8072772508ddb"
+              }
+              after = {
+                  "src/gui/text/freetype/qfontengine_ft.cpp": "9900ec2dca6cce3babbf3acfed52166bcc3e35de9d7809dbfd1357e58a74648e",
+                  "src/gui/text/freetype/qfontengine_ft_p.h": "6a69b35ffeb72b267bc9032c96a354eb9ef071e9bd8a8000cb4d4e13a06e3530",
+                  "src/gui/text/qfontengine_p.h": "8d7436dfad7d4be7967f73d74401a97d057ccc44a4c16c869aa0869bb903a052",
+                  "src/gui/text/windows/qwindowsfontenginedirectwrite.cpp": "7702859ede68cb07379348cb1a1712b96fbe27d78f065303fd303a49cd0ee7ae",
+                  "src/gui/text/windows/qwindowsfontenginedirectwrite_p.h": "60edaf9f1861dd2ac4b0235ca2992f4ce849752f231a1c8ff0e579922239ba3d"
+              }
+              for name, pin in before.items():
+                  verify(source/name,pin)
+              for opts in (['--check'],[],['--reverse','--check']):
+                  run('git','-c','core.autocrlf=false','apply','--include=src/*','--whitespace=nowarn',*opts,patch,cwd=source)
+              for name, pin in after.items():
+                  verify(source/name,pin)
+                  print('Patched:',name,pin,flush=True)
+
+          def inventory(out):
+              return ''.join(sha(f)+'  '+f.relative_to(out).as_posix()+'\n'
+                             for f in sorted(out.rglob('*')) if f.is_file() and f != out/'SHA256SUMS.txt')
+
+          def main():
+              require(os.name=='nt' and os.environ.get('RUNNER_ARCH')=='X64','Windows x64 required')
+              require(os.environ.get('GITHUB_REPOSITORY_ID')=='1472327849','Wrong repository')
+              root = Path(tempfile.mkdtemp(prefix='qt',dir=Path.cwd().anchor))
+              out = Path(os.environ['GITHUB_WORKSPACE'])/'qt-proof'
+              inputs, binaries = out/'source', out/'runtime'
+              out.mkdir()
+              inputs.mkdir()
+              binaries.mkdir()
+              write(inputs/'buildqt.py', Path(__file__).read_text(encoding='utf-8-sig'))
+              print('Free MiB:', shutil.disk_usage(root).free//1048576)
+              vswhere = Path(os.environ['ProgramFiles(x86)'])/'Microsoft Visual Studio/Installer/vswhere.exe'
+              vs = run(vswhere,'-latest','-products','*','-version','[17.0,18.0)','-requires',
+                       'Microsoft.VisualStudio.Component.VC.Tools.x86.x64','-property','installationPath',
+                       '-utf8',stdout=subprocess.PIPE).stdout.decode('utf-8-sig').strip()
+              require(vs,'MSVC 2022 not found')
+              os.environ['QT_VCVARS'] = str(Path(vs)/'VC/Auxiliary/Build/vcvars64.bat')
+              batch = root/'msvc.cmd'
+              write(batch,'@echo off\ncall "%QT_VCVARS%" >nul || exit /b 1\nset\n')
+              env = run('cmd.exe','/d','/u','/c',batch,stdout=subprocess.PIPE).stdout.decode('utf-16le')
+              for line in env.splitlines():
+                  key, sep, value = line.partition('=')
+                  if sep and key:
+                      os.environ[key] = value
+              require(os.environ.get('VSCMD_ARG_TGT_ARCH')=='x64' and os.environ.get('WindowsSDKVersion'),
+                      'Missing Windows SDK or wrong target')
+              for tool in ('cmake','ninja','cl','rc','link','git','tar.exe','python'):
+                  require(shutil.which(tool),'Missing ' + tool)
+              for key in ('QTDIR','QT_PLUGIN_PATH','CMAKE_PREFIX_PATH','CMAKE_TOOLCHAIN_FILE','QT_QPA_PLATFORM_PLUGIN_PATH','QML2_IMPORT_PATH'):
+                  os.environ.pop(key,None)
+              sslroots = [Path(os.environ[k]) for k in ('OPENSSL_ROOT_DIR','OPENSSL_DIR') if os.environ.get(k)]
+              sslroots += [Path(os.environ['ProgramFiles'])/name for name in ('OpenSSL','OpenSSL-Win64','OpenSSL 3.0')]
+              if shutil.which('openssl'):
+                  sslroots.append(Path(shutil.which('openssl')).resolve().parent.parent)
+              sslroot = next((d for d in sslroots if (d/'include/openssl/ssl.h').is_file()),None)
+              require(sslroot,'OpenSSL headers missing')
+              print('OpenSSL headers:',sha(sslroot/'include/openssl/opensslv.h'))
+              run('cmake','--version')
+              run('ninja','--version')
+              envinfo = {k:os.environ.get(k) for k in ('ImageOS','ImageVersion','VCToolsVersion',
+                         'WindowsSDKVersion','GITHUB_SHA','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_REPOSITORY')}
+              print(envinfo)
+              base = 'https://download.qt.io/official_releases/qt/6.12/'
+              hashes = {
+                  'qtbase-everywhere-src-6.12.1.tar.xz':'cd837bb9fd631e20439a04eaa0c2f252f19ad92fdf5adf10229d0fbc2fab2d53',
+                  'qtimageformats-everywhere-src-6.12.1.tar.xz':'20a40732228cf0734c5b2335d4a816c1cab97dcdcc6d13073c0b1065e1c6c608',
+                  'qtsvg-everywhere-src-6.12.1.tar.xz':'6a7157a9a0556a129ae6582c7fbe57a0d6c0b83083cfcbd38d5d4a93b30c46e1',
+                  'CVE-2026-124650-qtbase-6.12.diff':'812f1e21def071abf5289fb6a117c055bafcbece00c1b7a16426d5a32cae1e40',
+              }
+              for name, expected in hashes.items():
+                  url = base + ('6.12.1/submodules/' if name.endswith('.xz') else '') + name
+                  for location in (url,url.replace('official_releases','archive')):
+                      result = subprocess.run(['curl.exe','-q','-fLsS','--retry','2','--proto','=https','--proto-redir','=https',
+                                  '--max-redirs','5','--max-time','420','--max-filesize','104857600','--output',str(inputs/name),location])
+                      if result.returncode == 0 and sha(inputs/name) == expected:
+                          break
+                  verify(inputs/name,expected)
+                  print('Verified:',name,expected,flush=True)
+                  if name.endswith('.xz'):
+                      run('tar.exe','-xf',inputs/name,'-C',root)
+              fix(root/'qtbase-everywhere-src-6.12.1',inputs/'CVE-2026-124650-qtbase-6.12.diff')
+              tc = Path(os.environ['RUNNER_TOOL_CACHE'])/'Python'
+              pythons = [p for v in ('3.14','3.13','3.12') for p in tc.glob(v+'.*/x64/python.exe')]
+              py = pythons[0] if pythons else Path(sys.executable)
+              run(py,'-I','-c','import struct,sys; print(sys.version); assert struct.calcsize("P")==8 and (3,10)<=sys.version_info[:2]<=(3,14)')
+              req = root/'wheels.txt'
+              write(req,'pyside6-essentials==6.12.1 --hash=sha256:b5b31abbf2d5c64e8b756d81b198744ef62b0a3c47f0e33ca87523fdd369a9ea\n'
+                        'shiboken6==6.12.1 --hash=sha256:2f1946526681a6b18c5cb9bc3dd40c30d1eb1e074d5ae092ab05ecdd9b50b8ff\n')
+              site = root/'pys'
+              run(py,'-I','-m','pip','--isolated','--disable-pip-version-check','install','--no-cache-dir',
+                  '--index-url','https://pypi.org/simple','--only-binary=:all:','--require-hashes','--no-deps',
+                  '--target',site,'-r',req)
+              prefix = root/'install'
+              flags = ['-G','Ninja','-DCMAKE_BUILD_TYPE=Release','-DBUILD_SHARED_LIBS=ON',
+                       '-DQT_BUILD_TESTS=OFF','-DQT_BUILD_EXAMPLES=OFF','-DCMAKE_INSTALL_PREFIX='+prefix.as_posix()]
+              cfg = {}
+              for mod in ('qtbase','qtsvg','qtimageformats'):
+                  s = root/(mod+'-everywhere-src-6.12.1')
+                  build = root/('b'+mod)
+                  extra = [] if mod=='qtbase' else ['-DCMAKE_PREFIX_PATH='+prefix.as_posix()]
+                  if mod=='qtbase':
+                      extra += ['-DINPUT_opengl=dynamic','-DINPUT_openssl=runtime','-DFEATURE_schannel=ON',
+                                '-DOPENSSL_ROOT_DIR='+sslroot.as_posix(),'-DOPENSSL_INCLUDE_DIR='+(sslroot/'include').as_posix(),
+                                '-DINPUT_freetype=qt','-DINPUT_harfbuzz=qt','-DINPUT_libjpeg=qt','-DINPUT_libpng=qt',
+                                '-DINPUT_zlib=qt','-DINPUT_pcre=qt','-DFEATURE_tuiotouch=ON','-DFEATURE_direct2d1_1=ON',
+                                '-DFEATURE_style_windowsvista=ON','-DFEATURE_openssl_runtime=ON','-DFEATURE_openssl_linked=OFF']
+                  if mod=='qtimageformats':
+                      extra += ['-DINPUT_tiff=qt','-DINPUT_webp=qt']
+                  cfg[mod]=flags+extra
+                  run('cmake','-S',s,'-B',build,*flags,*extra,cwd=root)
+                  run('cmake','--build',build,'--parallel','3',cwd=root)
+                  run('cmake','--install',build,'--config','Release',cwd=root)
+                  if (build/'config.summary').exists():
+                      shutil.copy2(build/'config.summary',inputs/(mod+'-config.txt'))
+                  shutil.copytree(s/'LICENSES',inputs/mod/'LICENSES')
+                  for f in s.glob('LICENSE*'):
+                      if f.is_file():
+                          shutil.copy2(f,inputs/mod/f.name)
+                  print('Free MiB:',shutil.disk_usage(root).free//1048576)
+              for suffix in ('Core','Gui','Widgets','Network','Svg','SvgWidgets','Test'):
+                  dll = 'Qt6'+suffix+'.dll'
+                  shutil.copy2(prefix/'bin'/dll,binaries/dll)
+              plugins = [
+                  "generic/qtuiotouchplugin.dll",
+                  "iconengines/qsvgicon.dll",
+                  "imageformats/qgif.dll",
+                  "imageformats/qicns.dll",
+                  "imageformats/qico.dll",
+                  "imageformats/qjpeg.dll",
+                  "imageformats/qsvg.dll",
+                  "imageformats/qtga.dll",
+                  "imageformats/qtiff.dll",
+                  "imageformats/qwbmp.dll",
+                  "imageformats/qwebp.dll",
+                  "networkinformation/qnetworklistmanager.dll",
+                  "platforms/qdirect2d.dll",
+                  "platforms/qminimal.dll",
+                  "platforms/qoffscreen.dll",
+                  "platforms/qwindows.dll",
+                  "styles/qmodernwindowsstyle.dll",
+                  "tls/qcertonlybackend.dll",
+                  "tls/qopensslbackend.dll",
+                  "tls/qschannelbackend.dll"
+              ]
+              for plugin in plugins:
+                  f = prefix/'plugins'/plugin
+                  require(f.is_file(),'Missing '+plugin)
+                  dst = binaries/'plugins'/plugin
+                  dst.parent.mkdir(exist_ok=True,parents=True)
+                  shutil.copy2(f,dst)
+              package = site/'PySide6'
+              for f in list(package.rglob('Qt6*.dll')) + list(package.rglob('opengl32sw.dll')):
+                  f.unlink()
+              shutil.rmtree(package/'plugins')
+              shutil.copytree(binaries,package,dirs_exist_ok=True)
+              os.environ['QT_PLUGIN_PATH'] = str(package/'plugins')
+              os.environ['QT_QPA_PLATFORM_PLUGIN_PATH'] = str(package/'plugins/platforms')
+              smoke = root/'check.py'
+              write(smoke,SMOKE)
+              for platform in ('offscreen','windows'):
+                  os.environ['QT_QPA_PLATFORM'] = platform
+                  run(py,'-I',smoke,site,binaries,platform,cwd=root,timeout=90)
+              write(inputs/'BUILD.json',json.dumps(dict(environment=envinfo,inputs=hashes,cmake=cfg,
+                    qt='6.12.1 + CVE-2026-124650',mode='integration test'),indent=2))
+              write(out/'README.txt','Qt 6.12.1, QtBase, QtSvg and QtImageFormats, The Qt Company Ltd. and contributors.\n'
+                  'Windows x64 integration build. QtBase modified with the supplied upstream CVE-2026-124650 patch.\n'
+                  'See originals, licenses and attributions in source archives. Qt LGPLv3 option where applicable.\n'
+                  'Build steps in source/buildqt.py for Windows 2022 x64, VS 2022, Windows SDK, CMake and Ninja.\n'
+                  'Use an isolated runner with a fresh workspace. No EduDownloader files included.\n')
+              write(out/'SHA256SUMS.txt',inventory(out))
+              print('Manifest SHA-256:',sha(out/'SHA256SUMS.txt'))
+
+          SMOKE = r"""
+          import ctypes, hashlib, sys
+          from pathlib import Path
+          site, binary = (Path(s).resolve() for s in sys.argv[1:3])
+          sys.path.insert(0,str(site))
+          from PySide6 import QtCore, QtGui, QtWidgets, QtNetwork, QtSvg, QtSvgWidgets, QtTest
+          app = QtWidgets.QApplication([])
+          assert QtCore.qVersion() == '6.12.1' and app.platformName() == sys.argv[3]
+          label = QtWidgets.QLabel('EduDownloader 123')
+          label.show()
+          app.processEvents()
+          assert not label.grab().isNull()
+          svg = QtSvg.QSvgRenderer(QtCore.QByteArray(b'<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>'))
+          assert svg.isValid()
+          assert b'svg' in [bytes(n) for n in QtGui.QImageReader.supportedImageFormats()]
+          formats = {bytes(f) for f in QtGui.QImageReader.supportedImageFormats()}
+          assert {b'gif',b'ico',b'jpeg',b'png',b'svg',b'tiff',b'webp'} <= formats, formats
+          styles = QtWidgets.QStyleFactory.keys()
+          assert any('windows' in f.lower() for f in styles), styles
+          assert 'schannel' in QtNetwork.QSslSocket.availableBackends()
+          print('TLS',QtNetwork.QSslSocket.availableBackends(),'styles',styles,'formats',sorted(formats))
+          k = ctypes.WinDLL('kernel32',use_last_error=True)
+          k.GetModuleHandleW.argtypes=[ctypes.c_wchar_p]
+          k.GetModuleHandleW.restype=ctypes.c_void_p
+          k.GetModuleFileNameW.argtypes=[ctypes.c_void_p,ctypes.c_wchar_p,ctypes.c_uint]
+          k.GetModuleFileNameW.restype=ctypes.c_uint
+          for f in [*binary.glob('Qt6*.dll'),binary/'plugins/platforms'/('q'+sys.argv[3]+'.dll')]:
+              h = k.GetModuleHandleW(f.name)
+              s = ctypes.create_unicode_buffer(32768)
+              assert h and 0 < k.GetModuleFileNameW(h,s,len(s)) < len(s), f.name
+              actual = Path(s.value).resolve()
+              assert actual == (site/'PySide6'/f.relative_to(binary)).resolve(), str(actual)
+              assert hashlib.sha256(actual.read_bytes()).digest()==hashlib.sha256(f.read_bytes()).digest()
+              print(sys.argv[3],f.name,'OK')
+          assert not k.GetModuleHandleW('opengl32sw.dll')
+          label.close()
+          app.quit()
+          """
+
+          if __name__ == '__main__':
+              main()
+      - name: Save only the Qt integration kit and corresponding source
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: qt-6121-win64
+          path: qt-proof/
+          if-no-files-found: error
+          retention-days: 2
+          compression-level: 4
