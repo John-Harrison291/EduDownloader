@@ -85,7 +85,7 @@ jobs:
               for name, pin in before.items():
                   verify(source/name,pin)
               for opts in (['--check'],[],['--reverse','--check']):
-                  run('git','-c','core.autocrlf=false','apply','--include=src/*','--whitespace=nowarn',*opts,patch,cwd=source)
+                  run('git','-c','core.autocrlf=true','apply','--include=src/*','--whitespace=nowarn',*opts,patch,cwd=source)
               for name, pin in after.items():
                   verify(source/name,pin)
                   print('Patched:',name,pin,flush=True)
