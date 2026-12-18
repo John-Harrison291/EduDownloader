@@ -2,9 +2,7 @@
 
 Aplicativo gratuito para Windows que ajuda professores a baixar vídeos e áudios, organizar PDFs e preparar materiais de aula.
 
-> A versão disponível para download é a 3.0.0, com a interface anterior. As dez ferramentas descritas abaixo correspondem ao código em desenvolvimento.
-
-**[Baixar o EduDownloader para Windows x64](https://github.com/John-Harrison291/EduDownloader/releases/latest)**
+**[Baixar o EduDownloader 3.1.0 para Windows x64](https://github.com/John-Harrison291/EduDownloader/releases/latest)**
 
 Escolha o instalador ou a versão portátil. Para usar a portátil, extraia o ZIP inteiro e abra `EduDownloader.exe`.
 
