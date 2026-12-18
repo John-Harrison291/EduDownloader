@@ -1,8 +1,7 @@
 AVISOS E LICENÇAS DE COMPONENTES DE TERCEIROS
 
-Este arquivo é o índice humano do conjunto preparado para o candidato do
-EduDownloader. Ele não declara revisão jurídica concluída, produção pronta ou
-publicação autorizada.
+O código próprio do EduDownloader usa a licença MIT. Os textos abaixo
+identificam os termos e os avisos dos componentes que acompanham o programa.
 
 Microsoft Visual C++ Runtime x64 (pré-requisito externo)
   MICROSOFT_RUNTIME_NOTICE.txt — nenhuma DLL Microsoft app-local incluída;
@@ -25,7 +24,7 @@ Deno 2.9.5
   Consulte a identificação da fonte e os limites da revisão em
   THIRD_PARTY_SOURCE_INFORMATION.txt.
 
-Qt, PySide6 Essentials e Shiboken6 6.12.1
+Qt 6.12.1 com a correção CVE-2026-124650, PySide6 Essentials e Shiboken6 6.12.1
   Qt/AVISOS.txt, Qt/LGPL-3.0.txt, yt-dlp/GPL-3.0.txt e Qt/Nunito-Sans-OFL.txt.
 
 Pillow 13.0.0 e pypdfium2/PDFium 5.12.1
@@ -36,15 +35,18 @@ Pillow 13.0.0 e pypdfium2/PDFium 5.12.1
   Os textos de licença correspondentes estão em PILLOW_LICENSE.txt e
   PYPDFIUM2_LICENSES/.
 
-yt-dlp 2026.08.19
+yt-dlp 2026.12.12
   yt-dlp/YT-DLP-UNLICENSE.txt, THIRD_PARTY_LICENSES.txt, GPL-3.0.txt e
-  RUNTIME_SOURCE_NOTICES.md. O asset de fonte correspondente previsto consta
-  de THIRD_PARTY_SOURCE_INFORMATION.txt.
+  RUNTIME_SOURCE_NOTICES.md. A identificação das fontes consta
+  em THIRD_PARTY_SOURCE_INFORMATION.txt.
 
-FFmpeg/FFprobe BtbN n8.1.2-44-g7c533d0f86-20260825
+FFmpeg/FFprobe BtbN n8.1.4-41-gffe6cbcbb3-20261216
   FFMPEG_BTBN_NOTICE.txt, FFMPEG_BTBN_LICENSE.txt e
-  THIRD_PARTY_SOURCE_INFORMATION.txt. Confira a fonte correspondente
-  na página da release e compare o SHA-256 antes do uso.
+  THIRD_PARTY_SOURCE_INFORMATION.txt. Consulte o acervo de fontes para a variante compartilhada.
+
+Verificador de atualizações do yt-dlp
+  YT_VERIFIER_NOTICES.txt e PyInstaller/COPYING.txt. Os componentes
+  do leitor estão incluídos no aplicativo.
 
 Outros módulos runtime
   PACKAGING_LICENSES.txt e PYPDF_LICENSE.txt.

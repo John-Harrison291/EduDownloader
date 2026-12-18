@@ -76,6 +76,7 @@ class DistributionValidationTests(unittest.TestCase):
         portable_dir.mkdir()
         for filename in REQUIRED_ROOT_FILES:
             target = portable_dir / filename
+            target.parent.mkdir(exist_ok=True)
             if filename == "LICENSE":
                 target.write_bytes(
                     (Path(__file__).resolve().parents[2] / "LICENSE").read_bytes()
@@ -109,7 +110,64 @@ class DistributionValidationTests(unittest.TestCase):
                 destination.write_bytes(source.read_bytes())
             else:
                 destination.write_text("Avisos verificados", encoding="utf-8")
+        from unittest.mock import patch
+        from yt_vendor_proof import VERIFIER, sha
+
+        from validate_frozen_candidate import COMMUNITY_EXTERNAL_BINARY_BASELINE
+
+        for relative, entry in COMMUNITY_EXTERNAL_BINARY_BASELINE.items():
+            if relative.startswith("Midia/"):
+                raw = relative.encode()
+                (portable_dir / relative).write_bytes(raw)
+                self.enterContext(patch.dict(entry, {"sha256": sha(raw).upper()}))
+
+        verifier = portable_dir / "_internal" / "yt-verifier"
+        verifier.mkdir()
+        fixture = {name: name.encode() for name in VERIFIER}
+        self.enterContext(
+            patch.dict(VERIFIER, {name: sha(data) for name, data in fixture.items()})
+        )
+        for name, raw in fixture.items():
+            (verifier / name).write_bytes(raw)
         return portable_dir
+
+    def test_verifier_uses_closed_pins(self):
+        for name in ("keyring.gpg", "gpgv.exe", "msys-2.0.dll", "extra.dll"):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as temp:
+                root = self.create_valid_distribution(Path(temp))
+                (root / "_internal" / "yt-verifier" / name).write_bytes(b"unexpected")
+                self.assertTrue(
+                    any("OpenPGP" in v for v in find_distribution_issues(root))
+                )
+
+    def test_mesa_not_shipped(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = self.create_valid_distribution(Path(temp))
+            (root / "_internal" / "PySide6" / "OpenGL32SW.dll").touch()
+            self.assertTrue(
+                any("Renderizador OpenGL" in v for v in find_distribution_issues(root))
+            )
+
+    def test_proposed_ffmpeg_pair(self):
+        from validate_frozen_candidate import COMMUNITY_EXTERNAL_BINARY_BASELINE
+        from component_updates import builtin_catalogue
+
+        item = next(
+            row
+            for row in builtin_catalogue().approvals
+            if row.component == "ffmpeg-ffprobe"
+        )
+        self.assertEqual(item.version, "8.1.4")
+        from component_updates import MEDIA_DLLS
+
+        for name in ("ffmpeg.exe", "ffprobe.exe", *MEDIA_DLLS):
+            asset = next(
+                entry for entry in item.assets if entry.files[0].target == name
+            )
+            self.assertEqual(
+                asset.sha256.upper(),
+                COMMUNITY_EXTERNAL_BINARY_BASELINE["Midia/" + name]["sha256"],
+            )
 
     def test_expected_portable_structure_is_accepted(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_dir:
@@ -189,9 +247,18 @@ class DistributionValidationTests(unittest.TestCase):
     def test_missing_external_tool_is_reported(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_dir:
             portable_dir = self.create_valid_distribution(Path(temporary_dir))
-            (portable_dir / "ffmpeg.exe").unlink()
+            (portable_dir / "Midia/ffmpeg.exe").unlink()
             issues = find_distribution_issues(portable_dir)
-            self.assertIn("Arquivo obrigatório ausente: ffmpeg.exe", issues)
+            self.assertIn("Arquivo obrigatório ausente: Midia/ffmpeg.exe", issues)
+
+    def test_closed_media_folder(self):
+        for name in ("Midia/avcodec-62.dll", "Midia/extra.dll", "ffprobe.exe"):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as temp:
+                root = self.create_valid_distribution(Path(temp))
+                (root / name).write_bytes(b"alterado")
+                self.assertTrue(
+                    any("mídia" in x for x in find_distribution_issues(root))
+                )
 
     def test_missing_deno_is_reported(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_dir:
@@ -369,7 +436,7 @@ class DistributionValidationTests(unittest.TestCase):
 
             self.assertTrue(
                 any(
-                    f"Documento yt-dlp divergente da release 2026.08.19 auditada: {filename}"
+                    f"Documento yt-dlp divergente da release 2026.12.12 auditada: {filename}"
                     in issue
                     for issue in issues
                 )
@@ -453,52 +520,69 @@ class DistributionValidationTests(unittest.TestCase):
 
         self.assertIn("Manifesto de source provenance yt-dlp foi adulterado", issues)
 
-    def test_ytdlp_composition_records_complete_technical_source_contract(
-        self,
-    ) -> None:
-        project_dir = Path(__file__).resolve().parents[1]
-        composition = (
-            project_dir / "Licencas" / "yt-dlp" / "COMPOSITION.md"
-        ).read_text(encoding="utf-8")
-        normalized = " ".join(composition.split())
-
-        self.assertIn("CArchive: 150 entradas", normalized)
-        self.assertIn("PYZ: 1.584 módulos", normalized)
-        self.assertIn("yt_dlp_ejs` 0.8.0", normalized)
-        self.assertIn("OpenSSL 1.1.1t", normalized)
-        self.assertIn("36 archives externos mais o source principal", normalized)
-        self.assertIn("sources externos dos lotes 1, 1B, 1C, 1D, 1E e 1F", normalized)
-        self.assertIn("runtime CPython 3.10.11", normalized)
-        self.assertIn("método definitivo de entrega", normalized)
-        self.assertIn(
-            "source chain material tecnicamente completa (classe A)", normalized
+    def test_ytdlp_source_is_bound_to_the_active_executable(self) -> None:
+        root = Path(__file__).resolve().parents[1] / "Licencas" / "yt-dlp"
+        source = json.loads((root / "SOURCE_PROVENANCE.json").read_bytes())
+        self.assertEqual(source["status"], "COMPLETE")
+        self.assertTrue(source["source_delivery_complete"])
+        self.assertEqual(source["version"], YTDLP_APPROVED_VERSION)
+        self.assertEqual(source["executable"]["sha256"].upper(), YTDLP_APPROVED_SHA256)
+        self.assertEqual(source["source_commit"], YTDLP_APPROVED_SOURCE_COMMIT)
+        self.assertEqual(
+            {Path(k).name for k in source["reusable"]},
+            {"mutagen-1.48.1.tar.gz", "cffi-2.1.1.tar.gz", "requests-2.34.2.tar.gz"},
         )
+        self.assertEqual(source["build_locks"]["yt-dlp-ejs"], "0.9.0")
+        self.assertEqual(len(source["natives"]), 119)
+        self.assertEqual(source["missing_sources"], [])
+        from public_source_delivery import SOURCE_ASSETS
 
-    def test_ytdlp_source_correspondence_records_technical_class_a(self) -> None:
-        project_dir = Path(__file__).resolve().parents[1]
-        document = (
-            project_dir / "Licencas" / "yt-dlp" / "SOURCE_CORRESPONDENCE.md"
-        ).read_text(encoding="utf-8")
-        normalized = " ".join(document.split())
-
-        self.assertIn("A — TECNICAMENTE COMPLETA PARA REVISÃO JURÍDICA", normalized)
-        self.assertIn("PyInstaller 6.22.0", normalized)
-        self.assertIn("source do PyInstaller/bootloader está preservado", normalized)
-        self.assertIn("curl-impersonate `v2.0.0`", normalized)
-        self.assertIn("Astring 1.9.0", normalized)
-        self.assertIn("Meriyah 6.1.4", normalized)
-        self.assertIn("4e9426ae522c67de47ff3e060774328b42df0134", normalized)
-        self.assertIn("121 certificados", normalized)
-        self.assertIn("Python P2 geral: **RESOLVIDO TECNICAMENTE**", normalized)
-        self.assertIn("CPython 3.10.11", normalized)
-        self.assertIn(
-            "OpenSSL, SQLite, bzip2, zlib runtime, libffi e XZ",
-            normalized,
+        (entry,) = [a for a in SOURCE_ASSETS if a[0] == "yt-dlp"]
+        bundle = source["source_package"]
+        self.assertEqual(
+            (Path(entry[1]).name, *entry[2:]),
+            (
+                bundle["name"],
+                bundle["bytes"],
+                bundle["sha256"].upper(),
+                bundle["inventory"].upper(),
+            ),
         )
-        self.assertIn("RUNTIME_SOURCE_NOTICES.md", normalized)
-        self.assertIn("Não há source gap material conhecido", normalized)
-        self.assertIn("não autoriza publicação", normalized)
-        self.assertIn("R3 permanece evidência histórica imutável", normalized)
+        self.assertEqual(source["build_locks"]["brotli"], "1.2.1")
+        self.assertEqual(source["build_locks"]["certifi"], "2026.11.20")
+        self.assertIn(
+            "c-ares | MIT", (root / "THIRD_PARTY_LICENSES.txt").read_text("utf-8")
+        )
+        for name, markers in {
+            "COMPOSITION.md": validate_distribution.YTDLP_COMPOSITION_REQUIRED_MARKERS,
+            "SOURCE_CORRESPONDENCE.md": [
+                "Correspondência das fontes do executável oficial",
+                "113 certificados",
+                "CPython 3.14.11",
+                "PyInstaller 6.22.3",
+                "ae864b926b0a86bfa3b18a664407a1abb71c31a30c317d938f8c88537d044e45",
+            ],
+        }.items():
+            text = (root / name).read_text("utf-8")
+            for marker in markers:
+                self.assertIn(marker, text)
+            self.assertNotIn("Não há source gap material conhecido", text)
+
+    def test_ytdlp_rejects_august_manifest_and_sums(self) -> None:
+        historical = (
+            Path(__file__).resolve().parents[1] / "docs/compliance/yt-dlp/2026.08.19"
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            portable = self.create_valid_distribution(Path(temp))
+            for name in ("SHA2-256SUMS", "SOURCE_PROVENANCE.json"):
+                (portable / "Licencas/yt-dlp" / name).write_bytes(
+                    (historical / name).read_bytes()
+                )
+            issues = find_distribution_issues(portable)
+            self.assertIn(
+                "Manifesto de source provenance yt-dlp foi adulterado", issues
+            )
+            self.assertTrue(any("SHA2-256SUMS" in i for i in issues))
 
     def test_ytdlp_runtime_source_notice_reconciles_material_versions(self) -> None:
         project_dir = Path(__file__).resolve().parents[1]
@@ -509,8 +593,8 @@ class DistributionValidationTests(unittest.TestCase):
         for marker in YTDLP_RUNTIME_NOTICE_REQUIRED_MARKERS:
             with self.subTest(marker=marker):
                 self.assertIn(marker, notice)
-        self.assertIn("closure nativa de curl", notice)
-        self.assertIn("sdist do cffi 2.1.1", notice)
+        self.assertIn("bibliotecas nativas de curl", notice)
+        self.assertIn("do cffi", notice)
         self.assertIn("runtime CPython", notice)
 
     def test_personal_and_development_files_are_rejected(self) -> None:

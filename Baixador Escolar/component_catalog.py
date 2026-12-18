@@ -362,6 +362,28 @@ def verify_signed_catalogue(data: bytes, keys: dict[str, bytes]) -> Catalogue:
     return parse_catalogue(envelope["payload"])
 
 
+def _check_yt_history(
+    local: Catalogue, previous: Catalogue, proposed: Catalogue
+) -> None:
+    """Uma renovação não pode substituir bytes nem retirar aprovações em silêncio."""
+
+    def entries(catalogue):
+        return {
+            version_key(item.version): item
+            for item in catalogue.approvals
+            if item.component == "yt-dlp"
+        }
+
+    bundled = entries(local)
+    offered = entries(proposed)
+    for version, item in {**entries(previous), **bundled}.items():
+        if version in offered:
+            if offered[version] != item:
+                raise CatalogueError("yt_dlp_approval_changed")
+        elif version not in bundled and not proposed.is_revoked("yt-dlp", item.version):
+            raise CatalogueError("yt_dlp_approval_removed")
+
+
 class CatalogueCache:
     """Preserva revisão e revogações verificadas mesmo após o vencimento."""
 
@@ -405,6 +427,7 @@ class CatalogueCache:
                 raise CatalogueError("catalogue_revision_regressed")
             if not previous.revoked.issubset(proposed.revoked):
                 raise CatalogueError("catalogue_revocation_regressed")
+            _check_yt_history(self.built_in, previous, proposed)
             atomic_component_bytes(self.path, raw)
         return self.effective(now=instant)
 
@@ -423,6 +446,7 @@ class CatalogueCache:
             or (not for_execution and instant >= previous.expires)
         ):
             return old
+        _check_yt_history(local, local, previous)
         merged = {
             (item.component, version_key(item.version)): item
             for item in local.approvals

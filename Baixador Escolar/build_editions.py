@@ -13,7 +13,7 @@ import subprocess
 import sys
 import tempfile
 
-from constants import APP_NAME, ProductEdition, REQUIRED_EXECUTABLES
+from constants import APP_NAME, ProductEdition
 from edition_profiles import select_build_profile
 from edition_staging import stage_sources
 from ocr_component_delivery import stage_ocr_component, validate_ocr_component
@@ -87,12 +87,40 @@ def verify_offline_inputs(wheelhouse: Path, manifest: Path) -> None:
                 raise ValueError("SHA-256 do wheel divergente")
 
 
+def _production_test_root(destination: Path, production: dict) -> Path:
+    """Isola inclusive os locks de OCR criados pelos testes de PDF para Word."""
+    from production_contract import directory, fingerprint, ordinary, require
+
+    checkout = ROOT.parent
+    names = subprocess.check_output(
+        ["git", "ls-tree", "-rz", "--name-only", production["commit"]],
+        cwd=checkout,
+        env={k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")},
+    )
+    destination.mkdir()
+    for name in names.decode("utf-8").split("\0"):
+        if not name:
+            continue
+        path = Path(name)
+        require(not path.anchor and ".." not in path.parts, "Caminho de teste inválido")
+        target = destination / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with ordinary(checkout / path).open("rb") as src, target.open("xb") as out:
+            shutil.copyfileobj(src, out)
+    require(
+        fingerprint(directory(destination)) == production["files_sha256"],
+        "Cópia de testes divergente da árvore de produção",
+    )
+    return destination / ROOT.name
+
+
 def run_build(
     edition: str,
     *,
     expected_version: str | None = None,
     inputs_root: Path = ROOT,
     output_root: Path | None = None,
+    production_review=None,
 ) -> Path:
     profile = select_build_profile(edition)
     version = profile.app_version
@@ -106,6 +134,19 @@ def run_build(
         raise RuntimeError(
             f"Requires Windows x64 CPython 3.14.11 and requested version {version}"
         )
+    production = None
+    if production_review is not None:
+        from production_contract import (
+            BUILD_CLASS,
+            PRODUCTION_NOTE,
+            permit,
+            production_profile,
+            validate_record,
+        )
+
+        if output_root is None or output_root.exists() or edition != "community":
+            raise ValueError("Produção exige uma nova saída Community")
+        production = permit(production_review, inputs_root)
     inputs_root = inputs_root.resolve(strict=True)
     verify_offline_inputs(
         inputs_root / "build-compliance-wheels/wheelhouse",
@@ -113,6 +154,9 @@ def run_build(
     )
     ocr_source = inputs_root / "Componentes/OCR-Community"
     validate_ocr_component(ROOT, source=ocr_source)
+    from yt_vendor_proof import check_verifier
+
+    check_verifier(inputs_root / "yt-verifier")
     inputs = source_inventory(ROOT)
     parent = output_root or ROOT / ("build-editions-" + version.rsplit(".", 1)[0])
     parent.mkdir(exist_ok=True)
@@ -135,6 +179,22 @@ def run_build(
     }
     for key in ("PYTHONPATH", "PYTHONHOME"):
         env.pop(key, None)
+    if production is not None:
+        for key in tuple(env):
+            if (
+                key.upper().startswith(("QT_", "QML", "PYSIDE", "SHIBOKEN"))
+                or key.upper() == "QTDIR"
+            ):
+                env.pop(key)
+        env["PYINSTALLER_CONFIG_DIR"] = str(run_root / "pyinstaller-cache")
+        env["PATH"] = os.pathsep.join(
+            part
+            for part in env.get("PATH", "").split(os.pathsep)
+            if part and not (Path(part) / "Qt6Core.dll").exists()
+        )
+        env["PYTHONPYCACHEPREFIX"] = str(run_root / "pycache")
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
+        env["RUFF_CACHE_DIR"] = str(run_root / "ruff-cache")
     steps = []
 
     def run(label, command, cwd=ROOT):
@@ -192,6 +252,10 @@ def run_build(
             inputs_root / "build-compliance-wheels/wheelhouse",
         ],
     )
+    if production is not None:
+        from production_qt import verify_environment, verify_payload
+
+        run("qt-runtime", [python, "production_qt.py", inputs_root, run_root / "venv"])
     run("pip-check", [python, "-m", "pip", "check"])
     run(
         "environment",
@@ -208,7 +272,10 @@ def run_build(
         ],
     )
     run("notices-source", [python, "notice_delivery.py", "validate"])
-    run("full-suite", [python, "run_test_suite.py"])
+    test_root = ROOT
+    if production is not None:
+        test_root = _production_test_root(run_root / "suite", production)
+    run("full-suite", [python, "run_test_suite.py"], cwd=test_root)
     # The checks run from ROOT. Relative paths keep the Windows command line
     # within its length limit when the checkout is nested in a QA directory.
     python_paths = [p for p in inputs if p.endswith(".py")]
@@ -237,6 +304,8 @@ def run_build(
         + "\n",
         encoding="utf-8",
     )
+    if production is not None:
+        verify_environment(run_root / "venv")
     run(
         "pyinstaller",
         [
@@ -271,12 +340,29 @@ def run_build(
     output = run_root / "dist" / profile.output_directory
     # Only rename this freshly-created output, never historical candidates.
     portable.rename(output)
-    for filename in REQUIRED_EXECUTABLES:
+    from validate_frozen_candidate import COMMUNITY_EXTERNAL_BINARY_BASELINE
+
+    (output / "Midia").mkdir()
+    for filename in COMMUNITY_EXTERNAL_BINARY_BASELINE:
         shutil.copyfile(inputs_root / filename, output / filename)
+    from yt_vendor_proof import VERIFIER
+
+    verifier = inputs_root / "yt-verifier"
+    check_verifier(verifier)
+    destination = output / "_internal" / "yt-verifier"
+    destination.mkdir()
+    for name in VERIFIER:
+        shutil.copyfile(verifier / name, destination / name)
+    check_verifier(destination)
     stage_ocr_component(ROOT, output, source=ocr_source)
+    note = (
+        PRODUCTION_NOTE
+        if production is not None
+        else "Cópia de avaliação. Distribuição ainda não autorizada."
+    )
     (output / "README.txt").write_text(
         f"{APP_NAME}\nWindows x64 · Versão técnica {version}\n"
-        "Cópia de avaliação. Distribuição ainda não autorizada.\n\n"
+        f"{note}\n\n"
         "Extraia o ZIP inteiro antes de abrir EduDownloader.exe no modo portátil.\n"
         "Use apenas materiais próprios ou autorizados.\n"
         "O reconhecimento de texto funciona localmente. Revise números e tabelas.\n"
@@ -316,6 +402,8 @@ def run_build(
             output,
         ],
     )
+    if production is not None:
+        verify_payload(output)
     run("distribution", [python, "validate_distribution.py", output])
     guard = [
         python,
@@ -342,8 +430,12 @@ def run_build(
         raise RuntimeError("Source inputs changed during build; output is not approved")
 
     manifest = {
-        "classification": edition_classification(profile),
-        "profile": profile.as_contract(),
+        "classification": BUILD_CLASS
+        if production is not None
+        else edition_classification(profile),
+        "profile": production_profile()
+        if production is not None
+        else profile.as_contract(),
         "source_inputs": inputs,
         "distribution": inventory(output),
         "zip_sha256": sha256_file(archive_path).upper(),
@@ -352,6 +444,11 @@ def run_build(
         "frozen_smoke": "PENDING",
         "visual_check": "PENDING",
     }
+    if production is not None:
+        if permit(production_review, inputs_root) != production:
+            raise RuntimeError("Entradas de produção alteradas")
+        manifest["production"] = production
+        validate_record(manifest, production)
     (evidence / "composition.json").write_text(
         json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8"
     )

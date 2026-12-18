@@ -15,7 +15,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 
-DEFAULT_MANIFEST = Path("Licencas/yt-dlp/SOURCE_PROVENANCE.json")
+DEFAULT_MANIFEST = Path("docs/compliance/yt-dlp/2026.08.19/SOURCE_PROVENANCE.json")
 DEFAULT_STAGING = Path("compliance_artifacts/yt-dlp/2026.08.19")
 DEFAULT_BUNDLE = DEFAULT_STAGING / (
     "bundles/EduDownloader-ThirdParty-Source-yt-dlp-2026.08.19.zip"

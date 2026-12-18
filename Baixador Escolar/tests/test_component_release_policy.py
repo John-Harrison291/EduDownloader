@@ -44,12 +44,12 @@ class ComponentReleasePolicyTests(unittest.TestCase):
 
     def test_reviewed_yt_dlp_release_requires_all_pins(self):
         release = OfficialRelease(
-            "2026.11.23",
+            "2026.12.12",
             "",
-            23_627_865,
-            "622ed48023cac1daa52a3bf3a6ac38f03514de214b5f0fa069389fd0f6d17e5c",
+            23_676_803,
+            "4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6",
             "",
-            "40cbeef6bd7c0377479fe87e41add10488a511a1001519b7d4ba2ff67fba618c",
+            "5c7f6f4e4a3be743b9e3bbf13f46a281e8441b8d921a4c4a55d639c0849b4949",
             "",
             "",
         )

@@ -22,7 +22,7 @@ from validate_distribution import sha256_file
 from validate_edition_distribution import find_edition_issues, inventory
 from validate_frozen_candidate import (
     inspect_external_binaries,
-    V1_4_RC2_EXTERNAL_BINARY_BASELINE,
+    COMMUNITY_EXTERNAL_BINARY_BASELINE,
 )
 from windows_prerequisites import MINIMUM_VC_VERSION
 from windows_signing import SigningError, inspect_signature
@@ -150,7 +150,7 @@ def verify_payload(payload: Path) -> tuple[str, int]:
     identity = payload_identity(payload)
     issues = find_edition_issues(payload, select_build_profile("community"))
     _, external_issues = inspect_external_binaries(
-        payload, V1_4_RC2_EXTERNAL_BINARY_BASELINE
+        payload, COMMUNITY_EXTERNAL_BINARY_BASELINE
     )
     issues.extend(external_issues)
     # Gerado pelo build isolado. O chamador deve preservar a origem do recibo.
@@ -191,7 +191,7 @@ def _wizard_brand(small: Path, large: Path) -> None:
             background.save(destination)
 
 
-def run(iscc: Path, payload: Path, output: Path) -> Path:
+def run(iscc: Path, payload: Path, output: Path, *, production_review=None) -> Path:
     if os.name != "nt":
         raise ValueError("Compile o instalador do EduDownloader no Windows")
     iscc, payload, output = map(_safe_path, (iscc, payload, output))
@@ -216,6 +216,29 @@ def run(iscc: Path, payload: Path, output: Path) -> Path:
         raise ValueError(f"Use a versão Inno Setup {COMPILER_VERSION}")
     identity, size = verify_payload(payload)
     composition = payload.parent.parent / "evidence" / "composition.json"
+    production = None
+    from production_contract import check_readme, strict, validate_qa_record
+
+    proof = strict(composition.read_bytes())
+    if production_review is not None:
+        from production_contract import BUILD_CLASS, permit, validate_record
+        from validate_edition_distribution import zip_issues
+
+        production = permit(production_review, production_review.inputs)
+        validate_record(proof, production)
+        from production_qt import verify_payload as verify_qt
+
+        verify_qt(payload)
+        check_readme(payload, True)
+        archive = payload.parent.parent / (payload.name + ".zip")
+        if (
+            proof.get("zip_sha256") != sha256_file(archive).upper()
+            or proof.get("zip_size") != archive.stat().st_size
+            or zip_issues(archive, payload)
+        ):
+            raise ValueError("Fontes, ZIP ou composição de produção divergentes")
+    else:
+        validate_qa_record(proof, payload)
     sources = (composition, SOURCE / "community.iss", iscc)
     before = tuple(map(sha256_file, sources))
     definitions = prerequisites()
@@ -260,9 +283,15 @@ def run(iscc: Path, payload: Path, output: Path) -> Path:
         "payload_bytes": size,
         "installer_sha256": sha256_file(result),
         "installer_bytes": result.stat().st_size,
-        "classification": "QA_LOCAL",
+        "classification": BUILD_CLASS if production is not None else "QA_LOCAL",
     }
-    (output / "instalador-qa.json").write_text(
+    receipt_name = "instalador-qa.json"
+    if production is not None:
+        if permit(production_review, production_review.inputs) != production:
+            raise ValueError("Decisão ou composição alterada durante a compilação")
+        receipt["production"] = production
+        receipt_name = "instalador-producao.json"
+    (output / receipt_name).write_text(
         json.dumps(receipt, indent=2) + "\n", encoding="utf-8"
     )
     return result

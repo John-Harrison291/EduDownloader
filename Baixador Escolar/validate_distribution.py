@@ -45,8 +45,8 @@ REQUIRED_ROOT_FILES = (
     "EduDownloader.exe",
     "yt-dlp.exe",
     "deno.exe",
-    "ffmpeg.exe",
-    "ffprobe.exe",
+    "Midia/ffmpeg.exe",
+    "Midia/ffprobe.exe",
     "README.txt",
     "LICENSE",
 )
@@ -84,15 +84,15 @@ PILLOW_COMPLIANCE_SHA256 = MappingProxyType(
     }
 )
 YTDLP_APPROVED_FILENAME = "yt-dlp.exe"
-YTDLP_APPROVED_VERSION = "2026.08.19"
-YTDLP_APPROVED_SIZE = 17_840_399
+YTDLP_APPROVED_VERSION = "2026.12.12"
+YTDLP_APPROVED_SIZE = 23_676_803
 YTDLP_APPROVED_SHA256 = (
-    "66674953FE251B89F4D08C5F0E35E0728679BD67AB3D7D05C0562AF101DD3E7A"
+    "4ECF269CF8D492DF9A1E5C8B52658A2B531BB18CB7739045229707FA3D8C76B6"
 )
-YTDLP_APPROVED_SOURCE_COMMIT = "594bd50c2c78ac432f81600d309fdc4e0a92d82c"
-YTDLP_APPROVED_RELEASE_COMMIT = "3a08beaf031ab68f966401ead017ac81fe8486cf"
+YTDLP_APPROVED_SOURCE_COMMIT = "0a046790f7f0bbf3b8e8e5d518ed3e1d4f7beb2e"
+YTDLP_APPROVED_RELEASE_COMMIT = "86991dfea6bcfd83eb25c29579026f60460aed13"
 YTDLP_SOURCE_PROVENANCE_SHA256 = (
-    "A7C6B6454CBDCE0A72C54AA83E3D8C056310B90EF6A898523E91E459EB5742FD"
+    "2CAB0BBBF9D8988D655BDE95E0AF461BD96D87577CAB6437301C24D983F6F49D"
 )
 YTDLP_OFFICIAL_DOCUMENT_SHA256 = MappingProxyType(
     {
@@ -100,10 +100,10 @@ YTDLP_OFFICIAL_DOCUMENT_SHA256 = MappingProxyType(
             "27116FDF9E6118487959D5A9C5D7BFAB12E9AB131C235B2EF97469A5DC6C86A5"
         ),
         "yt-dlp/SHA2-256SUMS": (
-            "A63701F30755CB4D9317950D69703E9D751D490CB1B7059E1BB501A353FE7DCB"
+            "5C7F6F4E4A3BE743B9E3BBF13F46A281E8441B8D921A4C4A55D639C0849B4949"
         ),
         "yt-dlp/THIRD_PARTY_LICENSES.txt": (
-            "472AEFE951C7DB35E1657C1D13FD337140511ED6F2B329205105AD441C5A02B7"
+            "510233B06AB5222B087D3384AC82EE3F369FDE9991FB71E08175D88B72383584"
         ),
         "yt-dlp/YT-DLP-UNLICENSE.txt": (
             "7E12E5DF4BAE12CB21581BA157CED20E1986A0508DD10D0E8A4AB9A4CF94E85C"
@@ -115,7 +115,7 @@ YTDLP_PROVENANCE_EXPECTED = MappingProxyType(
         "archive_type": "PyInstaller one-file / CArchive + PYZ",
         "channel": "stable",
         "component": "yt-dlp",
-        "embedded_python": "3.10.11",
+        "embedded_python": "3.14.11",
         "executable_filename": YTDLP_APPROVED_FILENAME,
         "executable_sha256": YTDLP_APPROVED_SHA256,
         "executable_size": YTDLP_APPROVED_SIZE,
@@ -124,29 +124,29 @@ YTDLP_PROVENANCE_EXPECTED = MappingProxyType(
             "GPL-3.0.txt": {
                 "origin": (
                     "GPLv3 integral preservada da seção correspondente do "
-                    "THIRD_PARTY_LICENSES.txt oficial da tag 2026.08.19"
+                    "THIRD_PARTY_LICENSES.txt oficial da tag 2026.12.12"
                 ),
                 "sha256": YTDLP_OFFICIAL_DOCUMENT_SHA256["yt-dlp/GPL-3.0.txt"],
             },
             "SHA2-256SUMS": {
-                "origin": "release oficial yt-dlp 2026.08.19",
+                "origin": "release oficial yt-dlp 2026.12.12",
                 "sha256": YTDLP_OFFICIAL_DOCUMENT_SHA256["yt-dlp/SHA2-256SUMS"],
             },
             "THIRD_PARTY_LICENSES.txt": {
-                "origin": "tag oficial yt-dlp 2026.08.19",
+                "origin": "tag oficial yt-dlp 2026.12.12",
                 "sha256": YTDLP_OFFICIAL_DOCUMENT_SHA256[
                     "yt-dlp/THIRD_PARTY_LICENSES.txt"
                 ],
             },
             "YT-DLP-UNLICENSE.txt": {
-                "origin": "LICENSE da tag oficial yt-dlp 2026.08.19",
+                "origin": "LICENSE da tag oficial yt-dlp 2026.12.12",
                 "sha256": YTDLP_OFFICIAL_DOCUMENT_SHA256["yt-dlp/YT-DLP-UNLICENSE.txt"],
             },
         },
         "release_commit": YTDLP_APPROVED_RELEASE_COMMIT,
         "release_tag": YTDLP_APPROVED_VERSION,
         "source_commit": YTDLP_APPROVED_SOURCE_COMMIT,
-        "source_compliance_status": "staging-validated-technically-complete",
+        "source_compliance_status": "source-correspondence-verified",
         "source_provenance_manifest": {
             "filename": "SOURCE_PROVENANCE.json",
             "sha256": YTDLP_SOURCE_PROVENANCE_SHA256,
@@ -155,24 +155,28 @@ YTDLP_PROVENANCE_EXPECTED = MappingProxyType(
     }
 )
 YTDLP_COMPOSITION_REQUIRED_MARKERS = (
-    "CArchive: 150 entradas",
-    "PYZ: 1.584 módulos",
-    "total auditado: 1.734 entradas",
-    "CPython 3.10.11 AMD64",
-    "OpenSSL 1.1.1t",
-    "yt_dlp_ejs` 0.8.0",
-    "sources externos dos lotes 1, 1B, 1C, 1D, 1E e",
-    "source chain material tecnicamente completa (classe A)",
+    "CArchive contém 153 entradas",
+    "PYZ contém 1.575 módulos",
+    "CPython 3.14.11 AMD64",
+    "OpenSSL 3.5.10",
+    "Expat 2.11.0",
+    "Brotli 1.2.1",
+    "certifi 2026.11.20",
+    "curl-cffi 0.17.0",
+    "yt-dlp-ejs 0.9.0",
     "SOURCE_PROVENANCE.json",
+    "correspondência de fontes inclui 119 bibliotecas nativas",
 )
 YTDLP_RUNTIME_NOTICE_REQUIRED_MARKERS = (
-    "OpenSSL | 1.1.1t",
-    "SQLite | 3.40.1",
+    "OpenSSL | 3.5.10",
+    "SQLite | 3.50.4",
+    "Expat | 2.11.0",
     "bzip2 | 1.0.8",
-    "zlib | 1.2.13",
-    "libffi | pin CPython 3.3.0",
-    "XZ/liblzma | 5.2.5",
-    "local_calculated_verified_revision",
+    "Zstandard | 1.6.0",
+    "libcurl-impersonate | 8.23.0",
+    "Microsoft Visual C++ | 14.51.36247.0",
+    "UCRT | 10.0.26100.1742",
+    "c-ares",
     "não constitui conclusão jurídica",
 )
 YTDLP_DERIVED_COMPLIANCE_FILES = (
@@ -221,7 +225,7 @@ _PINNED_COMPONENT_ARTIFACT_SHA256 = {
         "DA7EABB7BAFDF7D3AE5E9F223AA5BDC1EECE45AC569DC21B3B037520B4464768"
     ),
     "_internal/installer/component-assets/FFMPEG_BTBN_NOTICE.txt": (
-        "B2610F994F7CADE5A3E70A9639B424F9F48C030806CADAE3E2D684C37035FB56"
+        "D1304678A790D4B0FFEF8AE990637CC67FCADF642E835F8498A39DB6430326E9"
     ),
 }
 REQUIRED_LICENSE_FILES = tuple(NOTICE_DELIVERY_SHA256)
@@ -457,7 +461,7 @@ def find_ytdlp_compliance_issues(licenses_dir: Path) -> list[str]:
         document = licenses_dir / filename
         if document.is_file() and sha256_file(document).upper() != expected_hash:
             issues.append(
-                "Documento yt-dlp divergente da release 2026.08.19 auditada: "
+                "Documento yt-dlp divergente da release 2026.12.12 auditada: "
                 f"{filename}"
             )
 
@@ -492,21 +496,15 @@ def find_ytdlp_compliance_issues(licenses_dir: Path) -> list[str]:
     if source_document_path.is_file():
         source_document = _read_text(source_document_path)
         required_markers = (
-            "A — TECNICAMENTE COMPLETA PARA REVISÃO JURÍDICA",
-            "072AAD4F2A7604E92155F61A275A4752DC64046C8F6D90DF3710525D94CD37C1",
-            "PyInstaller 6.22.0",
-            "source do PyInstaller/bootloader está preservado",
-            "curl-impersonate `v2.0.0`",
-            "Astring 1.9.0",
-            "Meriyah 6.1.4",
-            "4e9426ae522c67de47ff3e060774328b42df0134",
-            "121 certificados",
-            "Python P2 geral: **RESOLVIDO TECNICAMENTE**",
-            "CPython 3.10.11",
-            "OpenSSL, SQLite, bzip2, zlib runtime, libffi e XZ",
+            "Correspondência das fontes do executável oficial",
+            "86991dfea6bcfd83eb25c29579026f60460aed13",
+            "0a046790f7f0bbf3b8e8e5d518ed3e1d4f7beb2e",
+            "8376e3b29d340851a8e17fe1d061dc78c9e9ff137f0e3bc21581105039acec25",
+            "PyInstaller 6.22.3",
+            "113 certificados",
+            "CPython 3.14.11",
+            "ae864b926b0a86bfa3b18a664407a1abb71c31a30c317d938f8c88537d044e45",
             "RUNTIME_SOURCE_NOTICES.md",
-            "Não há source gap material conhecido",
-            "não autoriza publicação",
         )
         if source_document is None or any(
             marker not in source_document for marker in required_markers
@@ -537,6 +535,29 @@ def find_distribution_issues(
     for filename in REQUIRED_ROOT_FILES:
         if not (root / filename).is_file():
             issues.append(f"Arquivo obrigatório ausente: {filename}")
+    from component_transactions import ordinary_component_path
+    from validate_frozen_candidate import COMMUNITY_EXTERNAL_BINARY_BASELINE
+
+    media = {
+        key.split("/", 1)[1]: entry["sha256"]
+        for key, entry in COMMUNITY_EXTERNAL_BINARY_BASELINE.items()
+        if key.startswith("Midia/")
+    }
+    folder = root / "Midia"
+    if (
+        not ordinary_component_path(folder)
+        or not folder.is_dir()
+        or {f.name for f in folder.iterdir()} != set(media)
+        or any(
+            not ordinary_component_path(folder / name)
+            or not (folder / name).is_file()
+            or sha256_file(folder / name).upper() != pin
+            for name, pin in media.items()
+        )
+    ):
+        issues.append("Conjunto de mídia incompleto ou alterado")
+    if any((root / name).exists() for name in media):
+        issues.append("Cópia de mídia fora da pasta privada")
     own_license = root / "LICENSE"
     if own_license.is_file():
         canonical_license = own_license.read_bytes().replace(b"\r\n", b"\n")
@@ -579,6 +600,13 @@ def find_distribution_issues(
                 f"Documento Pillow divergente da wheel 13.0.0 auditada: {filename}"
             )
     issues.extend(find_ytdlp_compliance_issues(root / "Licencas"))
+    from yt_vendor_proof import check_verifier
+    from yt_dlp_update import UpdateError
+
+    try:
+        check_verifier(root / "_internal" / "yt-verifier")
+    except (UpdateError, OSError):
+        issues.append("Leitor OpenPGP do yt-dlp ausente ou alterado")
     for filename in REQUIRED_INTERNAL_FILES:
         if not (root / "_internal" / filename).is_file():
             issues.append(f"Recurso interno obrigatório ausente: {filename}")
@@ -625,6 +653,10 @@ def find_distribution_issues(
 
         suffix = path.suffix.lower()
         name = path.name.casefold()
+        if name == "opengl32sw.dll":
+            issues.append(
+                f"Renderizador OpenGL não previsto na distribuição: {relative}"
+            )
         if name in {"vcruntime140.dll", "vcruntime140_1.dll"}:
             issues.append(f"Microsoft VC runtime app-local proibido: {relative}")
         normalized_stem = path.stem.casefold().replace("-", "_")

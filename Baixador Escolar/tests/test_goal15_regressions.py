@@ -377,7 +377,12 @@ class NativeDirectVideoTests(unittest.TestCase):
         cls.app = Path(__file__).resolve().parents[1]
         if not all(
             (cls.app / name).is_file()
-            for name in ("ffmpeg.exe", "ffprobe.exe", "yt-dlp.exe", "deno.exe")
+            for name in (
+                "Midia/ffmpeg.exe",
+                "Midia/ffprobe.exe",
+                "yt-dlp.exe",
+                "deno.exe",
+            )
         ):
             raise unittest.SkipTest("Native download tools unavailable")
         cls.temp = tempfile.TemporaryDirectory(prefix="goal15-native-")
@@ -385,7 +390,7 @@ class NativeDirectVideoTests(unittest.TestCase):
         for name, size in (("low", "640x360"), ("high", "1920x1080")):
             subprocess.run(
                 [
-                    str(cls.app / "ffmpeg.exe"),
+                    str(cls.app / "Midia/ffmpeg.exe"),
                     "-v",
                     "error",
                     "-nostdin",

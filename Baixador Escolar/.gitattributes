@@ -78,3 +78,6 @@ installer/libreoffice-execution-26.8.3.1-complete.json -text
 installer/libreoffice-execution-26.8.3.1-managed.json -text
 docs/compliance/python/QT_RUNTIME_UPSTREAM_PATHS.json -text
 installer/libreoffice-preview-dictionaries.json -text
+docs/compliance/yt-dlp/2026.08.19/SOURCE_PROVENANCE.json -text whitespace=cr-at-eol,-blank-at-eof
+docs/compliance/yt-dlp/2026.08.19/SHA2-256SUMS -text whitespace=cr-at-eol,-blank-at-eof
+Licencas/YT_VERIFIER_NOTICES.txt -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof,-space-before-tab

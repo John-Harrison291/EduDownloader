@@ -28,16 +28,16 @@ _VERSIONS = re.compile(r"(?:v|n)?([0-9]+(?:\.[0-9]+){1,3})")
 _CACHE_SECONDS = 15 * 60
 
 # A release estável abaixo foi conferida com o ativo oficial, hashes, fonte,
-# Windows x64, execução e integração com o downloader da Community 2.5.0.
+# Windows x64, execução e integração com o downloader da Community 3.1.0.
 _APPROVED_YTDLP = {
-    "2026.11.23": (
-        23_627_865,
-        "622ed48023cac1daa52a3bf3a6ac38f03514de214b5f0fa069389fd0f6d17e5c",
-        "40cbeef6bd7c0377479fe87e41add10488a511a1001519b7d4ba2ff67fba618c",
+    "2026.12.12": (
+        23_676_803,
+        "4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6",
+        "5c7f6f4e4a3be743b9e3bbf13f46a281e8441b8d921a4c4a55d639c0849b4949",
     ),
 }
 YTDLP_NOTICE_NAMES = ("LICENSE", "THIRD_PARTY_LICENSES.txt")
-_YTDLP_2026_11_23_NOTICES = (
+_YTDLP_2026_12_12_NOTICES = (
     ("LICENSE", "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"),
     (
         "THIRD_PARTY_LICENSES.txt",
@@ -52,7 +52,7 @@ def approved_yt_dlp_notices(release) -> tuple[tuple[str, str, str], ...]:
     authority = _HTTPS + "raw.githubusercontent.com/yt-dlp/yt-dlp/"
     return tuple(
         (name, authority + release.version + "/" + name, digest)
-        for name, digest in _YTDLP_2026_11_23_NOTICES
+        for name, digest in _YTDLP_2026_12_12_NOTICES
     )
 
 

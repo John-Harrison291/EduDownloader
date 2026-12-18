@@ -69,7 +69,16 @@ if ($Stage -eq 'prepare') {
     & $py -m pip check
     & $py validate_build_environment.py --lock requirements-build.lock
     & $py validate_python_wheels.py --wheelhouse $download
-    & $py prepare_release_inputs.py $archive $inputs
+    $ytDlp = Join-Path $base 'yt-dlp.exe'
+    Get-VerifiedFile 'https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp.exe' $ytDlp '4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6'
+    $shared = Join-Path $base 'ffmpeg-n8.1.4-41-gffe6cbcbb3-win64-lgpl-shared-8.1.zip'
+    Get-VerifiedFile 'https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-16-13-58/ffmpeg-n8.1.4-41-gffe6cbcbb3-win64-lgpl-shared-8.1.zip' $shared 'a0191b4fefe52e6f80478b59a81c04ff00eff0a61533211df8bc9fabe6e84088'
+    & $py prepare_release_inputs.py $archive $inputs $ytDlp $shared
+    $vendorKey = Join-Path $base 'public.key'
+    Get-VerifiedFile 'https://raw.githubusercontent.com/yt-dlp/yt-dlp/2026.12.12/public.key' $vendorKey '45d6b415928b5f3e228b461fa9e6d7eb56a824931c785ece00279a06c7a6d6e5'
+    $gitRoot = Split-Path (Split-Path (Get-Command git.exe -CommandType Application).Source)
+    & $py ../tools/stage_yt_vendor.py (Join-Path $gitRoot 'usr/bin') $vendorKey (Join-Path $inputs 'yt-verifier')
+    if ($LASTEXITCODE) { throw 'Leitor de assinaturas divergente' }
     New-Item -ItemType Directory -Path (Split-Path $wheels) | Out-Null
     Copy-Item -LiteralPath $download -Destination $wheels -Recurse
     & $py validate_frozen_candidate.py validate-externals --root $inputs
@@ -80,13 +89,16 @@ if ($Stage -eq 'prepare') {
     # Execute os testes de mídia com os mesmos módulos junto dos quatro PE verificados.
     $nativeTests = New-Item -ItemType Directory -Path (Join-Path $inputs 'tests')
     Copy-Item -LiteralPath 'tests/test_file_content_previews.py','tests/test_goal15_regressions.py' -Destination $nativeTests.FullName
-    & $py -m unittest discover -s $nativeTests.FullName -k NativeVideoTests -k NativeDirectVideoTests -v
+    & $py -B -m unittest discover -s $nativeTests.FullName -k NativeVideoTests -k NativeDirectVideoTests -v
     $media = New-Item -ItemType Directory -Path '../.qt-lab/goal05-componentes'
     Set-Content -LiteralPath (Join-Path $media.FullName '.gitignore') -Value '*'
-    Copy-Item -LiteralPath "$inputs/ffmpeg.exe","$inputs/ffprobe.exe" -Destination $media.FullName
+    Copy-Item -LiteralPath "$inputs/Midia" -Destination $media.FullName -Recurse
+    Remove-Item -LiteralPath (Join-Path $nativeTests.FullName 'test_file_content_previews.py'),(Join-Path $nativeTests.FullName 'test_goal15_regressions.py')
+    Remove-Item -LiteralPath $nativeTests.FullName
     exit 0
 }
 
+$env:EDUDOWNLOADER_MEDIA_ROOT = $inputs
 $env:PATH = "$inputs;$env:PATH"
 if ($Stage -eq 'test') {
     & $py -m ruff check . ../tools

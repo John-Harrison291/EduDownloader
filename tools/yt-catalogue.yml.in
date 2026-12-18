@@ -1,0 +1,52 @@
+name: Verificação do yt-dlp
+on:
+  schedule:
+    - cron: '23 14 * * 3'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: yt-catalogue-review
+  cancel-in-progress: false
+jobs:
+  inspect:
+    outputs:
+      pin: ${{ steps.inspect.outputs.pin }}
+    if: >-
+      github.repository == 'John-Harrison291/EduDownloader' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.repository.private == false &&
+      github.event.repository.fork == false
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Conferir release sem publicar
+        shell: pwsh
+        working-directory: Baixador Escolar
+        id: inspect
+        run: ../tools/Test-YtCatalogue.ps1 -Stage inspect
+  probe:
+    needs: inspect
+    name: probe-${{ needs.inspect.outputs.pin }}
+    if: >-
+      github.repository == 'John-Harrison291/EduDownloader' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.repository.private == false &&
+      github.event.repository.fork == false
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Conferir release sem publicar
+        shell: pwsh
+        working-directory: Baixador Escolar
+        env:
+          REVIEW_DIGEST: ${{ needs.inspect.outputs.pin }}
+        run: ../tools/Test-YtCatalogue.ps1 -Stage probe

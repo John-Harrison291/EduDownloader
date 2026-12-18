@@ -1,4 +1,4 @@
-"""Pinned source assets for a future Community 1.4 public package.
+"""Pinned source assets for EduDownloader 3.1.0.
 
 This module validates local evidence only. It never publishes or downloads it.
 """
@@ -15,12 +15,25 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 SOURCE_INFORMATION = PROJECT_ROOT / "Licencas" / "THIRD_PARTY_SOURCE_INFORMATION.txt"
 SOURCE_ASSETS = (
     (
+        "Qt",
+        "build-compliance-qt/EduDownloader-ThirdParty-Source-Qt-6.12.1-CVE-2026-124650.zip",
+        86958130,
+        "F612396724CD126344F4D3639150AEE7BE00E116F3D2189A12EA27062EE763F4",
+        "1095E29A1C9B7B5FC4A6C48A431CFB4A712607802561328039AB576527E0E4CE",
+    ),
+    (
+        "GnuPG/MSYS",
+        "build-compliance-verifier/EduDownloader-ThirdParty-Source-GnuPG-MSYS-2.4.9.zip",
+        175022390,
+        "F4FF23E85DDE5E8627F5A0BB332257DFA096D446ED8DE647909ACB5F9D4A07E9",
+        "F2F9E6E643DA75126A752E0CD5C3E29916C97E78FD2521C751B686E0CC8ADAF1",
+    ),
+    (
         "yt-dlp",
-        "compliance_artifacts/yt-dlp/2026.08.19/bundles/"
-        "EduDownloader-ThirdParty-Source-yt-dlp-2026.08.19.zip",
-        155_871_040,
-        "38898AD6003147EF3EEC3BD4EA035F379549B17F2FF05262A9B983F2BFEAC3FC",
-        "2F73720444FA6659A79393DCA0E97AFF4DC3304D34197A44D49711465EDC5700",
+        "build-compliance-yt-dlp/EduDownloader-ThirdParty-Source-yt-dlp-2026.12.12.zip",
+        222801191,
+        "D7ECF4AEEAF59F3185B7F9E8C4D52A59005C559B803EF0048AA518498C86A3E8",
+        "1A6711AC9CD870F9DFDF463C710C01E49B7B334AE221C7BEF22AF80A3E829F03",
     ),
     (
         "Deno",
@@ -31,14 +44,28 @@ SOURCE_ASSETS = (
     ),
     (
         "FFmpeg/FFprobe BtbN",
-        "build-compliance-ffmpeg-btbn/autobuild-2026-08-25-13-06/bundles/"
-        "EduDownloader-ThirdParty-Source-FFmpeg-BtbN-"
-        "autobuild-2026-08-25-13-06-COMPLETE-CANDIDATE.zip",
-        646_861_654,
-        "DD7DBBE3BACA3B164D73CC6C09C2200967C77E7FA25FCBAA88A1E67EAF58870E",
-        "7BD8141C14BBF777F97C3B6E219BA438045B7F8988DCCE0306316634B9C99D1E",
+        "build-compliance-ffmpeg-btbn/EduDownloader-ThirdParty-Source-FFmpeg-BtbN-8.1.4-41-shared.zip",
+        709838750,
+        "EF0F2DA9AD3EE091F10F24E40F5DBBA2C3386AF8DEAA4D27C209DF7D2C9E7887",
+        "CA5048893E1120CB2EAC1E53C223B6C952A269D5DAE50BA1726F328A6665A1FE",
     ),
 )
+
+
+def _source_version_issues() -> list[str]:
+    """A fonte histórica de agosto não serve ao novo executável combinado."""
+    return [
+        "yt-dlp 2026.12.12: fontes correspondentes incompletas"
+        for component, path, *_ in SOURCE_ASSETS
+        if component == "yt-dlp"
+        and Path(path).name != "EduDownloader-ThirdParty-Source-yt-dlp-2026.12.12.zip"
+    ] + [
+        "FFmpeg/FFprobe 8.1.4: a oferta de agosto não corresponde ao par ativo"
+        for component, relative, *_ in SOURCE_ASSETS
+        if component == "FFmpeg/FFprobe BtbN"
+        and Path(relative).name
+        != "EduDownloader-ThirdParty-Source-FFmpeg-BtbN-8.1.4-41-shared.zip"
+    ]
 
 
 def _sha256(path: Path) -> str:
@@ -51,7 +78,7 @@ def _sha256(path: Path) -> str:
 
 def find_source_delivery_issues(root: Path = PROJECT_ROOT) -> list[str]:
     """Reject missing, changed, or undocumented separate source assets."""
-    issues: list[str] = []
+    issues = _source_version_issues()
     try:
         notice = (root / "Licencas" / SOURCE_INFORMATION.name).read_text(
             encoding="utf-8"
@@ -104,8 +131,8 @@ def stage_source_assets(
 
 
 def find_staged_source_issues(release_dir: Path) -> list[str]:
-    """Validate the three separate files beside a public release ZIP."""
-    issues: list[str] = []
+    """Validate the separate files beside a public release ZIP."""
+    issues = _source_version_issues()
     for component, relative, size, digest, _ in SOURCE_ASSETS:
         path = release_dir / Path(relative).name
         if not path.is_file():
@@ -121,7 +148,7 @@ def main() -> int:
         for issue in issues:
             print(f"ERRO: {issue}", file=sys.stderr)
         return 1
-    print("Três source assets verificados localmente; publicação não executada.")
+    print("Materiais de fontes verificados localmente.")
     return 0
 
 

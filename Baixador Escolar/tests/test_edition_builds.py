@@ -279,7 +279,14 @@ class EditionBuildTests(unittest.TestCase):
 
     def test_module_guard_rejects_private_activation_and_abandoned_stacks(self):
         base = set(SHARED_SOURCES) | set(QT_MODULE_SOURCES)
-        base |= {"pypdf", "PIL", "pypdfium2"}
+        base |= {
+            "pypdf",
+            "PIL",
+            "pypdfium2",
+            "pefile",
+            "PyInstaller.archive.readers",
+            "PyInstaller.loader.pyimod01_archive",
+        }
         self.assertEqual(module_issues(base | set(COMPONENT_SOURCES)), [])
         for name in (
             "license_manager.v2_signing",

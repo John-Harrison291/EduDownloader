@@ -1,23 +1,27 @@
 INFORMAÇÃO DE FONTE DE TERCEIROS — EDUDOWNLOADER
 
-O código próprio é MIT. Os três pacotes de fontes abaixo correspondem
-aos executáveis de terceiros identificados por versão e SHA-256.
-Localize os arquivos pelos nomes e hashes no índice de fontes do projeto em
+O código próprio é MIT. Os componentes têm licenças próprias.
+Confira abaixo as versões, os hashes e o estado das fontes de cada componente.
+Confira se as versões coincidem antes de utilizar o índice público em
 https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md
 Confira os hashes. A entrega deve preservar acesso às fontes correspondentes
 a cada versão efetivamente distribuída, inclusive em canais futuros.
 
 YT-DLP
-Versão: 2026.08.19, win_exe
-yt-dlp.exe SHA-256: 66674953FE251B89F4D08C5F0E35E0728679BD67AB3D7D05C0562AF101DD3E7A
+Versão: 2026.12.12, win_exe
+yt-dlp.exe SHA-256: 4ECF269CF8D492DF9A1E5C8B52658A2B531BB18CB7739045229707FA3D8C76B6
 Licença: executável combinado GPLv3+; código principal The Unlicense;
 demais termos em yt-dlp/THIRD_PARTY_LICENSES.txt.
-Asset de fonte previsto: EduDownloader-ThirdParty-Source-yt-dlp-2026.08.19.zip
-Tamanho: 155871040 bytes
-SHA-256: 38898AD6003147EF3EEC3BD4EA035F379549B17F2FF05262A9B983F2BFEAC3FC
-Inventário SHA-256: 2F73720444FA6659A79393DCA0E97AFF4DC3304D34197A44D49711465EDC5700
-Correspondência: SOURCE_PROVENANCE.json e inventário dentro do asset;
-Licencas/yt-dlp/SOURCE_CORRESPONDENCE.md é evidência técnica do projeto.
+Fonte principal da versão distribuída
+https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp.tar.gz
+SHA-256 da fonte principal 8376E3B29D340851A8E17FE1D061DC78C9E9FF137F0E3BC21581105039ACEC25
+Revisão funcional 0a046790f7f0bbf3b8e8e5d518ed3e1d4f7beb2e
+Fontes do executável combinado
+EduDownloader-ThirdParty-Source-yt-dlp-2026.12.12.zip
+SHA-256 do pacote D7ECF4AEEAF59F3185B7F9E8C4D52A59005C559B803EF0048AA518498C86A3E8
+SHA-256 do inventário 1A6711AC9CD870F9DFDF463C710C01E49B7B334AE221C7BEF22AF80A3E829F03
+Conserve o aviso do c-ares no texto de terceiros desta mesma versão.
+O arquivo histórico de agosto não corresponde ao executável atual.
 
 DENO
 Versão: 2.9.5, x86_64-pc-windows-msvc
@@ -25,7 +29,8 @@ deno.exe SHA-256: 98F8C2A2D470E4CCB04C935C86FF8050817D877762AEC5EAEEB9E409CCB3B9
 Licenças: DENO_LICENSE.txt e deno/DENO_THIRD_PARTY_NOTICES.txt; componentes
 MPL-2.0 identificados no inventário de fonte. Textos upstream ausentes ou
 parciais continuam distintos das referências canônicas SPDX.
-Asset de fonte previsto: EduDownloader-ThirdParty-Source-Deno-2.9.5-COMPLETE.zip
+Pacote de fontes do Deno 2.9.5
+EduDownloader-ThirdParty-Source-Deno-2.9.5-COMPLETE.zip
 Tamanho: 268052753 bytes
 SHA-256: C0A2B121B96AF8E52DE6A01E31DBD5711948F19B3550E57DB4C27A5F558A54C8
 Inventário SHA-256: 631B9722D989E073651B928AC79F42B02F4330941D3BBC668FEE8BD19F43ED6F
@@ -36,19 +41,36 @@ O bundle preserva a fonte identificada; não alega reconstrução bit a bit.
 FFMPEG / FFPROBE
 
 Componente: FFmpeg / FFprobe
-Distribuidor/build: BtbN/FFmpeg-Builds, autobuild-2026-08-25-13-06
-Versão: n8.1.2-44-g7c533d0f86-20260825, win64-lgpl-8.1 static x64
+Distribuidor/build: FFmpeg-Builds/FFmpeg-Builds (BtbN), autobuild-2026-12-16-13-58
+Versão: n8.1.4-41-gffe6cbcbb3-20261216, win64-lgpl-shared-8.1 x64
 Licença declarada: LGPL-3.0-or-later
-Commit FFmpeg: 7c533d0f86f13a06ec93968f6194349665b3536a
+Commit FFmpeg: ffe6cbcbb34c2e352d18ca16b998e4887354a418
 
-ffmpeg.exe SHA-256: 88F0453C46DBF83D3DA583A3ECECCBA6F2B82169C89A9B4254C481267E7135F8
-ffprobe.exe SHA-256: 07A26215E0C482407412EEBA88FD169CAA97C8CBCD0C567CF9C6CFBA6F2843C7
+ffmpeg.exe SHA-256: 134BA5D1BB2AD87C2E61FF11F84A08D21EA16F5490C7BF2D62951EE8577FD66B
+ffprobe.exe SHA-256: 87CB47D6BF8E3DE2D13DB89EF6148003ED08FA82F4B0D9479839243E0D827135
 
-Asset de fonte previsto:
-EduDownloader-ThirdParty-Source-FFmpeg-BtbN-autobuild-2026-08-25-13-06-COMPLETE-CANDIDATE.zip
-Tamanho do bundle: 646861654 bytes
-SHA-256 do bundle: DD7DBBE3BACA3B164D73CC6C09C2200967C77E7FA25FCBAA88A1E67EAF58870E
-SHA-256 do inventário interno: 7BD8141C14BBF777F97C3B6E219BA438045B7F8988DCCE0306316634B9C99D1E
+Pacote com fontes, scripts, opções e bibliotecas de importação
+EduDownloader-ThirdParty-Source-FFmpeg-BtbN-8.1.4-41-shared.zip
+Tamanho em bytes 709838750
+SHA-256 do pacote EF0F2DA9AD3EE091F10F24E40F5DBBA2C3386AF8DEAA4D27C209DF7D2C9E7887
+SHA-256 do inventário CA5048893E1120CB2EAC1E53C223B6C952A269D5DAE50BA1726F328A6665A1FE
+Siga RECONSTRUCAO.md para substituir as bibliotecas e refazer a ligação.
+A versão de agosto tem outra composição.
 
-Este aviso não afirma que o asset já foi publicado para outra versão.
-Confira a versão e os hashes no índice antes de usar uma cópia.
+QT, PYSIDE6 ESSENTIALS E SHIBOKEN6
+Qt 6.12.1 com a correção oficial CVE-2026-124650. Windows x64.
+EduDownloader-ThirdParty-Source-Qt-6.12.1-CVE-2026-124650.zip
+Tamanho em bytes 86958130
+SHA-256 do pacote F612396724CD126344F4D3639150AEE7BE00E116F3D2189A12EA27062EE763F4
+SHA-256 do inventário 1095E29A1C9B7B5FC4A6C48A431CFB4A712607802561328039AB576527E0E4CE
+SHA-256 da correção 812f1e21def071abf5289fb6a117c055bafcbece00c1b7a16426d5a32cae1e40
+Consulte Qt/AVISOS.txt, o guia RECONSTRUCAO.md do acervo e a LGPLv3.
+O aplicativo usa bibliotecas compartilhadas substituíveis em cópia de estudo.
+
+VERIFICADOR DE ATUALIZAÇÕES DO YT-DLP
+GnuPG/MSYS, pefile e leitores do PyInstaller. Consulte YT_VERIFIER_NOTICES.txt.
+Pacote de fontes que acompanha a distribuição de binários
+EduDownloader-ThirdParty-Source-GnuPG-MSYS-2.4.9.zip
+SHA-256 do pacote F4FF23E85DDE5E8627F5A0BB332257DFA096D446ED8DE647909ACB5F9D4A07E9
+SHA-256 do inventário F2F9E6E643DA75126A752E0CD5C3E29916C97E78FD2521C751B686E0CC8ADAF1
+Confira a chave e os hashes conforme as instruções de reconstrução.

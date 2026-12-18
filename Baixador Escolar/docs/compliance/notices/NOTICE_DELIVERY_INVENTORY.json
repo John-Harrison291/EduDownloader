@@ -33,8 +33,8 @@
     },
     {
       "path": "FFMPEG_BTBN_NOTICE.txt",
-      "sha256": "B2610F994F7CADE5A3E70A9639B424F9F48C030806CADAE3E2D684C37035FB56",
-      "size_bytes": 776
+      "sha256": "D1304678A790D4B0FFEF8AE990637CC67FCADF642E835F8498A39DB6430326E9",
+      "size_bytes": 1444
     },
     {
       "path": "MICROSOFT_RUNTIME_NOTICE.txt",
@@ -178,8 +178,8 @@
     },
     {
       "path": "Qt/AVISOS.txt",
-      "sha256": "A480DB0755701D58572A2638AD4B42E9B348D66BA35F4AF091AA8A9B379D2F8C",
-      "size_bytes": 204636
+      "sha256": "B024FE5DD1262D85F1161850FB6A100637FBEE519585EEE12764DDB1AD217539",
+      "size_bytes": 206781
     },
     {
       "path": "Qt/LGPL-3.0.txt",
@@ -193,13 +193,13 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES.txt",
-      "sha256": "6EFFABF50C5ADFF3CC690241DF5BABF9BC1D52AE6BC6B457D64F0783A2D56D44",
-      "size_bytes": 2202
+      "sha256": "D998A3E0252E5D3E7A901C4377EFEF55D5D1E8A9FBB33BE82617342BD5BD5245",
+      "size_bytes": 2320
     },
     {
       "path": "THIRD_PARTY_SOURCE_INFORMATION.txt",
-      "sha256": "6C69C335520A0B8B1C21B674BA6B7F57B4BC3C6865FE9EF38C4ECDAC0FFCDAA7",
-      "size_bytes": 2929
+      "sha256": "BA09FADA2B7D58B3216DECF49F51817173A5394414B700EE55341555231EFA61",
+      "size_bytes": 4253
     },
     {
       "path": "yt-dlp/GPL-3.0.txt",
@@ -208,22 +208,59 @@
     },
     {
       "path": "yt-dlp/RUNTIME_SOURCE_NOTICES.md",
-      "sha256": "1A656FBC00F2B3AEE893CD930F7C0DE53662AA3ED172B148C7AC9FD70BF3F992",
-      "size_bytes": 3397
+      "sha256": "9F0FDCAC6DB3DC3AD5FFDE0F2528273E7C43CD2E2E9ABE4C0320A977F9C9E04D",
+      "size_bytes": 962
     },
     {
       "path": "yt-dlp/THIRD_PARTY_LICENSES.txt",
-      "sha256": "472AEFE951C7DB35E1657C1D13FD337140511ED6F2B329205105AD441C5A02B7",
-      "size_bytes": 243550
+      "sha256": "510233B06AB5222B087D3384AC82EE3F369FDE9991FB71E08175D88B72383584",
+      "size_bytes": 245018
     },
     {
       "path": "yt-dlp/YT-DLP-UNLICENSE.txt",
       "sha256": "7E12E5DF4BAE12CB21581BA157CED20E1986A0508DD10D0E8A4AB9A4CF94E85C",
       "size_bytes": 1211
+    },
+    {
+      "path": "YT_VERIFIER_NOTICES.txt",
+      "sha256": "A34CE29D1DB19EFBBB6F4772E7A071966CF7231830EB47FB738A5155C2256906",
+      "size_bytes": 520660
     }
   ],
-  "delivery_tree_sha256": "5D1BCCB37F433CD6273106F670233DD1CBBF157CFE3B9442CC80EEEE3F41450A",
+  "delivery_tree_sha256": "10FFA8D23297D8F058DFFEF2BC6EFB239597CFDA4E589A9E795B283791B236D9",
   "families": [
+    {
+      "component": "Verificador OpenPGP do yt-dlp",
+      "delivery_artifacts": [
+        "YT_VERIFIER_NOTICES.txt"
+      ],
+      "delivery_status": "PREPARED_NOT_PUBLISHED",
+      "distributed_material": [
+        "_internal/yt-verifier/gpgv.exe",
+        "_internal/yt-verifier/keyring.gpg",
+        "_internal/yt-verifier/msys-2.0.dll",
+        "_internal/yt-verifier/msys-assuan-9.dll",
+        "_internal/yt-verifier/msys-bz2-1.dll",
+        "_internal/yt-verifier/msys-gcc_s-seh-1.dll",
+        "_internal/yt-verifier/msys-gcrypt-20.dll",
+        "_internal/yt-verifier/msys-gpg-error-0.dll",
+        "_internal/yt-verifier/msys-iconv-2.dll",
+        "_internal/yt-verifier/msys-intl-8.dll",
+        "_internal/yt-verifier/msys-npth-0.dll",
+        "_internal/yt-verifier/msys-z.dll",
+        "pefile",
+        "ordlookup"
+      ],
+      "license_identity": "GPL-3.0-or-later (gpgv), LGPL, GCC Runtime Library Exception, bzip2, Zlib, MIT (pefile) e demais termos próprios anexos",
+      "notice_identity": "UPSTREAM_TEXTS_PRESERVED",
+      "review_status": "NEW_BINARY_COMPOSITION",
+      "runtime_components": [
+        "GnuPG/MSYS",
+        "pefile"
+      ],
+      "source_authority": "EduDownloader-ThirdParty-Source-GnuPG-MSYS-2.4.9.zip",
+      "version": "GnuPG 2.4.9 / MSYS 3.6.10 / pefile 2024.8.26"
+    },
     {
       "component": "Microsoft Visual C++ Runtime",
       "delivery_artifacts": [
@@ -270,7 +307,9 @@
       "delivery_status": "DELIVERED_IN_R2_AND_RETAINED",
       "distributed_material": [
         "EduDownloader.exe bootloader",
-        "runtime hooks"
+        "runtime hooks",
+        "archive.readers",
+        "loader.pyimod01_archive"
       ],
       "license_identity": "PyInstaller GPL-2.0-or-later; bootloader exception for frozen applications; bundled runtime hooks Apache-2.0 (analysis hooks are build-time)",
       "notice_identity": "RESOLVED",
@@ -337,7 +376,7 @@
         "Nunito Sans"
       ],
       "license_identity": "LGPL-3.0-only; Nunito Sans SIL OFL-1.1",
-      "notice_identity": "UPSTREAM_AUDIT_PENDING",
+      "notice_identity": "QT_6_12_1_PATCHED_SOURCE_AND_BINDINGS",
       "review_status": "P3_REQUIRED",
       "runtime_components": [
         "PySide6-Essentials",
@@ -345,7 +384,7 @@
         "Qt",
         "Nunito Sans"
       ],
-      "source_authority": "Qt Project v6.12.1, PyPI 6.12.1 and Nunito Sans OFL",
+      "source_authority": "Qt 6.12.1 + CVE-2026-124650, PyPI 6.12.1 and Nunito Sans OFL",
       "version": "6.12.1"
     },
     {
@@ -417,14 +456,14 @@
       "distributed_material": [
         "yt-dlp.exe"
       ],
-      "license_identity": "Unlicense plus exact embedded-runtime third-party texts",
-      "notice_identity": "RESOLVED",
+      "license_identity": "Unlicense and bundled GPLv3+ executable with third-party notices",
+      "notice_identity": "UPSTREAM_VERIFIED_RUNTIME_REVIEW_PENDING",
       "review_status": "P3_REQUIRED",
       "runtime_components": [
         "yt-dlp"
       ],
-      "source_authority": "official yt-dlp 2026.08.19 release and P3 delta closure",
-      "version": "2026.08.19"
+      "source_authority": "EduDownloader-ThirdParty-Source-yt-dlp-2026.12.12.zip",
+      "version": "2026.12.12"
     },
     {
       "component": "FFmpeg/FFprobe BtbN",
@@ -435,18 +474,25 @@
       ],
       "delivery_status": "PREPARED_NOT_PUBLISHED",
       "distributed_material": [
-        "ffmpeg.exe",
-        "ffprobe.exe"
+        "Midia/avcodec-62.dll",
+        "Midia/avdevice-62.dll",
+        "Midia/avfilter-11.dll",
+        "Midia/avformat-62.dll",
+        "Midia/avutil-60.dll",
+        "Midia/ffmpeg.exe",
+        "Midia/ffprobe.exe",
+        "Midia/swresample-6.dll",
+        "Midia/swscale-9.dll"
       ],
-      "license_identity": "LGPL-3.0-or-later (BtbN LGPL static variant)",
+      "license_identity": "LGPL-3.0-or-later (BtbN LGPL shared, third-party libraries include static links)",
       "notice_identity": "RESOLVED_FOR_ACTIVE_BTBN_BASELINE",
       "review_status": "P3_REQUIRED",
       "runtime_components": [
         "FFmpeg",
         "FFprobe"
       ],
-      "source_authority": "BtbN autobuild-2026-08-25-13-06 complete technical source bundle",
-      "version": "n8.1.2-44-g7c533d0f86-20260825 win64-lgpl-8.1"
+      "source_authority": "FFmpeg-Builds autobuild-2026-12-16-13-58 · fontes, receitas e bibliotecas de importação",
+      "version": "n8.1.4-41-gffe6cbcbb3-20261216 win64-lgpl-shared-8.1"
     },
     {
       "component": "Other Python runtime packages",

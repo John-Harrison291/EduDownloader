@@ -15,6 +15,7 @@ from constants import APP_VERSION
 from tests.git_fixture import clone_with_autocrlf, commit, git, new_repository
 from validate_frozen_candidate import (
     ALLOWED_PACKED_YTDLP_SMOKE_RESULTS,
+    COMMUNITY_EXTERNAL_BINARY_BASELINE,
     CANDIDATE_CLASSIFICATION,
     CONTROLLED_CANDIDATE_CLASSIFICATION,
     EXTERNAL_BINARY_BASELINE,
@@ -325,7 +326,24 @@ class FrozenCandidateTests(unittest.TestCase):
                 [],
             )
 
-    def test_active_ytdlp_external_baseline_is_current(self) -> None:
+    def test_community_uses_december_without_changing_historical_receipts(self):
+        active = COMMUNITY_EXTERNAL_BINARY_BASELINE["yt-dlp.exe"]
+        self.assertEqual(active["version"], "2026.12.12")
+        self.assertEqual(
+            active["sha256"],
+            "4ECF269CF8D492DF9A1E5C8B52658A2B531BB18CB7739045229707FA3D8C76B6",
+        )
+        self.assertEqual(
+            V1_4_RC2_EXTERNAL_BINARY_BASELINE["yt-dlp.exe"]["version"], "2026.08.19"
+        )
+        report = _compliance_gap_report(
+            [], {"cffi": [], "cryptography": []}, microsoft_runtime_distributed=False
+        )
+        self.assertIn(
+            "yt-dlp 2026.12.12 source correspondence", report["RESOLVED_ALREADY"]
+        )
+
+    def test_historical_ytdlp_external_baseline(self) -> None:
         self.assertEqual(
             EXTERNAL_BINARY_BASELINE["yt-dlp.exe"],
             {

@@ -240,7 +240,8 @@ class QtToolsTests(unittest.TestCase):
     def test_audio_real_duracao_integral_e_trecho(self):
         project = Path(__file__).resolve().parents[1]
         components = project.parent / ".qt-lab" / "goal05-componentes"
-        if not all((components / n).is_file() for n in ("ffmpeg.exe", "ffprobe.exe")):
+        media = components / "Midia"
+        if not all((media / n).is_file() for n in ("ffmpeg.exe", "ffprobe.exe")):
             self.skipTest("Par homologado ausente do laboratório isolado.")
         self.enterContext(patch("paths.get_app_dir", return_value=components))
         manifest = json.loads(
@@ -253,8 +254,8 @@ class QtToolsTests(unittest.TestCase):
         )
         for asset in package["assets"]:
             for file in asset["files"]:
-                if file["target"] in ("ffmpeg.exe", "ffprobe.exe"):
-                    path = components / file["target"]
+                if file["target"].endswith((".exe", ".dll")):
+                    path = media / file["target"]
                     with path.open("rb") as stream:
                         self.assertEqual(
                             hashlib.file_digest(stream, "sha256").hexdigest(),
@@ -263,7 +264,7 @@ class QtToolsTests(unittest.TestCase):
         source = self.root / "Aula de música.mkv"
         subprocess.run(
             [
-                str(components / "ffmpeg.exe"),
+                str(media / "ffmpeg.exe"),
                 "-loglevel",
                 "error",
                 "-nostdin",
@@ -300,7 +301,7 @@ class QtToolsTests(unittest.TestCase):
         for path, expected in ((full, 3), (cut, 1)):
             probe = subprocess.run(
                 [
-                    str(components / "ffprobe.exe"),
+                    str(media / "ffprobe.exe"),
                     "-v",
                     "error",
                     "-show_entries",

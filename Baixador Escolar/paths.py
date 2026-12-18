@@ -135,10 +135,17 @@ def get_runtime_state_dir(base_dir: Path | None = None) -> Path:
 
 
 def get_tool_path(filename: str, base_dir: Path | None = None) -> Path:
-    """Retorna o caminho de um executável localizado junto ao aplicativo."""
-    if isinstance(base_dir, ComponentRoots):
-        return base_dir.bundled / filename
-    return (base_dir or get_app_dir()) / filename
+    """Localiza as ferramentas no pacote ou na árvore de desenvolvimento."""
+    root = (
+        base_dir.bundled
+        if isinstance(base_dir, ComponentRoots)
+        else (base_dir or get_app_dir())
+    )
+    if filename in ("ffmpeg.exe", "ffprobe.exe") and (
+        getattr(sys, "frozen", False) or (root / "Midia").is_dir()
+    ):
+        return root / "Midia" / filename
+    return root / filename
 
 
 @dataclass(frozen=True, slots=True)

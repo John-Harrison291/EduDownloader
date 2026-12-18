@@ -27,3 +27,5 @@ ffmpeg.exe
 ffprobe.exe
 deno.exe
 /Componentes/
+/Midia/
+/yt-verifier/

@@ -1,0 +1,29 @@
+# Atualização direta do yt-dlp para Windows x64
+
+## Alcance experimental
+
+A edição Community 3.1.0 consulta a publicação estável de yt-dlp/yt-dlp em **Downloads → Detalhes**. A consulta explícita lê metadados, chave pública, manifesto, assinatura e restrições do fornecedor. Só **Aplicar versão** com confirmação permite adquirir o executável, a fonte e os avisos. O instalador não faz essa escolha. As políticas dos demais componentes permanecem independentes.
+
+A decisão é local. Uma versão nova pode passar sem hash previamente cadastrado nem homologação do mantenedor. Nenhum workflow, agenda, credencial de projeto ou servidor próprio participa. A versão de fábrica continua fixa e a autorização de redistribuir os componentes do instalador é uma decisão distinta.
+
+## Procedência e compatibilidade
+
+1. O cliente confere o [último lançamento](https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest), origem, publicação estável e imutável, identificadores, endereços, tamanhos e hashes. Volta a ler a oferta ao confirmar e antes da troca. O contrato considera mudanças dos ativos relevantes, da publicação e da chave. Contadores de downloads e edições do texto não determinam a identidade.
+2. O leitor GnuPG recebe uma única chave fixa, de impressão digital `AC0CBBE6848D6A873464AF4E57CF65933B5A7581`, autenticada previamente. A cópia atual do [fornecedor](https://github.com/yt-dlp/yt-dlp#release-files) só pode causar uma recusa caso divirja. O cliente exige uma assinatura válida, inequívoca e temporalmente coerente de SHA2-256SUMS. A chave fixa não tem vencimento declarado. O [gpgv](https://www.gnupg.org/documentation/manuals/gnupg/gpgv.html) pressupõe confiança no chaveiro e não descobre revogações. Não atualize esse chaveiro por importação automática.
+3. A [atestação de release imutável](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) pode vincular tag, revisão e ativos. Esta experiência não verifica uma atestação Sigstore e não usa o campo immutable como prova criptográfica. O mesmo documento OpenPGP autentica o SHA-256 do PE e do tar. Sem extrair nem executar a fonte, verificam-se origem, canal estável, versão, formato do identificador de revisão e licença. O PE precisa ser x64, identificar yt-dlp.exe, corresponder à versão exata e conter os avisos conferidos. O GitHub por HTTPS informa a publicação e o vínculo atual da tag. Não se comprova uma compilação reproduzível a partir do commit.
+4. Antes do primeiro processo candidato, todos esses controles e as revogações conhecidas precisam passar. Só então são exercitados os comandos de vídeo e áudio do downloader em loopback, sem plug-ins, proxy ou mídias pessoais. A sonda exige que o yt-dlp reconheça a versão do Deno verificado. O FFprobe verifica as faixas do MP4 e do MP3. Isso não comprova compatibilidade com todos os sites. Regras desconhecidas do arquivo _update_spec interrompem a atualização. O cliente não avalia expressões regulares recebidas da rede.
+5. O bloqueio de uso, o staging por operação e o diário de troca protegem a versão em uso. Só a sonda final bem-sucedida permite gravar atomicamente o registro de ativação e o piso de versão. Uma interrupção antes disso exige revalidar a versão anterior. Só pacotes anteriores reconhecidos integralmente são limpos. Pastas desconhecidas ou alteradas são preservadas.
+
+## Uso offline e limites
+
+O cliente conserva na pasta ativa o executável, a fonte compactada, o manifesto assinado, a assinatura e os dois avisos exatos. A reabertura verifica novamente o conjunto usando a chave distribuída. A cache em memória é indexada pelo conteúdo dos arquivos. A edição de um JSON e o recálculo de hashes locais não criam uma assinatura. Aprovações preexistentes continuam restringindo a mesma versão e bloqueios prevalecem. O vencimento do catálogo do projeto não concede autorização de instalação. Para o yt-dlp a prova independente permite uma aquisição sem renovação periódica desse catálogo.
+
+Não há canal remoto de revogações do projeto configurado nesta composição. Uma nova versão do aplicativo pode levar novos bloqueios. A infraestrutura de catálogo assinado só teria esse papel com chaves e endereço previamente provisionados. A consulta detecta mudança da chave publicada e só aceita a última oferta elegível. A retirada de uma publicação não revoga automaticamente cópias offline. Falha de rede não desautoriza a cópia local íntegra. Se a ativa não passar, a cópia de fábrica também precisa ser autorizada antes do uso.
+
+Uma chave comprometida junto com o canal de publicação, falha do fornecedor, congelamento de metadados ou restauração completa do perfil continuam sendo riscos. O piso local sobrevive à reinicialização, mas não é um contador protegido por hardware. Este desenho não implementa todas as [garantias do TUF](https://theupdateframework.io/docs/security/). Troca de chave, revogação emergencial, nova prova de origem, regra desconhecida ou incompatibilidade do runtime podem exigir manutenção excepcional.
+
+## Laboratório isolado
+
+Use `tools/stage_yt_vendor.py` no ambiente de compilação já preparado, passando a origem local dos binários GnuPG conferidos, a chave pública histórica e o destino **yt-verifier**. O roteiro rejeita hashes divergentes. Na execução por fontes esse diretório fica junto aos módulos. Na compilação de ensaio ele entra como dados em **yt-verifier** junto aos módulos pefile e PyInstaller.archive.readers já presentes no ambiente de compilação. O professor não instala ferramentas. O patch não distribui executáveis ou chaves de teste.
+
+A inclusão desse conjunto no instalador e no portátil está fora deste ensaio. Antes de distribuí-lo, preparar fontes correspondentes, licenças e avisos dos binários adicionais e validar a composição e o pacote final. Não desativar os controles de distribuição existentes.

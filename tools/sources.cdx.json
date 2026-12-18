@@ -170,7 +170,7 @@
       "properties": [
         {
           "name": "edu:role",
-          "value": "build"
+          "value": "runtime dependency"
         },
         {
           "name": "edu:wheel",
@@ -314,7 +314,7 @@
       "properties": [
         {
           "name": "edu:role",
-          "value": "build"
+          "value": "runtime dependency"
         },
         {
           "name": "edu:wheel",
@@ -664,6 +664,851 @@
         {
           "name": "edu:role",
           "value": "runtime"
+        },
+        {
+          "name": "edu:qt-patch",
+          "value": "CVE-2026-124650"
+        },
+        {
+          "name": "edu:qt-manifest-sha256",
+          "value": "133d2b4f33a971ab9186898e201a69defeb723e776dc350ba1cc0c5d31c94df2"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/Qt6Core.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e7737a205e2564bcf5071e086204ceada2afd2d5b05f129642b99694c0f9c77a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/Qt6Core.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/Qt6Gui.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "27f207c86e149f4786d1c6bfb843575d386361cec088f1d3abbbd762f4a317bb"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/Qt6Gui.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/Qt6Network.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7187f3433344d6559184a641db992d692ffab452aa8a222cc33aa97187eebc5c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/Qt6Network.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/Qt6Svg.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0c7481ba3212e2dcc63a556b9a304b7b7b137f4a2ef34c868974f6d1f05762b3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/Qt6Svg.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/Qt6SvgWidgets.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1908ba4afaf98b1a616eb83ed2e3fd2761e53898fe939dc29f4b94dc1173fb1b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/Qt6SvgWidgets.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "test"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/Qt6Test.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "24eaa5c8591804ab5844f9513fca202cdca947dc440d061c9301878a1f46cec2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/Qt6Test.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "test"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/Qt6Widgets.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7547469edc03184af7d5ff4b641474cc36292863b837f8155d690912c7419b73"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/Qt6Widgets.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/plugins/generic/qtuiotouchplugin.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8eb087dc9151aa4dd32f57221d9cbef48f658ad7a3eea459296dde468e304155"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/plugins/generic/qtuiotouchplugin.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/plugins/iconengines/qsvgicon.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "01a932ccc039dec6774b967f7454067293302f9cc4092e23bfec760d3d198a31"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/plugins/iconengines/qsvgicon.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/plugins/imageformats/qgif.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "092bf7a95e0492bdd6ea1618c0ab667af8d8f3969bbb80a6c14a575ccc6f90ff"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/plugins/imageformats/qgif.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/plugins/imageformats/qicns.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ec323b766bafa71c9219637ab666e92c6c1f92224ed9606f88047f4ab92fde05"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/plugins/imageformats/qicns.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/plugins/imageformats/qico.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "af1903c1955485945fc406aaf6ab463a287b33bd3c6b87570f7f1dd775fd9cf8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/plugins/imageformats/qico.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/plugins/imageformats/qjpeg.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "45f6c50b2c2acbc0f82cf79befacb4f33881ac4e4351eac0fa4e7c7e6fabb553"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/plugins/imageformats/qjpeg.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/plugins/imageformats/qsvg.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "68c59c7d80947bb4ee633533cf4b1b128439f30baee4cda6ffaaa708a6f2c868"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/plugins/imageformats/qsvg.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/plugins/imageformats/qtga.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e9a098937418182cc125fcf942e4ae1fc4a0db14532476e272b46e5e41cf3aa8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/plugins/imageformats/qtga.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/plugins/imageformats/qtiff.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a81e606978300846faf6996641d0a080b0381d95729d0852812765cdba3cea22"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/plugins/imageformats/qtiff.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/plugins/imageformats/qwbmp.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8686f7b028d6267e6e0c90219b27ea0ca779e3494d6e2676bad17b9314846032"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/plugins/imageformats/qwbmp.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/plugins/imageformats/qwebp.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e78754b1a58745a98e86b900e09e7e3aa265b49f63ee4b4a56cbe5b04406893c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/plugins/imageformats/qwebp.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/plugins/networkinformation/qnetworklistmanager.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "910625c6354326f49673e0b3b9d172a05a68a30e205e8dc3c8bdb3f5a500e146"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/plugins/networkinformation/qnetworklistmanager.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/plugins/platforms/qdirect2d.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1b47269256c13222d6d2b60f6f5ad7be6a67e4b143211499a017778b5bff0bc9"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/plugins/platforms/qdirect2d.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/plugins/platforms/qminimal.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e581496b72f1b6011ad11746f221991e8bb815b289f02af55093000d6c676ec9"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/plugins/platforms/qminimal.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/plugins/platforms/qoffscreen.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "59ee6a88d9e09601bbe95a0b53bfa0a51371dd566536b891b05f87b9cc41f20a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/plugins/platforms/qoffscreen.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/plugins/platforms/qwindows.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "72a94d4b6cc96c36036f68701ed3cb36a4f18253cdaa354d6efd14ce8472f9e2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/plugins/platforms/qwindows.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/plugins/styles/qmodernwindowsstyle.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "09c1dbb9237c494c453ec1284144c53a99bcb1a859795185d505ad20f27f71b5"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/plugins/styles/qmodernwindowsstyle.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/plugins/tls/qcertonlybackend.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7784c4d177922dc6782317f44fb6c9abc3e1ebb1e70a6ef890e84ea361a119d9"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/plugins/tls/qcertonlybackend.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/plugins/tls/qopensslbackend.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5e180bc95b4addfd6a1d2c6e8a7bcba0d07804aa4db0d8e30cceafabb30727ed"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/plugins/tls/qopensslbackend.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "6.12.1"
+    },
+    {
+      "bom-ref": "Qt/plugins/tls/qschannelbackend.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "515b5ca433f95ca305a6dc04280081a4742970cbddacde8e7fb7c70a472c4770"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only and module notices"
+          }
+        }
+      ],
+      "name": "Qt/plugins/tls/qschannelbackend.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
         }
       ],
       "type": "library",
@@ -2069,6 +2914,285 @@
       "version": "variable"
     },
     {
+      "bom-ref": "Midia/avcodec-62.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "adc6b9665e887449a7cc84fb642ad3bf7ee680da3bd6a833271936cdbd0da8ec"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-or-later and codec notices"
+          }
+        }
+      ],
+      "name": "Midia/avcodec-62.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "n8.1.4-41-gffe6cbcbb3-20261216 win64-lgpl-shared-8.1"
+    },
+    {
+      "bom-ref": "Midia/avdevice-62.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d26351f2c07883d427008a334fb67e17abdc67839a858f31af99bc36d0da67c7"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-or-later and codec notices"
+          }
+        }
+      ],
+      "name": "Midia/avdevice-62.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "n8.1.4-41-gffe6cbcbb3-20261216 win64-lgpl-shared-8.1"
+    },
+    {
+      "bom-ref": "Midia/avfilter-11.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c826bb1e03375784e7e192a5cb920497f0276e5c1027aaeb648c885ba03aff38"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-or-later and codec notices"
+          }
+        }
+      ],
+      "name": "Midia/avfilter-11.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "n8.1.4-41-gffe6cbcbb3-20261216 win64-lgpl-shared-8.1"
+    },
+    {
+      "bom-ref": "Midia/avformat-62.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "da2227416616afb46b1476f4258b82a47d1695d3d4ddcf0e874a668fd36847a5"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-or-later and codec notices"
+          }
+        }
+      ],
+      "name": "Midia/avformat-62.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "n8.1.4-41-gffe6cbcbb3-20261216 win64-lgpl-shared-8.1"
+    },
+    {
+      "bom-ref": "Midia/avutil-60.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "678914a90836640beb41c308c592aa747530a9ca22a41e2daeb60202cb9fc198"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-or-later and codec notices"
+          }
+        }
+      ],
+      "name": "Midia/avutil-60.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "n8.1.4-41-gffe6cbcbb3-20261216 win64-lgpl-shared-8.1"
+    },
+    {
+      "bom-ref": "Midia/ffmpeg.exe",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "134ba5d1bb2ad87c2e61ff11f84a08d21ea16f5490c7bf2d62951ee8577fd66b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-or-later and codec notices"
+          }
+        }
+      ],
+      "name": "Midia/ffmpeg.exe",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "application",
+      "version": "n8.1.4-41-gffe6cbcbb3-20261216 win64-lgpl-shared-8.1"
+    },
+    {
+      "bom-ref": "Midia/ffprobe.exe",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "87cb47d6bf8e3de2d13db89ef6148003ed08fa82f4b0d9479839243e0d827135"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-or-later and codec notices"
+          }
+        }
+      ],
+      "name": "Midia/ffprobe.exe",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "application",
+      "version": "n8.1.4-41-gffe6cbcbb3-20261216 win64-lgpl-shared-8.1"
+    },
+    {
+      "bom-ref": "Midia/swresample-6.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "68a1756daba1736eebdcd6a7e26bb2d9e6a0cffd5383f6373f87c0fd808cbd74"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-or-later and codec notices"
+          }
+        }
+      ],
+      "name": "Midia/swresample-6.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "n8.1.4-41-gffe6cbcbb3-20261216 win64-lgpl-shared-8.1"
+    },
+    {
+      "bom-ref": "Midia/swscale-9.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cdfca8a057cd571c1cb738bb837cab3a343ca5de8cae6809cf21b25a934d6829"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-or-later and codec notices"
+          }
+        }
+      ],
+      "name": "Midia/swscale-9.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "n8.1.4-41-gffe6cbcbb3-20261216 win64-lgpl-shared-8.1"
+    },
+    {
       "bom-ref": "deno.exe",
       "externalReferences": [
         {
@@ -2100,68 +3224,6 @@
       "version": "2.9.5 x86_64-pc-windows-msvc"
     },
     {
-      "bom-ref": "ffmpeg.exe",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "88f0453c46dbf83d3da583a3ececcba6f2b82169c89a9b4254c481267e7135f8"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "LGPL-3.0-or-later and codec notices"
-          }
-        }
-      ],
-      "name": "ffmpeg.exe",
-      "properties": [
-        {
-          "name": "edu:role",
-          "value": "bundled"
-        }
-      ],
-      "type": "application",
-      "version": "n8.1.2-44-g7c533d0f86-20260825 win64-lgpl-8.1"
-    },
-    {
-      "bom-ref": "ffprobe.exe",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "07a26215e0c482407412eeba88fd169caa97c8cbcd0c567cf9c6cfba6f2843c7"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "LGPL-3.0-or-later and codec notices"
-          }
-        }
-      ],
-      "name": "ffprobe.exe",
-      "properties": [
-        {
-          "name": "edu:role",
-          "value": "bundled"
-        }
-      ],
-      "type": "application",
-      "version": "n8.1.2-44-g7c533d0f86-20260825 win64-lgpl-8.1"
-    },
-    {
       "bom-ref": "yt-dlp.exe",
       "externalReferences": [
         {
@@ -2172,7 +3234,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "66674953fe251b89f4d08c5f0e35e0728679bd67ab3d7d05c0562af101dd3e7a"
+          "content": "4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6"
         }
       ],
       "licenses": [
@@ -2190,7 +3252,372 @@
         }
       ],
       "type": "application",
-      "version": "2026.08.19"
+      "version": "2026.12.12"
+    },
+    {
+      "bom-ref": "yt-verifier/gpgv.exe",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://repo.msys2.org/msys/x86_64/gnupg-2.4.9-3-x86_64.pkg.tar.zst"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e5b9f232083ac4c7427ad4923e21d26bae0c8b8554db3344ef388088f92919fe"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "See Licencas/YT_VERIFIER_NOTICES.txt"
+          }
+        }
+      ],
+      "name": "yt-verifier/gpgv.exe",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "application",
+      "version": "2.4.9-3"
+    },
+    {
+      "bom-ref": "yt-verifier/keyring.gpg",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/yt-dlp/yt-dlp/blob/2026.12.12/public.key"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "37c26884ec87abd20e37869a40a86c1c6a3e3683190d7057b2ee0ab021d55312"
+        }
+      ],
+      "name": "yt-verifier/keyring.gpg",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "verification key"
+        }
+      ],
+      "type": "file",
+      "version": "AC0CBBE6848D6A873464AF4E57CF65933B5A7581"
+    },
+    {
+      "bom-ref": "yt-verifier/msys-2.0.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://raw.githubusercontent.com/git-for-windows/pacman-repo/9480e86dc335e5d144ba1c3414ebc8984aaaed97/msys2-runtime-3.6.10-1-x86_64.pkg.tar.xz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e55be2d89f2756f540a8f2acf18cd14bf275d1187a32d5189946ee5c896bcf03"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "See Licencas/YT_VERIFIER_NOTICES.txt"
+          }
+        }
+      ],
+      "name": "yt-verifier/msys-2.0.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "3.6.10-1"
+    },
+    {
+      "bom-ref": "yt-verifier/msys-assuan-9.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://repo.msys2.org/msys/x86_64/libassuan-3.0.2-1-x86_64.pkg.tar.zst"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3eaf1c57c85b1ca2303e7d9544c0a96507f483aae7ae5a1125dfde09bdb12b26"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "See Licencas/YT_VERIFIER_NOTICES.txt"
+          }
+        }
+      ],
+      "name": "yt-verifier/msys-assuan-9.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "3.0.2-1"
+    },
+    {
+      "bom-ref": "yt-verifier/msys-bz2-1.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://repo.msys2.org/msys/x86_64/libbz2-1.0.8-4-x86_64.pkg.tar.zst"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1082896c71da5e62dfd8e421fba35fa3123e6e1e2782381c08258917117b51cd"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "See Licencas/YT_VERIFIER_NOTICES.txt"
+          }
+        }
+      ],
+      "name": "yt-verifier/msys-bz2-1.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "1.0.8-4"
+    },
+    {
+      "bom-ref": "yt-verifier/msys-gcc_s-seh-1.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://repo.msys2.org/msys/x86_64/gcc-libs-15.3.0-1-x86_64.pkg.tar.zst"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "59b816ee2880c2140ac8d7726f59e4e7435e309f272a80fd590d3130215f77f5"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "See Licencas/YT_VERIFIER_NOTICES.txt"
+          }
+        }
+      ],
+      "name": "yt-verifier/msys-gcc_s-seh-1.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "15.3.0-1"
+    },
+    {
+      "bom-ref": "yt-verifier/msys-gcrypt-20.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://repo.msys2.org/msys/x86_64/libgcrypt-1.12.2-1-x86_64.pkg.tar.zst"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "660e7e5441e6ddb9debb5db0f04b3e56c0cf7a6a22be14958a40b366e5f32e1c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "See Licencas/YT_VERIFIER_NOTICES.txt"
+          }
+        }
+      ],
+      "name": "yt-verifier/msys-gcrypt-20.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "1.12.2-1"
+    },
+    {
+      "bom-ref": "yt-verifier/msys-gpg-error-0.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://repo.msys2.org/msys/x86_64/libgpg-error-1.61-1-x86_64.pkg.tar.zst"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a53ec385fd2133d39dd6074ee8262a6904d0c5f63ec30720e0d8acb1a75fd38c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "See Licencas/YT_VERIFIER_NOTICES.txt"
+          }
+        }
+      ],
+      "name": "yt-verifier/msys-gpg-error-0.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "1.61-1"
+    },
+    {
+      "bom-ref": "yt-verifier/msys-iconv-2.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://repo.msys2.org/msys/x86_64/libiconv-1.19-1-x86_64.pkg.tar.zst"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "50012969ed96a5232220185d2fc1ac1e3abe5790f6b3027f4fc3c4cad3fd38f0"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "See Licencas/YT_VERIFIER_NOTICES.txt"
+          }
+        }
+      ],
+      "name": "yt-verifier/msys-iconv-2.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "1.19-1"
+    },
+    {
+      "bom-ref": "yt-verifier/msys-intl-8.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://repo.msys2.org/msys/x86_64/libintl-0.22.5-1-x86_64.pkg.tar.zst"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "50f7de0c712d867ddca2c9eb8562ca6ee2d69e120e798ec6126ad29dd1ed5402"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "See Licencas/YT_VERIFIER_NOTICES.txt"
+          }
+        }
+      ],
+      "name": "yt-verifier/msys-intl-8.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "0.22.5-1"
+    },
+    {
+      "bom-ref": "yt-verifier/msys-npth-0.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://repo.msys2.org/msys/x86_64/libnpth-1.8-1-x86_64.pkg.tar.zst"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "740e76727c26411d263788f175e4d12420a88079544bb690fd3a2f4d97f4845b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "See Licencas/YT_VERIFIER_NOTICES.txt"
+          }
+        }
+      ],
+      "name": "yt-verifier/msys-npth-0.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "1.8-1"
+    },
+    {
+      "bom-ref": "yt-verifier/msys-z.dll",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://repo.msys2.org/msys/x86_64/zlib-1.3.2-1-x86_64.pkg.tar.zst"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f548bb1632160282c3853415182d695c655d0eb7c12aa42a0538161898694b6f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "See Licencas/YT_VERIFIER_NOTICES.txt"
+          }
+        }
+      ],
+      "name": "yt-verifier/msys-z.dll",
+      "properties": [
+        {
+          "name": "edu:role",
+          "value": "bundled"
+        }
+      ],
+      "type": "library",
+      "version": "1.3.2-1"
     },
     {
       "bom-ref": "Leptonica",
@@ -2352,7 +3779,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://github.com/yt-dlp/yt-dlp/releases/tag/2026.11.23"
+          "url": "https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12"
         }
       ],
       "licenses": [
@@ -2370,11 +3797,11 @@
         },
         {
           "name": "edu:asset-sha256",
-          "value": "622ed48023cac1daa52a3bf3a6ac38f03514de214b5f0fa069389fd0f6d17e5c"
+          "value": "4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6"
         },
         {
           "name": "edu:asset-sha256",
-          "value": "40cbeef6bd7c0377479fe87e41add10488a511a1001519b7d4ba2ff67fba618c"
+          "value": "5c7f6f4e4a3be743b9e3bbf13f46a281e8441b8d921a4c4a55d639c0849b4949"
         },
         {
           "name": "edu:asset-sha256",
@@ -2387,7 +3814,7 @@
       ],
       "scope": "optional",
       "type": "application",
-      "version": "2026.11.23"
+      "version": "2026.12.12"
     },
     {
       "bom-ref": "catalog/deno",
@@ -2436,7 +3863,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://github.com/BtbN/FFmpeg-Builds/releases/tag/autobuild-2026-08-25-13-06"
+          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-16-13-58"
         }
       ],
       "licenses": [
@@ -2454,11 +3881,39 @@
         },
         {
           "name": "edu:asset-sha256",
-          "value": "88f0453c46dbf83d3da583a3ececcba6f2b82169c89a9b4254c481267e7135f8"
+          "value": "adc6b9665e887449a7cc84fb642ad3bf7ee680da3bd6a833271936cdbd0da8ec"
         },
         {
           "name": "edu:asset-sha256",
-          "value": "07a26215e0c482407412eeba88fd169caa97c8cbcd0c567cf9c6cfba6f2843c7"
+          "value": "d26351f2c07883d427008a334fb67e17abdc67839a858f31af99bc36d0da67c7"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "c826bb1e03375784e7e192a5cb920497f0276e5c1027aaeb648c885ba03aff38"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "da2227416616afb46b1476f4258b82a47d1695d3d4ddcf0e874a668fd36847a5"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "678914a90836640beb41c308c592aa747530a9ca22a41e2daeb60202cb9fc198"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "134ba5d1bb2ad87c2e61ff11f84a08d21ea16f5490c7bf2d62951ee8577fd66b"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "87cb47d6bf8e3de2d13db89ef6148003ed08fa82f4b0d9479839243e0d827135"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "68a1756daba1736eebdcd6a7e26bb2d9e6a0cffd5383f6373f87c0fd808cbd74"
+        },
+        {
+          "name": "edu:asset-sha256",
+          "value": "cdfca8a057cd571c1cb738bb837cab3a343ca5de8cae6809cf21b25a934d6829"
         },
         {
           "name": "edu:asset-sha256",
@@ -2466,12 +3921,12 @@
         },
         {
           "name": "edu:asset-sha256",
-          "value": "b2610f994f7cade5a3e70a9639b424f9f48c030806cadae3e2d684c37035fb56"
+          "value": "d1304678a790d4b0ffef8ae990637cc67fcadf642e835f8498a39db6430326e9"
         }
       ],
       "scope": "optional",
       "type": "application",
-      "version": "8.1.2"
+      "version": "8.1.4"
     },
     {
       "bom-ref": "catalog/ocr",
@@ -2612,6 +4067,33 @@
         "shiboken6",
         "CPython",
         "Qt",
+        "Qt/Qt6Core.dll",
+        "Qt/Qt6Gui.dll",
+        "Qt/Qt6Network.dll",
+        "Qt/Qt6Svg.dll",
+        "Qt/Qt6SvgWidgets.dll",
+        "Qt/Qt6Test.dll",
+        "Qt/Qt6Widgets.dll",
+        "Qt/plugins/generic/qtuiotouchplugin.dll",
+        "Qt/plugins/iconengines/qsvgicon.dll",
+        "Qt/plugins/imageformats/qgif.dll",
+        "Qt/plugins/imageformats/qicns.dll",
+        "Qt/plugins/imageformats/qico.dll",
+        "Qt/plugins/imageformats/qjpeg.dll",
+        "Qt/plugins/imageformats/qsvg.dll",
+        "Qt/plugins/imageformats/qtga.dll",
+        "Qt/plugins/imageformats/qtiff.dll",
+        "Qt/plugins/imageformats/qwbmp.dll",
+        "Qt/plugins/imageformats/qwebp.dll",
+        "Qt/plugins/networkinformation/qnetworklistmanager.dll",
+        "Qt/plugins/platforms/qdirect2d.dll",
+        "Qt/plugins/platforms/qminimal.dll",
+        "Qt/plugins/platforms/qoffscreen.dll",
+        "Qt/plugins/platforms/qwindows.dll",
+        "Qt/plugins/styles/qmodernwindowsstyle.dll",
+        "Qt/plugins/tls/qcertonlybackend.dll",
+        "Qt/plugins/tls/qopensslbackend.dll",
+        "Qt/plugins/tls/qschannelbackend.dll",
         "OpenSSL/CPython",
         "OpenSSL/cryptography",
         "Expat",
@@ -2652,10 +4134,29 @@
         "PDFium",
         "Inno Setup",
         "Nunito Sans",
+        "Midia/avcodec-62.dll",
+        "Midia/avdevice-62.dll",
+        "Midia/avfilter-11.dll",
+        "Midia/avformat-62.dll",
+        "Midia/avutil-60.dll",
+        "Midia/ffmpeg.exe",
+        "Midia/ffprobe.exe",
+        "Midia/swresample-6.dll",
+        "Midia/swscale-9.dll",
         "deno.exe",
-        "ffmpeg.exe",
-        "ffprobe.exe",
         "yt-dlp.exe",
+        "yt-verifier/gpgv.exe",
+        "yt-verifier/keyring.gpg",
+        "yt-verifier/msys-2.0.dll",
+        "yt-verifier/msys-assuan-9.dll",
+        "yt-verifier/msys-bz2-1.dll",
+        "yt-verifier/msys-gcc_s-seh-1.dll",
+        "yt-verifier/msys-gcrypt-20.dll",
+        "yt-verifier/msys-gpg-error-0.dll",
+        "yt-verifier/msys-iconv-2.dll",
+        "yt-verifier/msys-intl-8.dll",
+        "yt-verifier/msys-npth-0.dll",
+        "yt-verifier/msys-z.dll",
         "Leptonica",
         "Tesseract",
         "tessdata_fast/por.traineddata",

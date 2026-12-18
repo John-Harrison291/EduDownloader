@@ -589,7 +589,12 @@ class InternalWorkspace(QObject):
         if confirm(
             self.components,
             "Aplicar atualização?",
-            f"Baixar e aplicar a versão homologada {offer.version} de {PURPOSE[key][0]} ({self._component_names[key]}) no seu perfil do EduDownloader?",
+            (
+                f"Baixar e testar a versão oficial {offer.version} do yt-dlp neste computador? "
+                "Ela só será aplicada se passar nas verificações automáticas."
+                if key is ComponentId.YT_DLP
+                else f"Baixar e aplicar a versão homologada {offer.version} de {PURPOSE[key][0]} ({self._component_names[key]}) no seu perfil do EduDownloader?"
+            ),
             "Aplicar atualização",
             "Manter versão",
         ):

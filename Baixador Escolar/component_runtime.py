@@ -21,8 +21,11 @@ def verified_executables(base_dir, component):
     managed = active_component(base_dir, component)
     if managed:
         return tuple(managed[0] / name for name in names)
+    paths = tuple(get_tool_path(name, base_dir) for name in names)
     verify_bundled(base_dir, component)
-    return tuple(get_tool_path(name, base_dir) for name in names)
+    if paths != tuple(get_tool_path(name, base_dir) for name in names):
+        raise OSError("component_path_changed")
+    return paths
 
 
 def active_component(base_dir: Path, name: str):

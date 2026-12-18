@@ -102,6 +102,9 @@ COMPONENT_SOURCES = (
     "component_catalog",
     "component_smoke",
     "component_updates",
+    "yt_vendor",
+    "yt_vendor_probe",
+    "yt_vendor_proof",
 )
 COMMUNITY_DATA = {
     "installer/libreoffice-preview-dictionaries.json": "installer/libreoffice-preview-dictionaries.json",
@@ -132,6 +135,50 @@ EXCLUDED_MODULES = (
 )
 
 
+# Módulos originais do wheel 6.21.0. O leitor de CArchive não precisa das
+# rotinas de compilação ou descoberta do ambiente de desenvolvimento.
+READER_FILES = {
+    "archive/__init__.py": "7cd1a1b31d26e6cf62ab8c8cbc7e89d6d234bf350a59deb694840d4a72931821",
+    "archive/readers.py": "e5cf8a33bc68ed2c94d52da68780094b5c359f4c38cf35af004edc90016a3613",
+    "loader/__init__.py": "32c4858e22cc2c967b42150fa550562a2c839c2cebcaab91cabdf6f4da020022",
+    "loader/pyimod01_archive.py": "38d2c8b801b6c2165d44bc40f47bc1e230110272003da67d4d4eaa59af4ff397",
+}
+
+
+def reader_sources():
+    import hashlib
+    from importlib.metadata import distribution
+
+    package = distribution("pyinstaller")
+    if package.version != "6.21.0":
+        raise ValueError("Versão inesperada do leitor CArchive")
+    files = {"__init__.py": b""}
+    for name, expected in READER_FILES.items():
+        path = Path(package.locate_file("PyInstaller/" + name))
+        if any(p.is_symlink() or p.is_junction() for p in (path, *path.parents)):
+            raise ValueError("Origem redirecionada do leitor")
+        raw = path.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != expected:
+            raise ValueError("Leitor CArchive divergente")
+        files[name] = raw
+    return files
+
+
+def _stage_reader(target):
+    for name, raw in reader_sources().items():
+        file = target / "reader" / "PyInstaller" / name
+        file.parent.mkdir(exist_ok=True, parents=True)
+        file.write_bytes(raw)
+    hook = target / "reader-hooks/pre_find_module_path/hook-PyInstaller.py"
+    hook.parent.mkdir(parents=True)
+    hook.write_text(
+        "from pathlib import Path\n\n"
+        "def pre_find_module_path(api):\n"
+        "    api.search_dirs = [str(Path(__file__).resolve().parents[2] / 'reader')]\n",
+        encoding="utf8",
+    )
+
+
 def stage_sources(root: Path, target: Path, profile: EditionBuildProfile) -> None:
     """Fresh staging only. Never copy a working tree recursively or private tooling."""
     windows_version = tuple(int(part) for part in profile.app_version.split(".")) + (0,)
@@ -140,6 +187,7 @@ def stage_sources(root: Path, target: Path, profile: EditionBuildProfile) -> Non
     ):
         raise ValueError("Invalid Windows product version")
     target.mkdir(parents=True, exist_ok=False)
+    _stage_reader(target)
     sources = [f"{name}.py" for name in SHARED_SOURCES] + [profile.entrypoint]
     sources.extend(QT_SOURCES)
     sources.extend(f"{name}.py" for name in COMPONENT_SOURCES)

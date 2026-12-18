@@ -125,6 +125,27 @@ def safe_version(version):
     )
 
 
+def _yt_error(code):
+    if code in {
+        "incompatible_platform",
+        "incompatible_deno",
+        "incompatible_media",
+        "unknown_compatibility_rule",
+        "component_probe_failed",
+    }:
+        return "Não foi possível confirmar a compatibilidade desta versão."
+    if code in {"connection_unavailable", "network_failure", "http_failure"}:
+        return "Não foi possível consultar o fornecedor. Confira a conexão."
+    return {
+        "key_changed": "A chave do fornecedor mudou. Aguarde uma verificação de segurança.",
+        "component_release_revoked": "Esta versão foi bloqueada por segurança.",
+        "vendor_downgrade": "Esta versão é anterior à última atualização verificada.",
+        "insufficient_space": "Espaço insuficiente para validar a atualização.",
+        "offer_changed": "A publicação mudou. Consulte novamente antes de aplicar.",
+        "download_active": "Aguarde o fim dos downloads.",
+    }.get(code, "Não foi possível validar o pacote. A atualização foi recusada.")
+
+
 class Maintenance:
     def __init__(self, profile, cancel_event=None):
         self.profile = Path(profile)
@@ -223,8 +244,7 @@ class Maintenance:
         return YtDlpUpdateService(
             self.roots,
             usage_gate=usage_gate,
-            approval=self.managed.approve_yt_dlp,
-            notices_provider=self.managed.yt_dlp_notices,
+            vendor_updates=True,
         )
 
     def query(self, key, gate):
@@ -232,14 +252,21 @@ class Maintenance:
         try:
             self.managed.refresh_catalogue()
         except (OSError, ValueError):
-            pass  # O serviço revalida o catálogo local na aquisição.
+            if key is ComponentId.YT_DLP:
+                return (
+                    item,
+                    None,
+                    "Não foi possível verificar os bloqueios de segurança.",
+                )
         if key is ComponentId.YT_DLP:
-            check = self.yt_service(gate).check()
+            check = self.yt_service(gate).check(cancel=self.cancel_event)
+            if check.status is UpdateCheckStatus.NOT_APPROVED:
+                return item, None, _yt_error(check.diagnostic_code)
             if check.status is UpdateCheckStatus.UPDATE_AVAILABLE:
                 return (
                     item,
                     Offer(key, check.release, check.release.version),
-                    "Atualização homologada disponível.",
+                    "Versão oficial disponível. O aplicativo vai validá-la antes de usar.",
                 )
             return (
                 item,
@@ -247,7 +274,6 @@ class Maintenance:
                 {
                     UpdateCheckStatus.UP_TO_DATE: "Versão atual nesta linha.",
                     UpdateCheckStatus.CHECK_FAILED: "Não foi possível consultar a versão.",
-                    UpdateCheckStatus.NOT_APPROVED: "Versão publicada sem pacote homologado.",
                 }[check.status],
             )
         observation = self.observer.check(key, item.version)
@@ -283,6 +309,10 @@ class Maintenance:
                 offer.package, cancel=cancel, progress=report
             )
         if status is UpdateStatus.UPDATED:
+            if code == "finalization_pending":
+                return (
+                    "Versão validada. Reabra o aplicativo para concluir a atualização."
+                )
             if offer.component is ComponentId.LIBREOFFICE:
                 self.remember_managed()
             return "Atualização concluída."
@@ -290,6 +320,8 @@ class Maintenance:
             return "Atualização cancelada."
         if status is UpdateStatus.BUSY or code in ("download_active", "component_busy"):
             return "Componente em uso. Tente novamente ao terminar a tarefa."
+        if offer.component is ComponentId.YT_DLP:
+            return _yt_error(code)
         return "A atualização não pôde ser concluída. Verifique o componente."
 
     def repair(self, gate):

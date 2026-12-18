@@ -1,18 +1,26 @@
 FFMPEG / FFPROBE — BASELINE ATIVA BTBN
 
 Componente: FFmpeg e FFprobe
-Versão: n8.1.2-44-g7c533d0f86-20260825 win64-lgpl-8.1
+Versão: n8.1.4-41-gffe6cbcbb3-20261216 win64-lgpl-shared-8.1
 Provedor ativo: BtbN/FFmpeg-Builds
-Arquivos distribuídos: ffmpeg.exe e ffprobe.exe
+Pasta Midia com ffmpeg.exe, ffprobe.exe e sete DLLs privadas
 Licença declarada pela build ativa: LGPL-3.0-or-later
 Texto da licença: FFMPEG_BTBN_LICENSE.txt
 GPLv3 incorporada pela LGPLv3: yt-dlp/GPL-3.0.txt
-libmp3lame: fonte SVN r6761 e textos LGPL preservados no bundle correspondente.
+Receita BtbN 0b392d468c422feddf541738819e53fcc5a857c4.
 
 ffmpeg.exe SHA-256:
-88F0453C46DBF83D3DA583A3ECECCBA6F2B82169C89A9B4254C481267E7135F8
+134BA5D1BB2AD87C2E61FF11F84A08D21EA16F5490C7BF2D62951EE8577FD66B
 ffprobe.exe SHA-256:
-07A26215E0C482407412EEBA88FD169CAA97C8CBCD0C567CF9C6CFBA6F2843C7
+87CB47D6BF8E3DE2D13DB89EF6148003ED08FA82F4B0D9479839243E0D827135
 
-Fonte correspondente e modo de entrega futuro: THIRD_PARTY_SOURCE_INFORMATION.txt.
-O bundle foi preservado localmente; nenhum asset público foi criado nesta etapa.
+Fonte correspondente e condições de substituição em THIRD_PARTY_SOURCE_INFORMATION.txt.
+O pacote de fontes inclui as receitas e instruções de religação, também para as dependências estáticas.
+Os arquivos abaixo pertencem à mesma compilação compartilhada.
+avcodec-62.dll  ADC6B9665E887449A7CC84FB642AD3BF7EE680DA3BD6A833271936CDBD0DA8EC
+avdevice-62.dll  D26351F2C07883D427008A334FB67E17ABDC67839A858F31AF99BC36D0DA67C7
+avfilter-11.dll  C826BB1E03375784E7E192A5CB920497F0276E5C1027AAEB648C885BA03AFF38
+avformat-62.dll  DA2227416616AFB46B1476F4258B82A47D1695D3D4DDCF0E874A668FD36847A5
+avutil-60.dll  678914A90836640BEB41C308C592AA747530A9CA22A41E2DAEB60202CB9FC198
+swresample-6.dll  68A1756DABA1736EEBDCD6A7E26BB2D9E6A0CFFD5383F6373F87C0FD808CBD74
+swscale-9.dll  CDFCA8A057CD571C1CB738BB837CAB3A343CA5DE8CAE6809CF21B25A934D6829

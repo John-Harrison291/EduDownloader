@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, replace
+from datetime import UTC, datetime
 from functools import lru_cache
 import hashlib
 import json
@@ -51,9 +52,27 @@ from paths import (
     get_managed_components_dir,
     get_tool_path,
 )
-from yt_dlp_update import OfficialTransport, UpdateCancelled, UpdateError, UpdateStatus
+from yt_dlp_update import (
+    RELEASE_ROOT,
+    SOURCE_ROOT,
+    OfficialTransport,
+    UpdateCancelled,
+    UpdateError,
+    UpdateStatus,
+)
 
 
+MEDIA_DLLS = frozenset(
+    [
+        "avcodec-62.dll",
+        "avdevice-62.dll",
+        "avfilter-11.dll",
+        "avformat-62.dll",
+        "avutil-60.dll",
+        "swresample-6.dll",
+        "swscale-9.dll",
+    ]
+)
 TOOL_FILES = {
     "deno": frozenset({"deno.exe"}),
     "ffmpeg-ffprobe": frozenset({"ffmpeg.exe", "ffprobe.exe"}),
@@ -118,8 +137,8 @@ def builtin_catalogue() -> Catalogue:
 
 
 def _packaged_file(base_dir: Path, relative: str) -> Path:
-    if relative in ("ffmpeg.exe", "ffprobe.exe"):
-        return get_tool_path(relative, base_dir)
+    if relative in MEDIA_DLLS or relative in TOOL_FILES["ffmpeg-ffprobe"]:
+        return get_tool_path("ffmpeg.exe", base_dir).parent / relative
     if (
         relative == "installer/component-assets/DENO-BASELINE-LICENSES.txt"
         and not getattr(sys, "frozen", False)
@@ -221,17 +240,86 @@ def _valid_file(path: Path, size: int, digest: str) -> bool:
 # As versões originais distribuídas antecedem o catálogo de atualizações.
 # Pins de validate_frozen_candidate.V1_4_RC2_EXTERNAL_BINARY_BASELINE.
 _BUNDLED_ORIGINAL = {
-    "yt-dlp": (
-        "2026.08.19",
-        "yt-dlp.exe",
-        "66674953fe251b89f4d08c5f0e35e0728679bd67ab3d7d05c0562af101dd3e7a",
-    ),
     "deno": (
         "2.9.5",
         "deno.exe",
         "98f8c2a2d470e4ccb04c935c86ff8050817d877762aec5eaeeb9e409ccb3b9fd",
     ),
 }
+
+
+def _yt_files(approval: Approval):
+    """A mesma autoridade cobre a oferta, a ativação e o uso offline."""
+    from component_release_policy import YTDLP_NOTICE_NAMES
+
+    version = approval.version
+    # O catálogo remoto pode ampliar o conjunto, jamais reduzir o piso local.
+    floor = min(
+        version_key(x.version)
+        for x in builtin_catalogue().approvals
+        if x.component == "yt-dlp" and x.compatible()
+    )
+    urls = {
+        name: f"{RELEASE_ROOT}/{version}/{name}"
+        for name in ("yt-dlp.exe", "SHA2-256SUMS")
+    }
+    upstream = "https://" + "raw.githubusercontent.com/yt-dlp/yt-dlp/"
+    urls.update({name: f"{upstream}{version}/{name}" for name in YTDLP_NOTICE_NAMES})
+    if (
+        version_key(version) < floor
+        or not approval.compatible()
+        or approval.provenance != f"{SOURCE_ROOT}/{version}"
+        or set(approval.notices) != set(YTDLP_NOTICE_NAMES)
+        or len(approval.notices) != len(YTDLP_NOTICE_NAMES)
+        or len(approval.assets) != len(urls)
+    ):
+        raise UpdateError("yt_dlp_release_not_approved")
+    files = {}
+    for asset in approval.assets:
+        if asset.kind != "file" or len(asset.files) != 1 or asset.signer is not None:
+            raise UpdateError("component_approval_changed")
+        item = asset.files[0]
+        if (
+            item.source != item.target
+            or item.target in files
+            or urls.get(item.target) != asset.url
+            or (item.size, item.sha256) != (asset.size, asset.sha256)
+        ):
+            raise UpdateError("component_approval_changed")
+        files[item.target] = asset
+    if files.keys() != urls.keys():
+        raise UpdateError("component_approval_changed")
+    return files
+
+
+def _needs_shared_media(approval: Approval, layout: dict) -> bool:
+    return approval.component == "ffmpeg-ffprobe" and (
+        version_key(approval.version) >= version_key("8.1.4")
+        or any(name.casefold().endswith(".dll") for name in layout)
+    )
+
+
+def _closed_media(root: Path, layout: dict, *, managed: bool) -> bool:
+    """Valida a pasta do par e as sete DLLs antes de iniciar qualquer PE."""
+    names = MEDIA_DLLS | TOOL_FILES["ffmpeg-ffprobe"]
+    if (
+        not names <= layout.keys()
+        or not ordinary_component_path(root)
+        or not root.is_dir()
+    ):
+        return False
+    allowed = set(names)
+    if managed:
+        allowed.update({"Licencas", ".owned.json"})
+    if any(
+        item.name not in allowed or not ordinary_component_path(item)
+        for item in root.iterdir()
+    ):
+        return False
+    return all(
+        _valid_file(root / name, *layout[name]) and _pe_x64(root / name)
+        for name in names
+    )
 
 
 def verify_bundled(base_dir, component):
@@ -245,7 +333,19 @@ def verify_bundled(base_dir, component):
             or catalogue.is_revoked(component, approval.version)
         ):
             continue
+        if component == "yt-dlp":
+            try:
+                _yt_files(approval)
+            except (UpdateError, ValueError):
+                continue
         layout = _layout(approval)
+        if _needs_shared_media(approval, layout):
+            directory = get_tool_path("ffmpeg.exe", base_dir).parent
+            if directory.name == "Midia" and _closed_media(
+                directory, layout, managed=False
+            ):
+                return approval.version
+            continue
         if names <= layout.keys() and all(
             _valid_file(get_tool_path(name, base_dir), *layout[name]) for name in names
         ):
@@ -261,7 +361,32 @@ def verify_bundled(base_dir, component):
     raise OSError("component_integrity_failed")
 
 
-def verify_managed_yt_dlp(base_dir, version, binary, notices):
+def verify_managed_yt_dlp(base_dir, version, binary, notices, installed=None):
+    from yt_vendor import PROOF, floor, verify
+
+    if installed is None:
+        from yt_dlp_update import _read_json
+
+        installed = _read_json(binary.parent / "metadata.json")
+    if (
+        "authority" in installed
+        or "proof" in installed
+        or any((binary.parent / name).exists() for name in PROOF)
+    ):
+        if installed.get("version") != version or installed.get("notices") != notices:
+            raise UpdateError("invalid_managed_metadata")
+        from yt_dlp_update import _LOCAL_ACTIVATION, _version_tuple
+
+        candidate = getattr(_LOCAL_ACTIVATION, "candidate", None)
+        if candidate != (binary, installed.get("sha256")) and floor(base_dir) != (
+            _version_tuple(version),
+            installed.get("sha256"),
+        ):
+            raise UpdateError("activation_not_committed")
+        verify(base_dir, binary, installed)
+        return
+    if floor(base_dir):
+        raise UpdateError("missing_vendor_proof")
     catalogue = effective_catalogue(base_dir, for_execution=True)
     for approval in catalogue.approvals:
         if (
@@ -271,6 +396,7 @@ def verify_managed_yt_dlp(base_dir, version, binary, notices):
             or catalogue.is_revoked("yt-dlp", version)
         ):
             continue
+        _yt_files(approval)
         layout = _layout(approval)
         expected_notices = {name: layout[name][1] for name in approval.notices}
         if (
@@ -287,6 +413,10 @@ def verify_managed_yt_dlp(base_dir, version, binary, notices):
 
 def _verify_layout(root: Path, approval: Approval) -> None:
     layout = _layout(approval)
+    if _needs_shared_media(approval, layout) and not _closed_media(
+        root, layout, managed=True
+    ):
+        raise UpdateError("invalid_component_layout")
     if not TOOL_FILES[approval.component].issubset(layout) or any(
         not _valid_file(root / relative, *expected)
         for relative, expected in layout.items()
@@ -591,9 +721,11 @@ class ComponentUpdateService:
         self.transport = OfficialTransport() if transport is None else transport
 
     def yt_dlp_notices(self, release) -> tuple[tuple[str, str, str], ...]:
-        from component_release_policy import YTDLP_NOTICE_NAMES, approved_yt_dlp_notices
+        from component_release_policy import YTDLP_NOTICE_NAMES
 
         catalogue = effective_catalogue(self.base_dir)
+        if not catalogue.issued <= datetime.now(UTC) < catalogue.expires:
+            raise UpdateError("catalogue_outside_validity")
         if catalogue.is_revoked("yt-dlp", release.version):
             raise UpdateError("component_release_revoked")
         approved = next(
@@ -607,12 +739,8 @@ class ComponentUpdateService:
             None,
         )
         if approved is None:
-            return approved_yt_dlp_notices(release)
-        files = {
-            asset.files[0].target: asset
-            for asset in approved.assets
-            if asset.kind == "file"
-        }
+            raise UpdateError("yt_dlp_release_not_approved")
+        files = _yt_files(approved)
         binary, sums = files.get("yt-dlp.exe"), files.get("SHA2-256SUMS")
         if (
             binary is None
@@ -625,7 +753,8 @@ class ComponentUpdateService:
                 release.sums_url,
                 release.sums_digest,
             )
-            or any(name not in files for name in YTDLP_NOTICE_NAMES)
+            or release.release_url != approved.provenance
+            or release.source_url != f"{RELEASE_ROOT}/{release.version}/yt-dlp.tar.gz"
         ):
             raise UpdateError("component_approval_changed")
         return tuple(

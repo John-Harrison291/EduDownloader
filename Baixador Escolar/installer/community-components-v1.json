@@ -1,84 +1,84 @@
 {
   "schema": 1,
   "edition": "community",
-  "revision": 1,
-  "issued": "2026-11-24T00:00:00Z",
+  "revision": 4,
+  "issued": "2026-12-17T00:00:00Z",
   "expires": "2027-02-20T00:00:00Z",
   "revoked": [],
   "approvals": [
     {
-      "component": "yt-dlp",
-      "version": "2026.11.23",
       "architecture": "windows-x64",
-      "minimum_app": "3.1.0",
+      "assets": [
+        {
+          "files": [
+            {
+              "sha256": "4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6",
+              "size": 23676803,
+              "source": "yt-dlp.exe",
+              "target": "yt-dlp.exe"
+            }
+          ],
+          "kind": "file",
+          "sha256": "4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6",
+          "signer": null,
+          "size": 23676803,
+          "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp.exe"
+        },
+        {
+          "files": [
+            {
+              "sha256": "5c7f6f4e4a3be743b9e3bbf13f46a281e8441b8d921a4c4a55d639c0849b4949",
+              "size": 1595,
+              "source": "SHA2-256SUMS",
+              "target": "SHA2-256SUMS"
+            }
+          ],
+          "kind": "file",
+          "sha256": "5c7f6f4e4a3be743b9e3bbf13f46a281e8441b8d921a4c4a55d639c0849b4949",
+          "signer": null,
+          "size": 1595,
+          "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/SHA2-256SUMS"
+        },
+        {
+          "files": [
+            {
+              "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+              "size": 1211,
+              "source": "LICENSE",
+              "target": "LICENSE"
+            }
+          ],
+          "kind": "file",
+          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+          "signer": null,
+          "size": 1211,
+          "url": "https://raw.githubusercontent.com/yt-dlp/yt-dlp/2026.12.12/LICENSE"
+        },
+        {
+          "files": [
+            {
+              "sha256": "510233b06ab5222b087d3384ac82ee3f369fde9991fb71e08175d88b72383584",
+              "size": 245018,
+              "source": "THIRD_PARTY_LICENSES.txt",
+              "target": "THIRD_PARTY_LICENSES.txt"
+            }
+          ],
+          "kind": "file",
+          "sha256": "510233b06ab5222b087d3384ac82ee3f369fde9991fb71e08175d88b72383584",
+          "signer": null,
+          "size": 245018,
+          "url": "https://raw.githubusercontent.com/yt-dlp/yt-dlp/2026.12.12/THIRD_PARTY_LICENSES.txt"
+        }
+      ],
+      "component": "yt-dlp",
       "maximum_app": "3.1.0",
-      "provenance": "https://github.com/yt-dlp/yt-dlp/releases/tag/2026.11.23",
+      "minimum_app": "3.1.0",
       "notices": [
         "LICENSE",
         "THIRD_PARTY_LICENSES.txt"
       ],
-      "assets": [
-        {
-          "kind": "file",
-          "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.11.23/yt-dlp.exe",
-          "size": 23627865,
-          "sha256": "622ed48023cac1daa52a3bf3a6ac38f03514de214b5f0fa069389fd0f6d17e5c",
-          "signer": null,
-          "files": [
-            {
-              "source": "yt-dlp.exe",
-              "target": "yt-dlp.exe",
-              "size": 23627865,
-              "sha256": "622ed48023cac1daa52a3bf3a6ac38f03514de214b5f0fa069389fd0f6d17e5c"
-            }
-          ]
-        },
-        {
-          "kind": "file",
-          "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.11.23/SHA2-256SUMS",
-          "size": 1595,
-          "sha256": "40cbeef6bd7c0377479fe87e41add10488a511a1001519b7d4ba2ff67fba618c",
-          "signer": null,
-          "files": [
-            {
-              "source": "SHA2-256SUMS",
-              "target": "SHA2-256SUMS",
-              "size": 1595,
-              "sha256": "40cbeef6bd7c0377479fe87e41add10488a511a1001519b7d4ba2ff67fba618c"
-            }
-          ]
-        },
-        {
-          "kind": "file",
-          "url": "https://raw.githubusercontent.com/yt-dlp/yt-dlp/2026.11.23/LICENSE",
-          "size": 1211,
-          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
-          "signer": null,
-          "files": [
-            {
-              "source": "LICENSE",
-              "target": "LICENSE",
-              "size": 1211,
-              "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
-            }
-          ]
-        },
-        {
-          "kind": "file",
-          "url": "https://raw.githubusercontent.com/yt-dlp/yt-dlp/2026.11.23/THIRD_PARTY_LICENSES.txt",
-          "size": 245018,
-          "sha256": "510233b06ab5222b087d3384ac82ee3f369fde9991fb71e08175d88b72383584",
-          "signer": null,
-          "files": [
-            {
-              "source": "THIRD_PARTY_LICENSES.txt",
-              "target": "THIRD_PARTY_LICENSES.txt",
-              "size": 245018,
-              "sha256": "510233b06ab5222b087d3384ac82ee3f369fde9991fb71e08175d88b72383584"
-            }
-          ]
-        }
-      ]
+      "provenance": "https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12",
+      "version": "2026.12.12"
     },
     {
       "component": "deno",
@@ -157,8 +157,8 @@
     },
     {
       "component": "ffmpeg-ffprobe",
-      "version": "8.1.2",
-      "provenance": "https://github.com/BtbN/FFmpeg-Builds/releases/tag/autobuild-2026-08-25-13-06",
+      "version": "8.1.4",
+      "provenance": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-16-13-58",
       "notices": [
         "Licencas/FFMPEG_BTBN_LICENSE.txt",
         "Licencas/FFMPEG_BTBN_NOTICE.txt"
@@ -166,37 +166,142 @@
       "assets": [
         {
           "kind": "packaged",
-          "url": "https://github.com/BtbN/FFmpeg-Builds/releases/tag/autobuild-2026-08-25-13-06",
-          "size": 113981440,
-          "sha256": "88f0453c46dbf83d3da583a3ececcba6f2b82169c89a9b4254c481267e7135f8",
+          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-16-13-58",
+          "size": 93527552,
+          "sha256": "adc6b9665e887449a7cc84fb642ad3bf7ee680da3bd6a833271936cdbd0da8ec",
+          "signer": null,
+          "files": [
+            {
+              "source": "avcodec-62.dll",
+              "target": "avcodec-62.dll",
+              "size": 93527552,
+              "sha256": "adc6b9665e887449a7cc84fb642ad3bf7ee680da3bd6a833271936cdbd0da8ec"
+            }
+          ]
+        },
+        {
+          "kind": "packaged",
+          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-16-13-58",
+          "size": 4950016,
+          "sha256": "d26351f2c07883d427008a334fb67e17abdc67839a858f31af99bc36d0da67c7",
+          "signer": null,
+          "files": [
+            {
+              "source": "avdevice-62.dll",
+              "target": "avdevice-62.dll",
+              "size": 4950016,
+              "sha256": "d26351f2c07883d427008a334fb67e17abdc67839a858f31af99bc36d0da67c7"
+            }
+          ]
+        },
+        {
+          "kind": "packaged",
+          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-16-13-58",
+          "size": 32129536,
+          "sha256": "c826bb1e03375784e7e192a5cb920497f0276e5c1027aaeb648c885ba03aff38",
+          "signer": null,
+          "files": [
+            {
+              "source": "avfilter-11.dll",
+              "target": "avfilter-11.dll",
+              "size": 32129536,
+              "sha256": "c826bb1e03375784e7e192a5cb920497f0276e5c1027aaeb648c885ba03aff38"
+            }
+          ]
+        },
+        {
+          "kind": "packaged",
+          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-16-13-58",
+          "size": 19948032,
+          "sha256": "da2227416616afb46b1476f4258b82a47d1695d3d4ddcf0e874a668fd36847a5",
+          "signer": null,
+          "files": [
+            {
+              "source": "avformat-62.dll",
+              "target": "avformat-62.dll",
+              "size": 19948032,
+              "sha256": "da2227416616afb46b1476f4258b82a47d1695d3d4ddcf0e874a668fd36847a5"
+            }
+          ]
+        },
+        {
+          "kind": "packaged",
+          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-16-13-58",
+          "size": 3026944,
+          "sha256": "678914a90836640beb41c308c592aa747530a9ca22a41e2daeb60202cb9fc198",
+          "signer": null,
+          "files": [
+            {
+              "source": "avutil-60.dll",
+              "target": "avutil-60.dll",
+              "size": 3026944,
+              "sha256": "678914a90836640beb41c308c592aa747530a9ca22a41e2daeb60202cb9fc198"
+            }
+          ]
+        },
+        {
+          "kind": "packaged",
+          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-16-13-58",
+          "size": 554496,
+          "sha256": "134ba5d1bb2ad87c2e61ff11f84a08d21ea16f5490c7bf2d62951ee8577fd66b",
           "signer": null,
           "files": [
             {
               "source": "ffmpeg.exe",
               "target": "ffmpeg.exe",
-              "size": 113981440,
-              "sha256": "88f0453c46dbf83d3da583a3ececcba6f2b82169c89a9b4254c481267e7135f8"
+              "size": 554496,
+              "sha256": "134ba5d1bb2ad87c2e61ff11f84a08d21ea16f5490c7bf2d62951ee8577fd66b"
             }
           ]
         },
         {
           "kind": "packaged",
-          "url": "https://github.com/BtbN/FFmpeg-Builds/releases/tag/autobuild-2026-08-25-13-06",
-          "size": 113775104,
-          "sha256": "07a26215e0c482407412eeba88fd169caa97c8cbcd0c567cf9c6cfba6f2843c7",
+          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-16-13-58",
+          "size": 268800,
+          "sha256": "87cb47d6bf8e3de2d13db89ef6148003ed08fa82f4b0d9479839243e0d827135",
           "signer": null,
           "files": [
             {
               "source": "ffprobe.exe",
               "target": "ffprobe.exe",
-              "size": 113775104,
-              "sha256": "07a26215e0c482407412eeba88fd169caa97c8cbcd0c567cf9c6cfba6f2843c7"
+              "size": 268800,
+              "sha256": "87cb47d6bf8e3de2d13db89ef6148003ed08fa82f4b0d9479839243e0d827135"
             }
           ]
         },
         {
           "kind": "packaged",
-          "url": "https://github.com/BtbN/FFmpeg-Builds/releases/tag/autobuild-2026-08-25-13-06",
+          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-16-13-58",
+          "size": 749568,
+          "sha256": "68a1756daba1736eebdcd6a7e26bb2d9e6a0cffd5383f6373f87c0fd808cbd74",
+          "signer": null,
+          "files": [
+            {
+              "source": "swresample-6.dll",
+              "target": "swresample-6.dll",
+              "size": 749568,
+              "sha256": "68a1756daba1736eebdcd6a7e26bb2d9e6a0cffd5383f6373f87c0fd808cbd74"
+            }
+          ]
+        },
+        {
+          "kind": "packaged",
+          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-16-13-58",
+          "size": 12972032,
+          "sha256": "cdfca8a057cd571c1cb738bb837cab3a343ca5de8cae6809cf21b25a934d6829",
+          "signer": null,
+          "files": [
+            {
+              "source": "swscale-9.dll",
+              "target": "swscale-9.dll",
+              "size": 12972032,
+              "sha256": "cdfca8a057cd571c1cb738bb837cab3a343ca5de8cae6809cf21b25a934d6829"
+            }
+          ]
+        },
+        {
+          "kind": "packaged",
+          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-16-13-58",
           "size": 7651,
           "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
           "signer": null,
@@ -211,16 +316,16 @@
         },
         {
           "kind": "packaged",
-          "url": "https://github.com/BtbN/FFmpeg-Builds/releases/tag/autobuild-2026-08-25-13-06",
-          "size": 776,
-          "sha256": "b2610f994f7cade5a3e70a9639b424f9f48c030806cadae3e2d684c37035fb56",
+          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-16-13-58",
+          "size": 1444,
+          "sha256": "d1304678a790d4b0ffef8ae990637cc67fcadf642e835f8498a39db6430326e9",
           "signer": null,
           "files": [
             {
               "source": "installer/component-assets/FFMPEG_BTBN_NOTICE.txt",
               "target": "Licencas/FFMPEG_BTBN_NOTICE.txt",
-              "size": 776,
-              "sha256": "b2610f994f7cade5a3e70a9639b424f9f48c030806cadae3e2d684c37035fb56"
+              "size": 1444,
+              "sha256": "d1304678a790d4b0ffef8ae990637cc67fcadf642e835f8498a39db6430326e9"
             }
           ]
         }

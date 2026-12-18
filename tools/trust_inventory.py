@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1] / "Baixador Escolar"
 sys.path.insert(0, str(ROOT))
 from constants import APP_VERSION  # noqa: E402
 from validate_edition_distribution import inventory, archive_contents  # noqa: E402
-from validate_frozen_candidate import V1_4_RC2_EXTERNAL_BINARY_BASELINE  # noqa: E402
+from validate_frozen_candidate import COMMUNITY_EXTERNAL_BINARY_BASELINE  # noqa: E402
 from validate_python_wheels import validate_manifest  # noqa: E402
 
 WHEELS = ROOT / "docs/compliance/python/PYTHON_WHEEL_PROVENANCE.json"
@@ -27,6 +27,8 @@ RUNTIME = {
     "shiboken6",
     "cffi",
     "pycparser",
+    "pefile",
+    "pyinstaller",
 }
 EDGES = {
     "pyinstaller": [
@@ -109,13 +111,32 @@ def source_components():
         "https://www.python.org/ftp/python/3.14.11/python-3.14.11-amd64.zip",
         "3cc72b5a42e613a1927f9fcf8c595760164fb488ec86db37bda4d6c6f0e75d6e",
     )
-    yield component(
+    qt = component(
         "Qt",
         "6.12.1",
         "runtime",
         "LGPL-3.0-only and module notices",
         "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/",
     )
+    from production_qt import LOCK_SHA256, payloads, BUILD_ONLY
+
+    qt["properties"].extend(
+        [
+            {"name": "edu:qt-patch", "value": "CVE-2026-124650"},
+            {"name": "edu:qt-manifest-sha256", "value": LOCK_SHA256},
+        ]
+    )
+    yield qt
+    runtime_qt, _ = payloads()
+    for filename, pin in sorted(runtime_qt.items()):
+        yield component(
+            "Qt/" + filename,
+            "6.12.1",
+            "test" if filename in BUILD_ONLY else "bundled",
+            "LGPL-3.0-only and module notices",
+            REPOSITORY + "/blob/main/THIRD_PARTY_SOURCES.md",
+            pin,
+        )
     runtime = json.loads(
         (ROOT / "docs/compliance/notices/RUNTIME_INPUTS.json").read_bytes()
     )
@@ -181,7 +202,7 @@ def source_components():
         sha(next((ROOT / "ui_qt/fonts").glob("NunitoSans*.ttf"))),
         "file",
     )
-    for name, entry in sorted(V1_4_RC2_EXTERNAL_BINARY_BASELINE.items()):
+    for name, entry in sorted(COMMUNITY_EXTERNAL_BINARY_BASELINE.items()):
         licence = {
             "deno.exe": "MIT and third-party notices",
             "yt-dlp.exe": "GPL-3.0-or-later (combined binary)",
@@ -193,8 +214,78 @@ def source_components():
             licence,
             REPOSITORY + "/blob/main/THIRD_PARTY_SOURCES.md",
             entry["sha256"],
-            "application",
+            "library" if name.endswith(".dll") else "application",
         )
+    from yt_vendor_proof import VERIFIER, SIGNER
+
+    reader_sources = {
+        "gpgv.exe": (
+            "2.4.9-3",
+            "https://repo.msys2.org/msys/x86_64/gnupg-2.4.9-3-x86_64.pkg.tar.zst",
+        ),
+        "msys-2.0.dll": (
+            "3.6.10-1",
+            "https://raw.githubusercontent.com/git-for-windows/pacman-repo/9480e86dc335e5d144ba1c3414ebc8984aaaed97/msys2-runtime-3.6.10-1-x86_64.pkg.tar.xz",
+        ),
+        "msys-assuan-9.dll": (
+            "3.0.2-1",
+            "https://repo.msys2.org/msys/x86_64/libassuan-3.0.2-1-x86_64.pkg.tar.zst",
+        ),
+        "msys-bz2-1.dll": (
+            "1.0.8-4",
+            "https://repo.msys2.org/msys/x86_64/libbz2-1.0.8-4-x86_64.pkg.tar.zst",
+        ),
+        "msys-gcc_s-seh-1.dll": (
+            "15.3.0-1",
+            "https://repo.msys2.org/msys/x86_64/gcc-libs-15.3.0-1-x86_64.pkg.tar.zst",
+        ),
+        "msys-gcrypt-20.dll": (
+            "1.12.2-1",
+            "https://repo.msys2.org/msys/x86_64/libgcrypt-1.12.2-1-x86_64.pkg.tar.zst",
+        ),
+        "msys-gpg-error-0.dll": (
+            "1.61-1",
+            "https://repo.msys2.org/msys/x86_64/libgpg-error-1.61-1-x86_64.pkg.tar.zst",
+        ),
+        "msys-iconv-2.dll": (
+            "1.19-1",
+            "https://repo.msys2.org/msys/x86_64/libiconv-1.19-1-x86_64.pkg.tar.zst",
+        ),
+        "msys-intl-8.dll": (
+            "0.22.5-1",
+            "https://repo.msys2.org/msys/x86_64/libintl-0.22.5-1-x86_64.pkg.tar.zst",
+        ),
+        "msys-npth-0.dll": (
+            "1.8-1",
+            "https://repo.msys2.org/msys/x86_64/libnpth-1.8-1-x86_64.pkg.tar.zst",
+        ),
+        "msys-z.dll": (
+            "1.3.2-1",
+            "https://repo.msys2.org/msys/x86_64/zlib-1.3.2-1-x86_64.pkg.tar.zst",
+        ),
+    }
+    for filename, digest in sorted(VERIFIER.items()):
+        if filename == "keyring.gpg":
+            yield component(
+                "yt-verifier/" + filename,
+                SIGNER,
+                "verification key",
+                None,
+                "https://github.com/yt-dlp/yt-dlp/blob/2026.12.12/public.key",
+                digest,
+                "file",
+            )
+        else:
+            version, url = reader_sources[filename]
+            yield component(
+                "yt-verifier/" + filename,
+                version,
+                "bundled",
+                "See Licencas/YT_VERIFIER_NOTICES.txt",
+                url,
+                digest,
+                "application" if filename.endswith(".exe") else "library",
+            )
     ocr = json.loads((ROOT / "ocr_community_sources.json").read_bytes())
     for entry in ocr["archives"]:
         if "tag" in entry:

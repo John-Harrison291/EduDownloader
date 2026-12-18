@@ -82,10 +82,53 @@ class BuiltinTrustTests(unittest.TestCase):
                 old = replace(item, minimum_app="3.0.0", maximum_app="3.0.0")
                 self.assertFalse(old.compatible())
                 self.assertEqual(bundled.available(item.component), item)
-                self.assertEqual(_identity(item), _identity(old))
+                if item.component == "yt-dlp":
+                    # O conteúdo de dezembro nunca integrou o perfil 3.0.0.
+                    self.assertNotEqual(_identity(item), _identity(old))
+                    self.assertEqual(item.version, "2026.12.12")
+                elif item.component == "ffmpeg-ffprobe":
+                    from component_updates import (
+                        MEDIA_DLLS,
+                        _needs_shared_media,
+                        _layout,
+                    )
+
+                    self.assertNotEqual(_identity(item), _identity(old))
+                    self.assertEqual(item.version, "8.1.4")
+                    self.assertTrue(MEDIA_DLLS <= _layout(item).keys())
+                    self.assertTrue(_needs_shared_media(item, {}))
+                else:
+                    self.assertEqual(_identity(item), _identity(old))
                 changed = replace(item.assets[0], sha256="0" * 64)
                 other = replace(item, assets=(changed,) + item.assets[1:])
                 self.assertNotEqual(_identity(other), _identity(old))
+
+    def test_shared_group_is_checked_before_execution(self):
+        from component_updates import MEDIA_DLLS, TOOL_FILES, _closed_media
+
+        fixture = _exe()
+        names = MEDIA_DLLS | TOOL_FILES["ffmpeg-ffprobe"]
+        layout = {n: (len(fixture), hashlib.sha256(fixture).hexdigest()) for n in names}
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name in names:
+                (root / name).write_bytes(fixture)
+            self.assertTrue(_closed_media(root, layout, managed=False))
+            self.assertFalse(
+                _closed_media(
+                    root,
+                    {n: v for n, v in layout.items() if n.endswith(".exe")},
+                    managed=False,
+                )
+            )
+            (root / "other.dll").touch()
+            self.assertFalse(_closed_media(root, layout, managed=False))
+            (root / "other.dll").unlink()
+            target = root / "avcodec-62.dll"
+            target.write_bytes(fixture[:-1] + b"X")
+            self.assertFalse(_closed_media(root, layout, managed=False))
+            target.unlink()
+            self.assertFalse(_closed_media(root, layout, managed=False))
 
     def test_rejects_modified_authorities_before_parsing(self):
         from component_transactions import BUILTIN_HASHES, verified_builtin

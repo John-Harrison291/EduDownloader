@@ -498,7 +498,7 @@
   "outputs": {
     "CPYTHON_RUNTIME_NOTICES.txt": "616a33cac5f4d46e7dd20e14e90b202e5974663b3a050cfb33d8a6db4dca0b3d",
     "CRYPTOGRAPHY_CFFI_THIRD_PARTY_NOTICES.txt": "cb8ecb791c058a0ed8fe18102a2f085b386151ba92b43c2bb4ad9037df0792bb",
-    "Qt/AVISOS.txt": "a480db0755701d58572a2638ad4b42e9b348d66ba35f4af091aa8a9b379d2f8c"
+    "Qt/AVISOS.txt": "b024fe5dd1262d85f1161850fb6a100637fbee519585eee12764ddb1ad217539"
   },
   "policy": "Conservative source superset. Not proof of linking or legal clearance.",
   "qt": {
@@ -768,6 +768,12 @@
       ],
       "license": "Apache-2.0 OR MIT"
     },
+    "qtbase/util/gradientgen • webgradients": {
+      "files": [
+        "LICENSE.WEBGRADIENTS.txt"
+      ],
+      "license": "MIT License"
+    },
     "qtimageformats/src/3rdparty/libtiff • libtiff": {
       "files": [
         "COPYRIGHT"
@@ -780,6 +786,12 @@
       ],
       "license": "BSD-3-Clause"
     }
+  },
+  "qt_windows": {
+    "archive": "f612396724cd126344f4d3639150aee7be00e116f3d2189a12ea27062ee763f4",
+    "manifest": "133d2b4f33a971ab9186898e201a69defeb723e776dc350ba1cc0c5d31c94df2",
+    "patch": "812f1e21def071abf5289fb6a117c055bafcbece00c1b7a16426d5a32cae1e40",
+    "version": "6.12.1"
   },
   "wheel_sboms": {
     "cryptography-51.0.1.dist-info/sboms/cryptography-rust.cyclonedx.json": "07209067e21905b499e4767ae9b5b4e8088dcca66839f41803a02fa5c6f8f079",

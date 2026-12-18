@@ -131,6 +131,9 @@ def module_issues(names: set[str]) -> list[str]:
     required = set(SHARED_SOURCES) | set(QT_MODULE_SOURCES)
     required |= {"pypdf", "PIL", "pypdfium2", "pdf_to_docx", "docx_writer"}
     required.update(COMPONENT_SOURCES)
+    required.update(
+        {"pefile", "PyInstaller.archive.readers", "PyInstaller.loader.pyimod01_archive"}
+    )
     issues.extend(f"missing-module:{name}" for name in sorted(required - names))
     return issues
 
@@ -298,6 +301,21 @@ def find_edition_issues(
                 relative,
             ):
                 issues.append(f"frozen-shared-source-mismatch:{name}")
+        from edition_staging import reader_sources
+
+        readers = {}
+        for filename, raw in reader_sources().items():
+            path = "PyInstaller/" + filename
+            key = path.removesuffix(".py").removesuffix("/__init__").replace("/", ".")
+            readers[key] = raw
+            if key not in modules or not matching_code(
+                modules[key], raw.decode("utf8"), path
+            ):
+                issues.append(f"frozen-reader-mismatch:{key}")
+        if {
+            v for v in modules if v == "PyInstaller" or v.startswith("PyInstaller.")
+        } != set(readers):
+            issues.append("unexpected-reader-modules")
         for name, code in {**modules, **scripts}.items():
             if isinstance(code, CodeType):
                 issues.extend(payload_issues(name, marshal.dumps(code)))

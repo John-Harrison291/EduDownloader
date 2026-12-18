@@ -395,6 +395,71 @@ V1_4_RC2_EXTERNAL_BINARY_BASELINE: Final = {
 }
 
 
+COMMUNITY_EXTERNAL_BINARY_BASELINE: Final = {
+    "deno.exe": V1_4_RC2_EXTERNAL_BINARY_BASELINE["deno.exe"],
+    "Midia/avcodec-62.dll": {
+        "component": "avcodec-62",
+        "provider": "BtbN",
+        "version": "n8.1.4-41-gffe6cbcbb3-20261216 win64-lgpl-shared-8.1",
+        "sha256": "ADC6B9665E887449A7CC84FB642AD3BF7EE680DA3BD6A833271936CDBD0DA8EC",
+    },
+    "Midia/avdevice-62.dll": {
+        "component": "avdevice-62",
+        "provider": "BtbN",
+        "version": "n8.1.4-41-gffe6cbcbb3-20261216 win64-lgpl-shared-8.1",
+        "sha256": "D26351F2C07883D427008A334FB67E17ABDC67839A858F31AF99BC36D0DA67C7",
+    },
+    "Midia/avfilter-11.dll": {
+        "component": "avfilter-11",
+        "provider": "BtbN",
+        "version": "n8.1.4-41-gffe6cbcbb3-20261216 win64-lgpl-shared-8.1",
+        "sha256": "C826BB1E03375784E7E192A5CB920497F0276E5C1027AAEB648C885BA03AFF38",
+    },
+    "Midia/avformat-62.dll": {
+        "component": "avformat-62",
+        "provider": "BtbN",
+        "version": "n8.1.4-41-gffe6cbcbb3-20261216 win64-lgpl-shared-8.1",
+        "sha256": "DA2227416616AFB46B1476F4258B82A47D1695D3D4DDCF0E874A668FD36847A5",
+    },
+    "Midia/avutil-60.dll": {
+        "component": "avutil-60",
+        "provider": "BtbN",
+        "version": "n8.1.4-41-gffe6cbcbb3-20261216 win64-lgpl-shared-8.1",
+        "sha256": "678914A90836640BEB41C308C592AA747530A9CA22A41E2DAEB60202CB9FC198",
+    },
+    "Midia/ffmpeg.exe": {
+        "component": "FFmpeg",
+        "provider": "BtbN",
+        "version": "n8.1.4-41-gffe6cbcbb3-20261216 win64-lgpl-shared-8.1",
+        "sha256": "134BA5D1BB2AD87C2E61FF11F84A08D21EA16F5490C7BF2D62951EE8577FD66B",
+    },
+    "Midia/ffprobe.exe": {
+        "component": "FFprobe",
+        "provider": "BtbN",
+        "version": "n8.1.4-41-gffe6cbcbb3-20261216 win64-lgpl-shared-8.1",
+        "sha256": "87CB47D6BF8E3DE2D13DB89EF6148003ED08FA82F4B0D9479839243E0D827135",
+    },
+    "Midia/swresample-6.dll": {
+        "component": "swresample-6",
+        "provider": "BtbN",
+        "version": "n8.1.4-41-gffe6cbcbb3-20261216 win64-lgpl-shared-8.1",
+        "sha256": "68A1756DABA1736EEBDCD6A7E26BB2D9E6A0CFFD5383F6373F87C0FD808CBD74",
+    },
+    "Midia/swscale-9.dll": {
+        "component": "swscale-9",
+        "provider": "BtbN",
+        "version": "n8.1.4-41-gffe6cbcbb3-20261216 win64-lgpl-shared-8.1",
+        "sha256": "CDFCA8A057CD571C1CB738BB837CAB3A343CA5DE8CAE6809CF21B25A934D6829",
+    },
+    "yt-dlp.exe": {
+        "component": "yt-dlp",
+        "provider": "official yt-dlp release",
+        "sha256": "4ECF269CF8D492DF9A1E5C8B52658A2B531BB18CB7739045229707FA3D8C76B6",
+        "version": "2026.12.12",
+    },
+}
+
+
 def _external_baseline_for_classification(
     candidate_classification: str,
 ) -> Mapping[str, Mapping[str, str]]:
@@ -1458,16 +1523,18 @@ def _compliance_gap_report(
     return {
         "BUILD_ONLY_NOT_DISTRIBUTED": build_only,
         "EXTERNAL_COMPONENT_ALREADY_TRACKED": [
-            "FFmpeg/FFprobe Gyan active baseline",
-            "yt-dlp 2026.08.19",
+            "FFmpeg/FFprobe BtbN community baseline",
+            "yt-dlp 2026.12.12",
             "Deno 2.9.5 (notice closure remains separate)",
         ],
         "NEEDS_NOTICE_REVIEW": needs_notice,
-        "NEEDS_SOURCE_AUDIT": needs_source,
+        "NEEDS_SOURCE_AUDIT": [
+            *needs_source,
+        ],
         "RESOLVED_ALREADY": [
+            "yt-dlp 2026.12.12 source correspondence",
             "Pillow 12.3.0 composition baseline",
             "pypdfium2 5.12.1 / PDFium source and license baseline",
-            "yt-dlp 2026.08.19 source correspondence",
         ],
         "SYSTEM_RUNTIME": [
             "Windows system imports referenced by PE files",
@@ -2073,7 +2140,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         return 0
     if args.command == "validate-externals":
         records, issues = inspect_external_binaries(
-            args.root, V1_4_RC2_EXTERNAL_BINARY_BASELINE
+            args.root, COMMUNITY_EXTERNAL_BINARY_BASELINE
         )
         if issues:
             for issue in issues:

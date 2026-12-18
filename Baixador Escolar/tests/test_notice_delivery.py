@@ -289,7 +289,7 @@ class NoticeDeliveryTests(unittest.TestCase):
         self.assertEqual(families["Deno"]["notice_delivery"], "DELIVERED")
         self.assertIn("15_UPSTREAM_TEXT_GAPS", families["Deno"]["notice_identity"])
         self.assertIn(
-            "UPSTREAM_AUDIT_PENDING",
+            "QT_6_12_1_PATCHED_SOURCE_AND_BINDINGS",
             families["Qt for Python"]["notice_identity"],
         )
 
@@ -337,7 +337,7 @@ class NoticeDeliveryTests(unittest.TestCase):
         self.assertEqual(families["Pillow"]["version"], "13.0.0")
         self.assertIn("PILLOW_SBOM.cdx.json", families["Pillow"]["delivery_artifacts"])
         self.assertEqual(families["pypdfium2/PDFium"]["version"], "5.12.1")
-        self.assertEqual(families["yt-dlp"]["version"], "2026.08.19")
+        self.assertEqual(families["yt-dlp"]["version"], "2026.12.12")
 
     def test_missing_notice_fails_closed(self) -> None:
         temporary, root = self._temporary_project()
@@ -393,8 +393,10 @@ class NoticeDeliveryTests(unittest.TestCase):
         self.assertIn("Qt/LGPL-3.0.txt", family["delivery_artifacts"])
         notice = (self.project_root / "Licencas/Qt/AVISOS.txt").read_text("utf-8")
         self.assertIn("bibliotecas modificadas compatíveis", notice)
+        self.assertIn("qtbase/util/gradientgen • webgradients", notice)
+        self.assertIn("Copyright (c) 2017 itmeo", notice)
 
-    def test_btbn_is_active_and_source_delivery_is_pending(self) -> None:
+    def test_current_bundles_match_source_information(self) -> None:
         notice = (self.project_root / "Licencas" / "FFMPEG_BTBN_NOTICE.txt").read_text(
             encoding="utf-8"
         )
@@ -404,13 +406,15 @@ class NoticeDeliveryTests(unittest.TestCase):
             self.project_root / "Licencas" / "THIRD_PARTY_SOURCE_INFORMATION.txt"
         ).read_text(encoding="utf-8")
         self.assertIn(
-            "DD7DBBE3BACA3B164D73CC6C09C2200967C77E7FA25FCBAA88A1E67EAF58870E", source
+            "EF0F2DA9AD3EE091F10F24E40F5DBBA2C3386AF8DEAA4D27C209DF7D2C9E7887", source
         )
-        self.assertIn("não afirma que o asset já foi publicado", source)
+        self.assertIn(
+            "CA5048893E1120CB2EAC1E53C223B6C952A269D5DAE50BA1726F328A6665A1FE", source
+        )
         for expected in (
-            "EduDownloader-ThirdParty-Source-yt-dlp-2026.08.19.zip",
+            "EduDownloader-ThirdParty-Source-yt-dlp-2026.12.12.zip",
             "EduDownloader-ThirdParty-Source-Deno-2.9.5-COMPLETE.zip",
-            "EduDownloader-ThirdParty-Source-FFmpeg-BtbN-autobuild-2026-08-25-13-06-COMPLETE-CANDIDATE.zip",
+            "EduDownloader-ThirdParty-Source-FFmpeg-BtbN-8.1.4-41-shared.zip",
         ):
             self.assertIn(expected, source)
 

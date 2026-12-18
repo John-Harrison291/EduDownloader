@@ -1372,11 +1372,17 @@ def approved_media_for_test(case):
     from paths import ComponentRoots
 
     bundled = Path(__file__).resolve().parents[1]
-    if not all((bundled / name).is_file() for name in ("ffmpeg.exe", "ffprobe.exe")):
+    if "EDUDOWNLOADER_MEDIA_ROOT" in os.environ:
+        bundled = Path(os.environ["EDUDOWNLOADER_MEDIA_ROOT"])
+    elif not all(
+        (bundled / "Midia" / name).is_file() for name in ("ffmpeg.exe", "ffprobe.exe")
+    ):
         found = shutil.which("ffmpeg")
         if not found or not (Path(found).parent / "ffprobe.exe").is_file():
             case.skipTest("FFmpeg e FFprobe locais indisponíveis")
         bundled = Path(found).parent
+        if bundled.name == "Midia":
+            bundled = bundled.parent
     state = Path(case.enterContext(tempfile.TemporaryDirectory()))
     roots = ComponentRoots(bundled, state)
     ffmpeg, ffprobe = verified_executables(roots, "ffmpeg-ffprobe")

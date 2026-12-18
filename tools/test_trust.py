@@ -13,7 +13,7 @@ import check_signed as check
 import trust_inventory as inventory
 import prepare_signed_payload as derived
 import probe_uninstaller as probe
-from prepare_release_inputs import extract_inputs
+from prepare_release_inputs import _stage_ytdlp, extract_inputs
 
 
 def pe(signed=False):
@@ -246,16 +246,33 @@ class TrustTests(unittest.TestCase):
             with self.assertRaises(check.signing.SigningError):
                 check.signing.validate_product(other, {**info, **change})
 
+    def test_incorrect_ytdlp_never_becomes_a_release_input(self):
+        dest = self.source.parent / "yt-dlp.exe"
+        with self.assertRaises(ValueError):
+            _stage_ytdlp(self.source, dest)
+        self.assertFalse(dest.exists())
+
     def test_wrong_release_zip_never_creates_a_destination(self):
         dest = self.source.parent / "inputs"
         with self.assertRaises(ValueError):
-            extract_inputs(self.source, dest)
+            extract_inputs(self.source, dest, self.source)
         self.assertFalse(dest.exists())
 
     def test_sbom_references_and_coverage(self):
         bom = inventory.sources()
         ids = [c["bom-ref"] for c in bom["components"]] + ["EduDownloader"]
         self.assertEqual(len(ids), len(set(ids)))
+        from yt_vendor_proof import VERIFIER
+
+        for filename, digest in VERIFIER.items():
+            item = next(
+                c
+                for c in bom["components"]
+                if c["bom-ref"] == "yt-verifier/" + filename
+            )
+            self.assertEqual(item["hashes"], [{"alg": "SHA-256", "content": digest}])
+        self.assertIn("Midia/ffmpeg.exe", ids)
+        self.assertIn("Midia/avcodec-62.dll", ids)
         self.assertEqual(bom["compositions"][0]["aggregate"], "incomplete")
         for dep in bom["dependencies"]:
             self.assertIn(dep["ref"], ids)

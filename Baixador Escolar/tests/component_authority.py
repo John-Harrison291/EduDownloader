@@ -1,6 +1,7 @@
 """Catálogo isolado com aprovações exatas de bytes inertes usados pelos mocks."""
 
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 import hashlib
 from unittest.mock import patch
 
@@ -14,6 +15,13 @@ def synthetic_catalogue(case, entries):
         release = original.available(component)
         assets = []
         for asset in release.assets:
+            # Esta fixture simula a versão estática anterior, sem bibliotecas auxiliares.
+            if (
+                component == "ffmpeg-ffprobe"
+                and version == "8.1.2"
+                and asset.files[0].target.endswith(".dll")
+            ):
+                continue
             members = []
             for member in asset.files:
                 if member.target in files:
@@ -24,20 +32,35 @@ def synthetic_catalogue(case, entries):
                         sha256=hashlib.sha256(payload).hexdigest(),
                     )
                 members.append(member)
-            updated = replace(asset, files=tuple(members))
+            updated = replace(
+                asset,
+                files=tuple(members),
+                url=asset.url.replace(release.version, version),
+            )
             if len(members) == 1 and members[0].target in files:
                 updated = replace(
                     updated,
                     size=members[0].size,
                     sha256=members[0].sha256,
-                    url=asset.url.replace(release.version, version),
                 )
             assets.append(updated)
-        approvals.append(replace(release, version=version, assets=tuple(assets)))
+        approvals.append(
+            replace(
+                release,
+                version=version,
+                provenance=release.provenance.replace(release.version, version),
+                assets=tuple(assets),
+            )
+        )
     case.enterContext(
         patch(
             "component_updates.builtin_catalogue",
-            return_value=replace(original, approvals=tuple(approvals)),
+            return_value=replace(
+                original,
+                approvals=tuple(approvals),
+                issued=datetime.now(UTC) - timedelta(days=1),
+                expires=datetime.now(UTC) + timedelta(days=1),
+            ),
         )
     )
 

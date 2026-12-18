@@ -251,7 +251,9 @@ class YtDlpSourceBundleTests(unittest.TestCase):
 
     def test_official_manifest_is_pinned_and_has_required_provenance(self) -> None:
         project_dir = Path(__file__).resolve().parents[1]
-        path = project_dir / "Licencas" / "yt-dlp" / "SOURCE_PROVENANCE.json"
+        path = (
+            project_dir / "docs/compliance/yt-dlp/2026.08.19" / "SOURCE_PROVENANCE.json"
+        )
         manifest = load_manifest(path)
         text = path.read_text(encoding="utf-8")
 
@@ -272,7 +274,9 @@ class YtDlpSourceBundleTests(unittest.TestCase):
         self.assertEqual(manifest["metadata_collections"][0]["file_count"], 50)
         self.assertEqual(manifest["metadata_collections"][1]["file_count"], 6)
         self.assertNotRegex(text, r"\b[A-Za-z]:[\\/](?!/)")
-        checksum_file = project_dir / "Licencas" / "yt-dlp" / "SHA2-256SUMS"
+        checksum_file = (
+            project_dir / "docs/compliance/yt-dlp/2026.08.19" / "SHA2-256SUMS"
+        )
         self.assertIn(
             f"{OFFICIAL_SOURCE_ARCHIVE_SHA256.lower()}  yt-dlp.tar.gz",
             checksum_file.read_text(encoding="utf-8"),
@@ -283,7 +287,7 @@ class YtDlpSourceBundleTests(unittest.TestCase):
     ) -> None:
         project_dir = Path(__file__).resolve().parents[1]
         manifest = load_manifest(
-            project_dir / "Licencas" / "yt-dlp" / "SOURCE_PROVENANCE.json"
+            project_dir / "docs/compliance/yt-dlp/2026.08.19" / "SOURCE_PROVENANCE.json"
         )
         pyinstaller = manifest["toolchain"]["pyinstaller"]
 
@@ -314,7 +318,7 @@ class YtDlpSourceBundleTests(unittest.TestCase):
     def test_official_cpython_source_and_runtime_metadata_are_closed(self) -> None:
         project_dir = Path(__file__).resolve().parents[1]
         manifest = load_manifest(
-            project_dir / "Licencas" / "yt-dlp" / "SOURCE_PROVENANCE.json"
+            project_dir / "docs/compliance/yt-dlp/2026.08.19" / "SOURCE_PROVENANCE.json"
         )
         cpython = manifest["correspondence"]["cpython_runtime"]
 
@@ -339,7 +343,9 @@ class YtDlpSourceBundleTests(unittest.TestCase):
 
     def test_official_cpython_external_pins_are_exact_and_verified(self) -> None:
         project_dir = Path(__file__).resolve().parents[1]
-        path = project_dir / "Licencas" / "yt-dlp" / "SOURCE_PROVENANCE.json"
+        path = (
+            project_dir / "docs/compliance/yt-dlp/2026.08.19" / "SOURCE_PROVENANCE.json"
+        )
         manifest = json.loads(path.read_text(encoding="utf-8"))
         cpython = manifest["correspondence"]["cpython_runtime"]
 
@@ -387,9 +393,11 @@ class YtDlpSourceBundleTests(unittest.TestCase):
     ) -> None:
         project_dir = Path(__file__).resolve().parents[1]
         manifest = json.loads(
-            (project_dir / "Licencas" / "yt-dlp" / "SOURCE_PROVENANCE.json").read_text(
-                encoding="utf-8"
-            )
+            (
+                project_dir
+                / "docs/compliance/yt-dlp/2026.08.19"
+                / "SOURCE_PROVENANCE.json"
+            ).read_text(encoding="utf-8")
         )
         staging = evidence_path("compliance_artifacts/yt-dlp/2026.08.19")
         pins = manifest["correspondence"]["cpython_runtime"]["external_pins"]
@@ -429,9 +437,11 @@ class YtDlpSourceBundleTests(unittest.TestCase):
     ) -> None:
         project_dir = Path(__file__).resolve().parents[1]
         manifest = json.loads(
-            (project_dir / "Licencas" / "yt-dlp" / "SOURCE_PROVENANCE.json").read_text(
-                encoding="utf-8"
-            )
+            (
+                project_dir
+                / "docs/compliance/yt-dlp/2026.08.19"
+                / "SOURCE_PROVENANCE.json"
+            ).read_text(encoding="utf-8")
         )
         sources = {item["component"]: item for item in manifest["source_archives"]}
         cpython = manifest["correspondence"]["cpython_runtime"]
@@ -463,9 +473,11 @@ class YtDlpSourceBundleTests(unittest.TestCase):
     def test_expat_mpdecimal_and_tcltk_scope_is_fail_closed(self) -> None:
         project_dir = Path(__file__).resolve().parents[1]
         manifest = json.loads(
-            (project_dir / "Licencas" / "yt-dlp" / "SOURCE_PROVENANCE.json").read_text(
-                encoding="utf-8"
-            )
+            (
+                project_dir
+                / "docs/compliance/yt-dlp/2026.08.19"
+                / "SOURCE_PROVENANCE.json"
+            ).read_text(encoding="utf-8")
         )
         cpython = manifest["correspondence"]["cpython_runtime"]
         self.assertEqual(
@@ -497,9 +509,11 @@ class YtDlpSourceBundleTests(unittest.TestCase):
     def test_cpython_tag_commit_and_metadata_collection_fail_closed(self) -> None:
         project_dir = Path(__file__).resolve().parents[1]
         manifest = json.loads(
-            (project_dir / "Licencas" / "yt-dlp" / "SOURCE_PROVENANCE.json").read_text(
-                encoding="utf-8"
-            )
+            (
+                project_dir
+                / "docs/compliance/yt-dlp/2026.08.19"
+                / "SOURCE_PROVENANCE.json"
+            ).read_text(encoding="utf-8")
         )
 
         wrong_tag = deepcopy(manifest)
@@ -530,7 +544,7 @@ class YtDlpSourceBundleTests(unittest.TestCase):
     ) -> None:
         project_dir = Path(__file__).resolve().parents[1]
         manifest = load_manifest(
-            project_dir / "Licencas" / "yt-dlp" / "SOURCE_PROVENANCE.json"
+            project_dir / "docs/compliance/yt-dlp/2026.08.19" / "SOURCE_PROVENANCE.json"
         )
 
         ejs = manifest["correspondence"]["ejs"]
@@ -585,7 +599,7 @@ class YtDlpSourceBundleTests(unittest.TestCase):
     def test_official_python_p2_sources_and_vendors_are_closed(self) -> None:
         project_dir = Path(__file__).resolve().parents[1]
         manifest = load_manifest(
-            project_dir / "Licencas" / "yt-dlp" / "SOURCE_PROVENANCE.json"
+            project_dir / "docs/compliance/yt-dlp/2026.08.19" / "SOURCE_PROVENANCE.json"
         )
         python_p2 = manifest["correspondence"]["python_p2"]
 
@@ -665,7 +679,9 @@ class YtDlpSourceBundleTests(unittest.TestCase):
         self,
     ) -> None:
         project_dir = Path(__file__).resolve().parents[1]
-        path = project_dir / "Licencas" / "yt-dlp" / "SOURCE_PROVENANCE.json"
+        path = (
+            project_dir / "docs/compliance/yt-dlp/2026.08.19" / "SOURCE_PROVENANCE.json"
+        )
 
         missing_package = json.loads(path.read_text(encoding="utf-8"))
         missing_package["correspondence"]["python_p2"]["packages"].pop()
@@ -799,9 +815,11 @@ class YtDlpSourceBundleTests(unittest.TestCase):
     def test_official_parent_revision_cannot_be_changed(self) -> None:
         project_dir = Path(__file__).resolve().parents[1]
         manifest = json.loads(
-            (project_dir / "Licencas" / "yt-dlp" / "SOURCE_PROVENANCE.json").read_text(
-                encoding="utf-8"
-            )
+            (
+                project_dir
+                / "docs/compliance/yt-dlp/2026.08.19"
+                / "SOURCE_PROVENANCE.json"
+            ).read_text(encoding="utf-8")
         )
         manifest["correspondence"]["native_curl"]["parents"][0]["revision"] = "0" * 40
 
@@ -811,9 +829,11 @@ class YtDlpSourceBundleTests(unittest.TestCase):
     def test_official_native_parent_cannot_be_removed(self) -> None:
         project_dir = Path(__file__).resolve().parents[1]
         manifest = json.loads(
-            (project_dir / "Licencas" / "yt-dlp" / "SOURCE_PROVENANCE.json").read_text(
-                encoding="utf-8"
-            )
+            (
+                project_dir
+                / "docs/compliance/yt-dlp/2026.08.19"
+                / "SOURCE_PROVENANCE.json"
+            ).read_text(encoding="utf-8")
         )
         manifest["correspondence"]["native_curl"]["parents"].pop()
 
@@ -823,9 +843,11 @@ class YtDlpSourceBundleTests(unittest.TestCase):
     def test_non_material_submodule_cannot_be_promoted(self) -> None:
         project_dir = Path(__file__).resolve().parents[1]
         manifest = json.loads(
-            (project_dir / "Licencas" / "yt-dlp" / "SOURCE_PROVENANCE.json").read_text(
-                encoding="utf-8"
-            )
+            (
+                project_dir
+                / "docs/compliance/yt-dlp/2026.08.19"
+                / "SOURCE_PROVENANCE.json"
+            ).read_text(encoding="utf-8")
         )
         submodule = next(
             item
@@ -840,7 +862,7 @@ class YtDlpSourceBundleTests(unittest.TestCase):
     def test_zstd_remains_material_in_windows_native_closure(self) -> None:
         project_dir = Path(__file__).resolve().parents[1]
         manifest = load_manifest(
-            project_dir / "Licencas" / "yt-dlp" / "SOURCE_PROVENANCE.json"
+            project_dir / "docs/compliance/yt-dlp/2026.08.19" / "SOURCE_PROVENANCE.json"
         )
         zstd = next(
             item
@@ -886,9 +908,11 @@ class YtDlpSourceBundleTests(unittest.TestCase):
     def test_official_certdata_status_cannot_be_weakened(self) -> None:
         project_dir = Path(__file__).resolve().parents[1]
         manifest = json.loads(
-            (project_dir / "Licencas" / "yt-dlp" / "SOURCE_PROVENANCE.json").read_text(
-                encoding="utf-8"
-            )
+            (
+                project_dir
+                / "docs/compliance/yt-dlp/2026.08.19"
+                / "SOURCE_PROVENANCE.json"
+            ).read_text(encoding="utf-8")
         )
         manifest["correspondence"]["certifi"]["status"] = "conditional"
 
@@ -898,9 +922,11 @@ class YtDlpSourceBundleTests(unittest.TestCase):
     def test_official_astring_source_status_cannot_be_weakened(self) -> None:
         project_dir = Path(__file__).resolve().parents[1]
         manifest = json.loads(
-            (project_dir / "Licencas" / "yt-dlp" / "SOURCE_PROVENANCE.json").read_text(
-                encoding="utf-8"
-            )
+            (
+                project_dir
+                / "docs/compliance/yt-dlp/2026.08.19"
+                / "SOURCE_PROVENANCE.json"
+            ).read_text(encoding="utf-8")
         )
         next(
             item
@@ -1110,7 +1136,9 @@ class YtDlpSourceBundleTests(unittest.TestCase):
 
     def test_official_manifest_tampering_is_rejected(self) -> None:
         project_dir = Path(__file__).resolve().parents[1]
-        original = project_dir / "Licencas" / "yt-dlp" / "SOURCE_PROVENANCE.json"
+        original = (
+            project_dir / "docs/compliance/yt-dlp/2026.08.19" / "SOURCE_PROVENANCE.json"
+        )
         manifest = json.loads(original.read_text(encoding="utf-8"))
         manifest["version"] = "2026.07.05"
         with tempfile.TemporaryDirectory() as temporary_dir:

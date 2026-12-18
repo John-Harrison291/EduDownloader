@@ -98,6 +98,13 @@ def _remove_yt_dlp(root: Path) -> None:
                     notice = version / name
                     if _owned_binary(notice, notices.get(name)):
                         notice.unlink()
+            from yt_vendor import AUTHORITY, PROOF
+
+            proof = info.get("proof")
+            if info.get("authority") == AUTHORITY and isinstance(proof, dict):
+                for name in PROOF:
+                    if _owned_binary(version / name, proof.get(name)):
+                        (version / name).unlink()
             marker.unlink()
             removed.add(version.name)
             _remove_empty(version, directory)
@@ -108,6 +115,13 @@ def _remove_yt_dlp(root: Path) -> None:
         info = _json(pointer)
         if info.get("component") == "yt-dlp" and info.get("version") in removed:
             pointer.unlink()
+    from yt_vendor import AUTHORITY, FLOOR
+
+    floor = directory / FLOOR
+    if floor.exists() and _ordinary(floor):
+        info = _json(floor)
+        if info.get("authority") == AUTHORITY and info.get("version") in removed:
+            floor.unlink()
 
 
 def _relative_office_path(relative: str) -> PurePosixPath:
@@ -301,9 +315,7 @@ def update_installed_components() -> int:
             if updated or incomplete:
                 return 8
             return 5 if check.diagnostic_code == "connection_unavailable" else 6
-        result = service.update(check.release, cancel=cancel)
-        if result.status not in successes:
-            return 8 if updated or incomplete else 7
-        return 8 if incomplete else 3
+        # A escolha de versão do yt-dlp é exclusiva do botão Aplicar em Downloads.
+        return 8 if incomplete else (3 if updated else 4)
     finally:
         gate.close()

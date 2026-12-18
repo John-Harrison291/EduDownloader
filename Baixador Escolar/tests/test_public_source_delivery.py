@@ -12,6 +12,22 @@ import public_source_delivery
 
 
 class PublicSourceDeliveryTests(unittest.TestCase):
+    def test_historical_yt_dlp_cannot_be_staged_for_current_binary(self):
+        historical = (("yt-dlp", "yt-dlp-2026.08.19.zip", 1, "0" * 64, "1" * 64),)
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch.object(public_source_delivery, "SOURCE_ASSETS", historical),
+        ):
+            dest = Path(temp) / "release"
+            error = "yt-dlp 2026.12.12: fontes correspondentes incompletas"
+            self.assertIn(error, public_source_delivery.find_source_delivery_issues())
+            self.assertIn(error, public_source_delivery.find_staged_source_issues(dest))
+            with self.assertRaisesRegex(
+                ValueError, "fontes correspondentes incompletas"
+            ):
+                public_source_delivery.stage_source_assets(dest)
+            self.assertFalse(dest.exists())
+
     def test_exact_asset_and_notice_are_required(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

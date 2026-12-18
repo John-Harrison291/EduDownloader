@@ -66,6 +66,45 @@ class BuildPipelineTests(unittest.TestCase):
         )
         self.assertEqual(analysis.datas, kept)
 
+    def test_filter_preserves_qt_runtime_and_removes_only_mesa_and_external_vc(self):
+        tree = ast.parse((PROJECT_DIR / "EduDownloader.spec").read_text("utf8"))
+        assignments = [
+            node
+            for node in tree.body
+            if isinstance(node, ast.Assign)
+            and any(
+                isinstance(target, ast.Name)
+                and target.id == "external_runtime_names"
+                or isinstance(target, ast.Attribute)
+                and target.attr == "binaries"
+                for target in node.targets
+            )
+        ]
+        kept = [
+            (name, "path", "BINARY")
+            for name in (
+                "PySide6/Qt6Gui.dll",
+                "PySide6/plugins/platforms/qwindows.dll",
+                "other/opengl32sw.dll",
+            )
+        ]
+        removed = [
+            (name, "path", "BINARY")
+            for name in (
+                "PySide6/OpenGL32SW.dll",
+                r"PySide6\opengl32sw.dll",
+                "VCRUNTIME140.dll",
+            )
+        ]
+        analysis = SimpleNamespace(binaries=kept + removed)
+        exec(
+            compile(
+                ast.Module(body=assignments, type_ignores=[]), "spec-binaries", "exec"
+            ),
+            {"analysis": analysis},
+        )
+        self.assertEqual(analysis.binaries, kept)
+
     def _pillow_evidence(
         self,
         *,

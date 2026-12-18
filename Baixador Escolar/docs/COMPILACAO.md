@@ -2,15 +2,21 @@
 
 Use CPython 3.14.11 x64 e os wheels Qt fixados no lock da composição. Execute os comandos de Python a partir de `Baixador Escolar`. O [guia do pip](https://pip.pypa.io/en/stable/topics/secure-installs/) explica a validação de hashes das dependências. O PyInstaller deve ser executado no Windows para gerar o pacote Windows.
 
+## Qt da distribuição
+
+A [compilação de produção](../../tools/PRODUCAO.md) acrescenta 27 arquivos verificados aos 53 insumos básicos. O conjunto de Qt 6.12.1 com a correção CVE-2026-124650 substitui as bibliotecas originais somente no ambiente de montagem. O PyInstaller coleta cinco DLLs de Qt e 20 plugins. Qt6Test e Qt6SvgWidgets são exclusivos da validação. O instalador reutiliza o produto conferido. As interfaces PySide6 e Shiboken originais permanecem na versão 6.12.1.
+
 ## Compilação verificável
 
 Use o [ZIP oficial da PSF](https://www.python.org/ftp/python/3.14.11/python-3.14.11-amd64.zip) com SHA-256 `3cc72b5a42e613a1927f9fcf8c595760164fb488ec86db37bda4d6c6f0e75d6e` conferido no [índice da PSF](https://www.python.org/ftp/python/3.14.11/windows-3.14.11.json). Confira a assinatura da Python Software Foundation antes de executar. O runtime anterior de laboratório 3.14.6 apresentou caminhos de depuração reprovados. Mantenha o validador ativo. Nenhum arquivo de terceiros deve ser editado para passar nele.
 
-Para repetir a recuperação sem instalar globalmente, defina `$python` com o caminho do interpretador oficial em ambiente com o lock instalado. Defina `$trabalho` como pasta nova de homologação. A pasta filha `inputs` deve estar ausente. Use o portátil **original** da versão 3.0.0 arquivado com o hash fixado em `prepare_release_inputs.py` em `$arquivo`. O script valida o tamanho, o SHA-256 completo, os quatro executáveis, o OCR, os modelos e os avisos. Extrai apenas os itens autorizados, sem executar o aplicativo antigo.
+Para repetir a recuperação sem instalar globalmente, defina `$python` com o caminho do interpretador oficial em ambiente com o lock instalado. Defina `$trabalho` como pasta nova de homologação. A pasta filha `inputs` deve estar ausente. Use o portátil **original** da versão 3.0.0 arquivado com o hash fixado em `prepare_release_inputs.py` em `$arquivo`. Desse arquivo, use somente Deno e o conjunto OCR. Confira as origens na tabela abaixo. Defina em $ytDlp e $compartilhado os caminhos do executável de downloads e do ZIP BtbN. Aponte $binGit para usr/bin do Git for Windows 2.55.0.windows.5 e $chave para a [chave pública da versão](https://github.com/yt-dlp/yt-dlp/blob/2026.12.12/public.key) em formato original. Os scripts exigem os hashes aprovados antes do uso.
 
 ```powershell
 $insumos = Join-Path $trabalho 'inputs'
-& $python prepare_release_inputs.py $arquivo $insumos
+& $python prepare_release_inputs.py $arquivo $insumos $ytDlp $compartilhado
+if ($LASTEXITCODE) { throw 'Executáveis ou OCR recusados' }
+& $python ../tools/stage_yt_vendor.py $binGit $chave (Join-Path $insumos 'yt-verifier')
 if ($LASTEXITCODE) { throw 'Insumos recusados' }
 $wheels = Join-Path $insumos 'build-compliance-wheels/wheelhouse'
 New-Item -ItemType Directory -Path $wheels
@@ -44,19 +50,18 @@ New-Item -ItemType Directory -Path $wheels
 py -3.14 -m pip download --require-hashes --only-binary=:all: -r requirements-build-hashes.lock -d $wheels
 ```
 
-Coloque os quatro executáveis abaixo diretamente em `$insumos`. Preserve as versões exatas dos pares compatíveis. O par histórico FFmpeg/FFprobe exige uma cópia arquivada até haver uma fonte pública verificável ou a homologação de outro par. As receitas e revisões registradas no manifesto permitem investigar a reconstrução. A equivalência byte a byte de uma reconstrução ainda não foi demonstrada.
+Para compilar sem um portátil anterior, use os 53 arquivos verificados da montagem de avaliação em `--inputs`. Mantenha juntos os 17 wheels em `build-compliance-wheels/wheelhouse`, os 13 arquivos em `Componentes/OCR-Community`, o leitor em `yt-verifier` (11 binários e o chaveiro público), os nove arquivos de `Midia` e os dois executáveis da raiz. O instalador usa o diretório portátil recém-gerado e o recibo daquela compilação.
 
-Para compilar sem nenhum portátil anterior, forneça a `--inputs` os quatro executáveis da tabela, os 13 arquivos de `Componentes/OCR-Community` e, separadamente, os 17 wheels fixados em `build-compliance-wheels/wheelhouse`. Execute os validadores de integridade antes de usar a pasta. Preserve também o CPython e o compilador do instalador nas versões indicadas acima. O setup usa o diretório portátil recém-gerado com seu recibo de composição.
+O [script de integração](../../tools/ci.ps1) ainda consulta o ZIP histórico para recuperar Deno e OCR. Preserve uma cópia autenticada das entradas antes de retirar qualquer origem. O arquivo diário de mídia pode expirar. Se isso ocorrer, utilize o ZIP já conferido ou os nove arquivos validados individualmente em `validate_frozen_candidate.py`. O acervo de fontes inclui as receitas e materiais de religação. Uma reconstrução não garante binários idênticos.
 
-O script de [CI](../../tools/ci.ps1) recupera os quatro executáveis e o OCR a partir do ZIP 3.0.0. Essa dependência é do preparo automatizado. Antes de retirar a versão antiga, valide a recuperação com uma fonte de insumos já disponível e com hashes fixados. Usar um ZIP futuro como única origem dos próprios insumos impediria a primeira compilação.
-
-A recuperação direta do ZIP original do fornecedor permanece indisponível. A alternativa acima preserva os bytes pela release do projeto. O instalador e a versão portátil do EduDownloader 3.0.0 já publicados incluem o par homologado e funcionam sem esse download. As fontes correspondentes dos executáveis redistribuídos seguem as licenças e os avisos dos respectivos componentes.
+O atualizador do yt-dlp confere a publicação do fornecedor e a assinatura das somas com o leitor incluído. A aplicação depende da escolha do usuário. Confira a chave, os hashes e a compatibilidade ao mudar o leitor ou o executável distribuído.
 
 | Arquivo | Origem |
 | --- | --- |
-| `yt-dlp.exe` | [yt-dlp 2026.08.19](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.08.19) |
+| `yt-dlp.exe` | [yt-dlp 2026.12.12](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12) |
 | `deno.exe` | [Deno 2.9.5](https://github.com/denoland/deno/releases/tag/v2.9.5), arquivo `deno-x86_64-pc-windows-msvc.zip` |
-| `ffmpeg.exe` e `ffprobe.exe` | BtbN `autobuild-2026-08-25-13-06`, variante `win64-lgpl-8.1` indicada em `docs/compliance/ffmpeg/BTBN_CANDIDATE_PROVENANCE.json`. O fornecedor retirou o download diário. Use uma cópia de procedência verificável que corresponda aos hashes fixados. |
+| `Midia/ffmpeg.exe`, `Midia/ffprobe.exe` e sete DLLs | [FFmpeg 8.1.4 BtbN](https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-16-13-58), arquivo `ffmpeg-n8.1.4-41-gffe6cbcbb3-win64-lgpl-shared-8.1.zip`. Use somente os nove binários da lista de integridade. |
+| `yt-verifier` | Prepare pelo script acima com GnuPG 2.4.9, MSYS2 e a chave do yt-dlp. As referências constam em `yt_vendor_proof.py`. |
 
 ```powershell
 py -3.14 validate_frozen_candidate.py validate-externals --root $insumos.FullName
@@ -73,7 +78,7 @@ py -3.14 prepare_ocr_component.py --download `
   --destination (Join-Path $insumos.FullName 'Componentes\OCR-Community')
 ```
 
-Para executar o aplicativo a partir do código com esses componentes, coloque as cópias verificadas dos quatro executáveis em `Baixador Escolar` e o OCR em `Baixador Escolar/Componentes/OCR-Community`. A instalação do LibreOffice é separada e usa o catálogo e os perfis verificados na pasta `installer`.
+Para executar o aplicativo a partir do código com esses componentes, mantenha a mesma estrutura de executáveis, `Midia` e `yt-verifier` dentro de `Baixador Escolar` e o OCR em `Baixador Escolar/Componentes/OCR-Community`. A instalação do LibreOffice é separada e usa o catálogo e os perfis verificados na pasta `installer`.
 
 ## Validar e compilar
 

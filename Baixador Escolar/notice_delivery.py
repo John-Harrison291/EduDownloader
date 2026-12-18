@@ -38,6 +38,7 @@ GENERATED_TEXT_ARTIFACTS = (
     "CRYPTOGRAPHY_CFFI_THIRD_PARTY_NOTICES.txt",
     "CUSTOMTKINTER_THIRD_PARTY_NOTICES.txt",
     "FFMPEG_BTBN_NOTICE.txt",
+    "YT_VERIFIER_NOTICES.txt",
     "MICROSOFT_RUNTIME_NOTICE.txt",
     "PACKAGING_LICENSES.txt",
     "TCL_LICENSES.txt",
@@ -92,6 +93,33 @@ SOURCE_ONLY_LICENSE_ARTIFACTS = (
 def _family_specs() -> tuple[dict[str, Any], ...]:
     return (
         {
+            "component": "Verificador OpenPGP do yt-dlp",
+            "version": "GnuPG 2.4.9 / MSYS 3.6.10 / pefile 2024.8.26",
+            "runtime_components": ["GnuPG/MSYS", "pefile"],
+            "distributed_material": [
+                "_internal/yt-verifier/gpgv.exe",
+                "_internal/yt-verifier/keyring.gpg",
+                "_internal/yt-verifier/msys-2.0.dll",
+                "_internal/yt-verifier/msys-assuan-9.dll",
+                "_internal/yt-verifier/msys-bz2-1.dll",
+                "_internal/yt-verifier/msys-gcc_s-seh-1.dll",
+                "_internal/yt-verifier/msys-gcrypt-20.dll",
+                "_internal/yt-verifier/msys-gpg-error-0.dll",
+                "_internal/yt-verifier/msys-iconv-2.dll",
+                "_internal/yt-verifier/msys-intl-8.dll",
+                "_internal/yt-verifier/msys-npth-0.dll",
+                "_internal/yt-verifier/msys-z.dll",
+                "pefile",
+                "ordlookup",
+            ],
+            "license_identity": "GPL-3.0-or-later (gpgv), LGPL, GCC Runtime Library Exception, bzip2, Zlib, MIT (pefile) e demais termos próprios anexos",
+            "notice_identity": "UPSTREAM_TEXTS_PRESERVED",
+            "delivery_artifacts": ["YT_VERIFIER_NOTICES.txt"],
+            "source_authority": "EduDownloader-ThirdParty-Source-GnuPG-MSYS-2.4.9.zip",
+            "delivery_status": "PREPARED_NOT_PUBLISHED",
+            "review_status": "NEW_BINARY_COMPOSITION",
+        },
+        {
             "component": "Microsoft Visual C++ Runtime",
             "version": "Compatible x64 v14 runtime installed by the user/system",
             "runtime_components": ["Microsoft Visual C++ Runtime"],
@@ -123,7 +151,12 @@ def _family_specs() -> tuple[dict[str, Any], ...]:
             "component": "PyInstaller and hooks",
             "version": "6.21.0 / 2026.6",
             "runtime_components": ["pyinstaller", "pyinstaller-hooks-contrib"],
-            "distributed_material": ["EduDownloader.exe bootloader", "runtime hooks"],
+            "distributed_material": [
+                "EduDownloader.exe bootloader",
+                "runtime hooks",
+                "archive.readers",
+                "loader.pyimod01_archive",
+            ],
             "license_identity": "PyInstaller GPL-2.0-or-later; bootloader exception for frozen applications; bundled runtime hooks Apache-2.0 (analysis hooks are build-time)",
             "notice_identity": "RESOLVED",
             "delivery_artifacts": [
@@ -178,14 +211,14 @@ def _family_specs() -> tuple[dict[str, Any], ...]:
                 "Nunito Sans",
             ],
             "license_identity": "LGPL-3.0-only; Nunito Sans SIL OFL-1.1",
-            "notice_identity": "UPSTREAM_AUDIT_PENDING",
+            "notice_identity": "QT_6_12_1_PATCHED_SOURCE_AND_BINDINGS",
             "delivery_artifacts": [
                 "Qt/AVISOS.txt",
                 "Qt/LGPL-3.0.txt",
                 "yt-dlp/GPL-3.0.txt",
                 "Qt/Nunito-Sans-OFL.txt",
             ],
-            "source_authority": "Qt Project v6.12.1, PyPI 6.12.1 and Nunito Sans OFL",
+            "source_authority": "Qt 6.12.1 + CVE-2026-124650, PyPI 6.12.1 and Nunito Sans OFL",
             "delivery_status": "PREPARED_NOT_DELIVERED",
             "review_status": "P3_REQUIRED",
         },
@@ -221,34 +254,44 @@ def _family_specs() -> tuple[dict[str, Any], ...]:
         },
         {
             "component": "yt-dlp",
-            "version": "2026.08.19",
+            "version": "2026.12.12",
             "runtime_components": ["yt-dlp"],
             "distributed_material": ["yt-dlp.exe"],
-            "license_identity": "Unlicense plus exact embedded-runtime third-party texts",
-            "notice_identity": "RESOLVED",
+            "license_identity": "Unlicense and bundled GPLv3+ executable with third-party notices",
+            "notice_identity": "UPSTREAM_VERIFIED_RUNTIME_REVIEW_PENDING",
             "delivery_artifacts": [
                 "yt-dlp/GPL-3.0.txt",
                 "yt-dlp/RUNTIME_SOURCE_NOTICES.md",
                 "yt-dlp/THIRD_PARTY_LICENSES.txt",
                 "yt-dlp/YT-DLP-UNLICENSE.txt",
             ],
-            "source_authority": "official yt-dlp 2026.08.19 release and P3 delta closure",
+            "source_authority": "EduDownloader-ThirdParty-Source-yt-dlp-2026.12.12.zip",
             "delivery_status": "PREPARED_FOR_NEXT_CANDIDATE",
             "review_status": "P3_REQUIRED",
         },
         {
             "component": "FFmpeg/FFprobe BtbN",
-            "version": "n8.1.2-44-g7c533d0f86-20260825 win64-lgpl-8.1",
+            "version": "n8.1.4-41-gffe6cbcbb3-20261216 win64-lgpl-shared-8.1",
             "runtime_components": ["FFmpeg", "FFprobe"],
-            "distributed_material": ["ffmpeg.exe", "ffprobe.exe"],
-            "license_identity": "LGPL-3.0-or-later (BtbN LGPL static variant)",
+            "distributed_material": [
+                "Midia/avcodec-62.dll",
+                "Midia/avdevice-62.dll",
+                "Midia/avfilter-11.dll",
+                "Midia/avformat-62.dll",
+                "Midia/avutil-60.dll",
+                "Midia/ffmpeg.exe",
+                "Midia/ffprobe.exe",
+                "Midia/swresample-6.dll",
+                "Midia/swscale-9.dll",
+            ],
+            "license_identity": "LGPL-3.0-or-later (BtbN LGPL shared, third-party libraries include static links)",
             "notice_identity": "RESOLVED_FOR_ACTIVE_BTBN_BASELINE",
             "delivery_artifacts": [
                 "FFMPEG_BTBN_LICENSE.txt",
                 "FFMPEG_BTBN_NOTICE.txt",
                 "THIRD_PARTY_SOURCE_INFORMATION.txt",
             ],
-            "source_authority": "BtbN autobuild-2026-08-25-13-06 complete technical source bundle",
+            "source_authority": "FFmpeg-Builds autobuild-2026-12-16-13-58 · fontes, receitas e bibliotecas de importação",
             "delivery_status": "PREPARED_NOT_PUBLISHED",
             "review_status": "P3_REQUIRED",
         },
@@ -317,6 +360,8 @@ def _runtime_components(composition: Mapping[str, Any]) -> set[str]:
             "PySide6-Essentials",
             "shiboken6",
             "Nunito Sans",
+            "GnuPG/MSYS",
+            "pefile",
         }
     )
 
@@ -586,7 +631,7 @@ def find_issues(
     ffmpeg_notice = (license_root / "FFMPEG_BTBN_NOTICE.txt").read_text(
         encoding="utf-8"
     )
-    for marker in ("BtbN", "n8.1.2-44-g7c533d0f86-20260825", "LGPL-3.0-or-later"):
+    for marker in ("BtbN", "n8.1.4-41-gffe6cbcbb3-20261216", "LGPL-3.0-or-later"):
         if marker not in ffmpeg_notice:
             issues.append(f"ffmpeg-notice-marker-missing:{marker}")
     if "Gyan é a baseline ativa" in ffmpeg_notice:
@@ -608,13 +653,23 @@ def find_issues(
     except (OSError, UnicodeDecodeError):
         source_information = ""
     for marker in (
-        "38898AD6003147EF3EEC3BD4EA035F379549B17F2FF05262A9B983F2BFEAC3FC",
-        "2F73720444FA6659A79393DCA0E97AFF4DC3304D34197A44D49711465EDC5700",
+        "EduDownloader-ThirdParty-Source-Qt-6.12.1-CVE-2026-124650.zip",
+        "F612396724CD126344F4D3639150AEE7BE00E116F3D2189A12EA27062EE763F4",
+        "1095E29A1C9B7B5FC4A6C48A431CFB4A712607802561328039AB576527E0E4CE",
+        "8376E3B29D340851A8E17FE1D061DC78C9E9FF137F0E3BC21581105039ACEC25",
+        "4ECF269CF8D492DF9A1E5C8B52658A2B531BB18CB7739045229707FA3D8C76B6",
+        "EduDownloader-ThirdParty-Source-yt-dlp-2026.12.12.zip",
+        "D7ECF4AEEAF59F3185B7F9E8C4D52A59005C559B803EF0048AA518498C86A3E8",
+        "1A6711AC9CD870F9DFDF463C710C01E49B7B334AE221C7BEF22AF80A3E829F03",
         "C0A2B121B96AF8E52DE6A01E31DBD5711948F19B3550E57DB4C27A5F558A54C8",
         "631B9722D989E073651B928AC79F42B02F4330941D3BBC668FEE8BD19F43ED6F",
-        "DD7DBBE3BACA3B164D73CC6C09C2200967C77E7FA25FCBAA88A1E67EAF58870E",
-        "7BD8141C14BBF777F97C3B6E219BA438045B7F8988DCCE0306316634B9C99D1E",
-        "não afirma que o asset já foi publicado",
+        "EF0F2DA9AD3EE091F10F24E40F5DBBA2C3386AF8DEAA4D27C209DF7D2C9E7887",
+        "CA5048893E1120CB2EAC1E53C223B6C952A269D5DAE50BA1726F328A6665A1FE",
+        "F4FF23E85DDE5E8627F5A0BB332257DFA096D446ED8DE647909ACB5F9D4A07E9",
+        "F2F9E6E643DA75126A752E0CD5C3E29916C97E78FD2521C751B686E0CC8ADAF1",
+        "134BA5D1BB2AD87C2E61FF11F84A08D21EA16F5490C7BF2D62951EE8577FD66B",
+        "87CB47D6BF8E3DE2D13DB89EF6148003ED08FA82F4B0D9479839243E0D827135",
+        "EduDownloader-ThirdParty-Source-FFmpeg-BtbN-8.1.4-41-shared.zip",
     ):
         if marker not in source_information:
             issues.append(f"ffmpeg-source-information-marker-missing:{marker}")
@@ -905,7 +960,7 @@ def _check_runtime_notices(project_root: Path) -> None:
     manifest = json.loads(
         _checked_bytes(
             project_root / "docs/compliance/notices/RUNTIME_INPUTS.json",
-            "04CF8B4B0E6EC6EA297D1D9F72B8BFCE50DC53CB5ECEA1BCF170E6941B702CFB",
+            "56E42AB2ECB4C93510BE7B0ACA42BFB06F99914DEDFBCF187B61493EDC3E4165",
         )
     )
     proof = _read_json(
@@ -978,44 +1033,56 @@ ou public_release_allowed.
     ffmpeg = """FFMPEG / FFPROBE — BASELINE ATIVA BTBN
 
 Componente: FFmpeg e FFprobe
-Versão: n8.1.2-44-g7c533d0f86-20260825 win64-lgpl-8.1
+Versão: n8.1.4-41-gffe6cbcbb3-20261216 win64-lgpl-shared-8.1
 Provedor ativo: BtbN/FFmpeg-Builds
-Arquivos distribuídos: ffmpeg.exe e ffprobe.exe
+Pasta Midia com ffmpeg.exe, ffprobe.exe e sete DLLs privadas
 Licença declarada pela build ativa: LGPL-3.0-or-later
 Texto da licença: FFMPEG_BTBN_LICENSE.txt
 GPLv3 incorporada pela LGPLv3: yt-dlp/GPL-3.0.txt
-libmp3lame: fonte SVN r6761 e textos LGPL preservados no bundle correspondente.
+Receita BtbN 0b392d468c422feddf541738819e53fcc5a857c4.
 
 ffmpeg.exe SHA-256:
-88F0453C46DBF83D3DA583A3ECECCBA6F2B82169C89A9B4254C481267E7135F8
+134BA5D1BB2AD87C2E61FF11F84A08D21EA16F5490C7BF2D62951EE8577FD66B
 ffprobe.exe SHA-256:
-07A26215E0C482407412EEBA88FD169CAA97C8CBCD0C567CF9C6CFBA6F2843C7
+87CB47D6BF8E3DE2D13DB89EF6148003ED08FA82F4B0D9479839243E0D827135
 
-Fonte correspondente e modo de entrega futuro: THIRD_PARTY_SOURCE_INFORMATION.txt.
-O bundle foi preservado localmente; nenhum asset público foi criado nesta etapa.
+Fonte correspondente e condições de substituição em THIRD_PARTY_SOURCE_INFORMATION.txt.
+O pacote de fontes inclui as receitas e instruções de religação, também para as dependências estáticas.
+Os arquivos abaixo pertencem à mesma compilação compartilhada.
+avcodec-62.dll  ADC6B9665E887449A7CC84FB642AD3BF7EE680DA3BD6A833271936CDBD0DA8EC
+avdevice-62.dll  D26351F2C07883D427008A334FB67E17ABDC67839A858F31AF99BC36D0DA67C7
+avfilter-11.dll  C826BB1E03375784E7E192A5CB920497F0276E5C1027AAEB648C885BA03AFF38
+avformat-62.dll  DA2227416616AFB46B1476F4258B82A47D1695D3D4DDCF0E874A668FD36847A5
+avutil-60.dll  678914A90836640BEB41C308C592AA747530A9CA22A41E2DAEB60202CB9FC198
+swresample-6.dll  68A1756DABA1736EEBDCD6A7E26BB2D9E6A0CFFD5383F6373F87C0FD808CBD74
+swscale-9.dll  CDFCA8A057CD571C1CB738BB837CAB3A343CA5DE8CAE6809CF21B25A934D6829
 """
     _write(license_root / "FFMPEG_BTBN_NOTICE.txt", ffmpeg.encode("utf-8"))
 
     source_information = """INFORMAÇÃO DE FONTE DE TERCEIROS — EDUDOWNLOADER
 
-O código próprio é MIT. Os três pacotes de fontes abaixo correspondem
-aos executáveis de terceiros identificados por versão e SHA-256.
-Localize os arquivos pelos nomes e hashes no índice de fontes do projeto em
+O código próprio é MIT. Os componentes têm licenças próprias.
+Confira abaixo as versões, os hashes e o estado das fontes de cada componente.
+Confira se as versões coincidem antes de utilizar o índice público em
 https://github.com/John-Harrison291/EduDownloader/blob/main/THIRD_PARTY_SOURCES.md
 Confira os hashes. A entrega deve preservar acesso às fontes correspondentes
 a cada versão efetivamente distribuída, inclusive em canais futuros.
 
 YT-DLP
-Versão: 2026.08.19, win_exe
-yt-dlp.exe SHA-256: 66674953FE251B89F4D08C5F0E35E0728679BD67AB3D7D05C0562AF101DD3E7A
+Versão: 2026.12.12, win_exe
+yt-dlp.exe SHA-256: 4ECF269CF8D492DF9A1E5C8B52658A2B531BB18CB7739045229707FA3D8C76B6
 Licença: executável combinado GPLv3+; código principal The Unlicense;
 demais termos em yt-dlp/THIRD_PARTY_LICENSES.txt.
-Asset de fonte previsto: EduDownloader-ThirdParty-Source-yt-dlp-2026.08.19.zip
-Tamanho: 155871040 bytes
-SHA-256: 38898AD6003147EF3EEC3BD4EA035F379549B17F2FF05262A9B983F2BFEAC3FC
-Inventário SHA-256: 2F73720444FA6659A79393DCA0E97AFF4DC3304D34197A44D49711465EDC5700
-Correspondência: SOURCE_PROVENANCE.json e inventário dentro do asset;
-Licencas/yt-dlp/SOURCE_CORRESPONDENCE.md é evidência técnica do projeto.
+Fonte principal da versão distribuída
+https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp.tar.gz
+SHA-256 da fonte principal 8376E3B29D340851A8E17FE1D061DC78C9E9FF137F0E3BC21581105039ACEC25
+Revisão funcional 0a046790f7f0bbf3b8e8e5d518ed3e1d4f7beb2e
+Fontes do executável combinado
+EduDownloader-ThirdParty-Source-yt-dlp-2026.12.12.zip
+SHA-256 do pacote D7ECF4AEEAF59F3185B7F9E8C4D52A59005C559B803EF0048AA518498C86A3E8
+SHA-256 do inventário 1A6711AC9CD870F9DFDF463C710C01E49B7B334AE221C7BEF22AF80A3E829F03
+Conserve o aviso do c-ares no texto de terceiros desta mesma versão.
+O arquivo histórico de agosto não corresponde ao executável atual.
 
 DENO
 Versão: 2.9.5, x86_64-pc-windows-msvc
@@ -1023,7 +1090,8 @@ deno.exe SHA-256: 98F8C2A2D470E4CCB04C935C86FF8050817D877762AEC5EAEEB9E409CCB3B9
 Licenças: DENO_LICENSE.txt e deno/DENO_THIRD_PARTY_NOTICES.txt; componentes
 MPL-2.0 identificados no inventário de fonte. Textos upstream ausentes ou
 parciais continuam distintos das referências canônicas SPDX.
-Asset de fonte previsto: EduDownloader-ThirdParty-Source-Deno-2.9.5-COMPLETE.zip
+Pacote de fontes do Deno 2.9.5
+EduDownloader-ThirdParty-Source-Deno-2.9.5-COMPLETE.zip
 Tamanho: 268052753 bytes
 SHA-256: C0A2B121B96AF8E52DE6A01E31DBD5711948F19B3550E57DB4C27A5F558A54C8
 Inventário SHA-256: 631B9722D989E073651B928AC79F42B02F4330941D3BBC668FEE8BD19F43ED6F
@@ -1034,22 +1102,39 @@ O bundle preserva a fonte identificada; não alega reconstrução bit a bit.
 FFMPEG / FFPROBE
 
 Componente: FFmpeg / FFprobe
-Distribuidor/build: BtbN/FFmpeg-Builds, autobuild-2026-08-25-13-06
-Versão: n8.1.2-44-g7c533d0f86-20260825, win64-lgpl-8.1 static x64
+Distribuidor/build: FFmpeg-Builds/FFmpeg-Builds (BtbN), autobuild-2026-12-16-13-58
+Versão: n8.1.4-41-gffe6cbcbb3-20261216, win64-lgpl-shared-8.1 x64
 Licença declarada: LGPL-3.0-or-later
-Commit FFmpeg: 7c533d0f86f13a06ec93968f6194349665b3536a
+Commit FFmpeg: ffe6cbcbb34c2e352d18ca16b998e4887354a418
 
-ffmpeg.exe SHA-256: 88F0453C46DBF83D3DA583A3ECECCBA6F2B82169C89A9B4254C481267E7135F8
-ffprobe.exe SHA-256: 07A26215E0C482407412EEBA88FD169CAA97C8CBCD0C567CF9C6CFBA6F2843C7
+ffmpeg.exe SHA-256: 134BA5D1BB2AD87C2E61FF11F84A08D21EA16F5490C7BF2D62951EE8577FD66B
+ffprobe.exe SHA-256: 87CB47D6BF8E3DE2D13DB89EF6148003ED08FA82F4B0D9479839243E0D827135
 
-Asset de fonte previsto:
-EduDownloader-ThirdParty-Source-FFmpeg-BtbN-autobuild-2026-08-25-13-06-COMPLETE-CANDIDATE.zip
-Tamanho do bundle: 646861654 bytes
-SHA-256 do bundle: DD7DBBE3BACA3B164D73CC6C09C2200967C77E7FA25FCBAA88A1E67EAF58870E
-SHA-256 do inventário interno: 7BD8141C14BBF777F97C3B6E219BA438045B7F8988DCCE0306316634B9C99D1E
+Pacote com fontes, scripts, opções e bibliotecas de importação
+EduDownloader-ThirdParty-Source-FFmpeg-BtbN-8.1.4-41-shared.zip
+Tamanho em bytes 709838750
+SHA-256 do pacote EF0F2DA9AD3EE091F10F24E40F5DBBA2C3386AF8DEAA4D27C209DF7D2C9E7887
+SHA-256 do inventário CA5048893E1120CB2EAC1E53C223B6C952A269D5DAE50BA1726F328A6665A1FE
+Siga RECONSTRUCAO.md para substituir as bibliotecas e refazer a ligação.
+A versão de agosto tem outra composição.
 
-Este aviso não afirma que o asset já foi publicado para outra versão.
-Confira a versão e os hashes no índice antes de usar uma cópia.
+QT, PYSIDE6 ESSENTIALS E SHIBOKEN6
+Qt 6.12.1 com a correção oficial CVE-2026-124650. Windows x64.
+EduDownloader-ThirdParty-Source-Qt-6.12.1-CVE-2026-124650.zip
+Tamanho em bytes 86958130
+SHA-256 do pacote F612396724CD126344F4D3639150AEE7BE00E116F3D2189A12EA27062EE763F4
+SHA-256 do inventário 1095E29A1C9B7B5FC4A6C48A431CFB4A712607802561328039AB576527E0E4CE
+SHA-256 da correção 812f1e21def071abf5289fb6a117c055bafcbece00c1b7a16426d5a32cae1e40
+Consulte Qt/AVISOS.txt, o guia RECONSTRUCAO.md do acervo e a LGPLv3.
+O aplicativo usa bibliotecas compartilhadas substituíveis em cópia de estudo.
+
+VERIFICADOR DE ATUALIZAÇÕES DO YT-DLP
+GnuPG/MSYS, pefile e leitores do PyInstaller. Consulte YT_VERIFIER_NOTICES.txt.
+Pacote de fontes que acompanha a distribuição de binários
+EduDownloader-ThirdParty-Source-GnuPG-MSYS-2.4.9.zip
+SHA-256 do pacote F4FF23E85DDE5E8627F5A0BB332257DFA096D446ED8DE647909ACB5F9D4A07E9
+SHA-256 do inventário F2F9E6E643DA75126A752E0CD5C3E29916C97E78FD2521C751B686E0CC8ADAF1
+Confira a chave e os hashes conforme as instruções de reconstrução.
 """
     _write(
         license_root / "THIRD_PARTY_SOURCE_INFORMATION.txt",
@@ -1058,9 +1143,8 @@ Confira a versão e os hashes no índice antes de usar uma cópia.
 
     index = """AVISOS E LICENÇAS DE COMPONENTES DE TERCEIROS
 
-Este arquivo é o índice humano do conjunto preparado para o candidato do
-EduDownloader. Ele não declara revisão jurídica concluída, produção pronta ou
-publicação autorizada.
+O código próprio do EduDownloader usa a licença MIT. Os textos abaixo
+identificam os termos e os avisos dos componentes que acompanham o programa.
 
 Microsoft Visual C++ Runtime x64 (pré-requisito externo)
   MICROSOFT_RUNTIME_NOTICE.txt — nenhuma DLL Microsoft app-local incluída;
@@ -1083,7 +1167,7 @@ Deno 2.9.5
   Consulte a identificação da fonte e os limites da revisão em
   THIRD_PARTY_SOURCE_INFORMATION.txt.
 
-Qt, PySide6 Essentials e Shiboken6 6.12.1
+Qt 6.12.1 com a correção CVE-2026-124650, PySide6 Essentials e Shiboken6 6.12.1
   Qt/AVISOS.txt, Qt/LGPL-3.0.txt, yt-dlp/GPL-3.0.txt e Qt/Nunito-Sans-OFL.txt.
 
 Pillow 13.0.0 e pypdfium2/PDFium 5.12.1
@@ -1094,15 +1178,18 @@ Pillow 13.0.0 e pypdfium2/PDFium 5.12.1
   Os textos de licença correspondentes estão em PILLOW_LICENSE.txt e
   PYPDFIUM2_LICENSES/.
 
-yt-dlp 2026.08.19
+yt-dlp 2026.12.12
   yt-dlp/YT-DLP-UNLICENSE.txt, THIRD_PARTY_LICENSES.txt, GPL-3.0.txt e
-  RUNTIME_SOURCE_NOTICES.md. O asset de fonte correspondente previsto consta
-  de THIRD_PARTY_SOURCE_INFORMATION.txt.
+  RUNTIME_SOURCE_NOTICES.md. A identificação das fontes consta
+  em THIRD_PARTY_SOURCE_INFORMATION.txt.
 
-FFmpeg/FFprobe BtbN n8.1.2-44-g7c533d0f86-20260825
+FFmpeg/FFprobe BtbN n8.1.4-41-gffe6cbcbb3-20261216
   FFMPEG_BTBN_NOTICE.txt, FFMPEG_BTBN_LICENSE.txt e
-  THIRD_PARTY_SOURCE_INFORMATION.txt. Confira a fonte correspondente
-  na página da release e compare o SHA-256 antes do uso.
+  THIRD_PARTY_SOURCE_INFORMATION.txt. Consulte o acervo de fontes para a variante compartilhada.
+
+Verificador de atualizações do yt-dlp
+  YT_VERIFIER_NOTICES.txt e PyInstaller/COPYING.txt. Os componentes
+  do leitor estão incluídos no aplicativo.
 
 Outros módulos runtime
   PACKAGING_LICENSES.txt e PYPDF_LICENSE.txt.

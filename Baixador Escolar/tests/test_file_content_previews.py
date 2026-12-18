@@ -57,7 +57,7 @@ def video(path, *, size="320x180", duration="2", codec="mpeg4", intro=False, sar
     if sar:
         source += ",setsar=2"
     command = [
-        str(APP / "ffmpeg.exe"),
+        str(APP / "Midia/ffmpeg.exe"),
         "-v",
         "error",
         "-nostdin",
@@ -230,7 +230,10 @@ class WordPreviewTests(unittest.TestCase):
 
 class NativeVideoTests(unittest.TestCase):
     def setUp(self):
-        if not (APP / "ffmpeg.exe").is_file() or not (APP / "ffprobe.exe").is_file():
+        if (
+            not (APP / "Midia/ffmpeg.exe").is_file()
+            or not (APP / "Midia/ffprobe.exe").is_file()
+        ):
             self.skipTest("Local media tools unavailable")
         temporary = tempfile.TemporaryDirectory(prefix="goal3-video-")
         self.addCleanup(temporary.cleanup)

@@ -123,10 +123,12 @@ class PathsTests(unittest.TestCase):
                 paths.get_tool_path(YTDLP_FILENAME), base_dir / YTDLP_FILENAME
             )
             self.assertEqual(
-                paths.get_tool_path(FFMPEG_FILENAME), base_dir / FFMPEG_FILENAME
+                paths.get_tool_path(FFMPEG_FILENAME),
+                base_dir / "Midia" / FFMPEG_FILENAME,
             )
             self.assertEqual(
-                paths.get_tool_path(FFPROBE_FILENAME), base_dir / FFPROBE_FILENAME
+                paths.get_tool_path(FFPROBE_FILENAME),
+                base_dir / "Midia" / FFPROBE_FILENAME,
             )
             self.assertEqual(
                 paths.get_tool_path(DENO_FILENAME), base_dir / DENO_FILENAME

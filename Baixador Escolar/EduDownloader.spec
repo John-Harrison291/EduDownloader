@@ -27,7 +27,7 @@ analysis = Analysis(
         "pypdfium2_raw",
         "file_publication",
     ],
-    hookspath=[],
+    hookspath=["reader-hooks"],
     hooksconfig={},
     runtime_hooks=[],
     excludes=["tests", "tkinter", "_tkinter", "customtkinter", "PIL.ImageTk", "PIL._imagingtk", "docx", "lxml", "pytesseract", "sqlite3", "_sqlite3"],
@@ -44,6 +44,7 @@ analysis.binaries = [
     for entry in analysis.binaries
     if entry[0].replace("\\", "/").split("/")[-1].casefold()
     not in external_runtime_names
+    and entry[0].replace("\\", "/").casefold() != "pyside6/opengl32sw.dll"
 ]
 
 # A SBOM distribuída no metadado da dependência descreve a cadeia de build do
