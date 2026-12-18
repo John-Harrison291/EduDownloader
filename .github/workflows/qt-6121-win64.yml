@@ -14,7 +14,7 @@ jobs:
         shell: python
         run: |
           # Temporary Windows runner, public upstream inputs only.
-          import hashlib, json, os, shutil, subprocess, sys, tempfile
+          import hashlib, json, os, shutil, subprocess, sys, tempfile, tarfile, time
           from pathlib import Path
 
           def require(x, msg):
@@ -23,7 +23,36 @@ jobs:
 
           def run(*args, **kw):
               print('>', subprocess.list2cmdline(list(map(str,args))), flush=True)
-              return subprocess.run(list(map(str,args)), check=True, **kw)
+              kw.setdefault('timeout',900)
+              return subprocess.run(list(map(str,args)), check=True, stdin=subprocess.DEVNULL, **kw)
+
+          def unpack(path, root):
+              stem = path.name.removesuffix('.tar.xz')
+              expected = {'qtbase':23625, 'qtsvg':646, 'qtimageformats':518}
+              start = time.monotonic()
+              seen, count = set(), 0
+              with tarfile.open(path, 'r|xz') as tf:
+                  for item in tf:
+                      rel = Path(item.name)
+                      require(time.monotonic()-start < 600,'Extraction timeout')
+                      require(not rel.anchor and rel.parts[0] == stem and '..' not in rel.parts
+                              and ':' not in item.name and '\\' not in item.name
+                              and all(not p.endswith((' ','.')) for p in rel.parts)
+                              and rel not in seen and (item.isdir() or item.isfile()),item.name)
+                      seen.add(rel)
+                      dst = root/rel
+                      if item.isdir():
+                          dst.mkdir(parents=True,exist_ok=True)
+                      else:
+                          dst.parent.mkdir(parents=True,exist_ok=True)
+                          with tf.extractfile(item) as src, dst.open('xb') as dest:
+                              shutil.copyfileobj(src,dest)
+                          require(dst.stat().st_size == item.size,item.name)
+                          count += 1
+                          if not count % 4000:
+                              print('Extracted:',count,flush=True)
+              require(count == expected[stem.split('-')[0]],stem)
+              print('Source files:',stem,count,flush=True)
 
           def sha(p):
               h = hashlib.sha256()
@@ -91,7 +120,7 @@ jobs:
                       os.environ[key] = value
               require(os.environ.get('VSCMD_ARG_TGT_ARCH')=='x64' and os.environ.get('WindowsSDKVersion'),
                       'Missing Windows SDK or wrong target')
-              for tool in ('cmake','ninja','cl','rc','link','git','tar.exe','python'):
+              for tool in ('cmake','ninja','cl','rc','link','git','python'):
                   require(shutil.which(tool),'Missing ' + tool)
               for key in ('QTDIR','QT_PLUGIN_PATH','CMAKE_PREFIX_PATH','CMAKE_TOOLCHAIN_FILE','QT_QPA_PLATFORM_PLUGIN_PATH','QML2_IMPORT_PATH'):
                   os.environ.pop(key,None)
@@ -118,13 +147,13 @@ jobs:
                   url = base + ('6.12.1/submodules/' if name.endswith('.xz') else '') + name
                   for location in (url,url.replace('official_releases','archive')):
                       result = subprocess.run(['curl.exe','-q','-fLsS','--retry','2','--proto','=https','--proto-redir','=https',
-                                  '--max-redirs','5','--max-time','420','--max-filesize','104857600','--output',str(inputs/name),location])
+                                  '--max-redirs','5','--max-time','420','--max-filesize','104857600','--output',str(inputs/name),location],timeout=660,stdin=subprocess.DEVNULL)
                       if result.returncode == 0 and sha(inputs/name) == expected:
                           break
                   verify(inputs/name,expected)
                   print('Verified:',name,expected,flush=True)
                   if name.endswith('.xz'):
-                      run('tar.exe','-xf',inputs/name,'-C',root)
+                      unpack(inputs/name,root)
               fix(root/'qtbase-everywhere-src-6.12.1',inputs/'CVE-2026-124650-qtbase-6.12.diff')
               tc = Path(os.environ['RUNNER_TOOL_CACHE'])/'Python'
               pythons = [p for v in ('3.14','3.13','3.12') for p in tc.glob(v+'.*/x64/python.exe')]
@@ -155,7 +184,7 @@ jobs:
                       extra += ['-DINPUT_tiff=qt','-DINPUT_webp=qt']
                   cfg[mod]=flags+extra
                   run('cmake','-S',s,'-B',build,*flags,*extra,cwd=root)
-                  run('cmake','--build',build,'--parallel','3',cwd=root)
+                  run('cmake','--build',build,'--parallel','3',cwd=root,timeout=10800 if mod=='qtbase' else 1800)
                   run('cmake','--install',build,'--config','Release',cwd=root)
                   if (build/'config.summary').exists():
                       shutil.copy2(build/'config.summary',inputs/(mod+'-config.txt'))
